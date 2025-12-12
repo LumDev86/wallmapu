@@ -1,7 +1,7 @@
 # WallMapu CRM
 
 <div align="center">
-  <img src="public/Logo-WallMapu.png" alt="WallMapu Logo" width="200"/>
+  <img src="public/Logo-WallMapu.png" alt="WallMapu Logo" width="200" style="background-color: white; padding: 20px; border-radius: 10px;"/>
 
   <p align="center">
     <strong>Sistema de gestión integral para tu negocio</strong>

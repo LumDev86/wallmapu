@@ -164,12 +164,15 @@ export default function RegisterPage() {
                   id="phone"
                   name="phone"
                   type="tel"
-                  placeholder="+5491112345678"
+                  placeholder="Ej: +5491112345678 o 1112345678"
                   value={formData.phone}
                   onChange={handleInputChange}
                   required
                   className="h-11"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Puedes usar el formato: +54..., 54... o solo números
+                </p>
               </div>
             </div>
 

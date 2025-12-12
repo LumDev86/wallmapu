@@ -82,10 +82,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return { success: false, error: 'Formato de email inválido' };
     }
 
-    // Validate phone format (basic validation for Argentina phone numbers)
-    const phoneRegex = /^\+54\d{10,13}$/;
-    if (!phoneRegex.test(data.phone)) {
-      return { success: false, error: 'Formato de teléfono inválido. Debe comenzar con +54' };
+    // Validate phone format (flexible validation)
+    // Accepts: +54..., 54..., or just numbers with at least 8 digits
+    const phoneRegex = /^(\+?\d{2,3})?\d{8,15}$/;
+    if (!phoneRegex.test(data.phone.replace(/\s|-/g, ''))) {
+      return { success: false, error: 'Formato de teléfono inválido. Ingresa al menos 8 dígitos' };
     }
 
     // Check if email already exists

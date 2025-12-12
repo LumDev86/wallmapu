@@ -1,7 +1,13 @@
 # WallMapu CRM
 
 <div align="center">
-  <img src="public/Logo-WallMapu.png" alt="WallMapu Logo" width="200" style="background-color: white; padding: 20px; border-radius: 10px;"/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="public/Logo-WallMapu.png">
+    <source media="(prefers-color-scheme: light)" srcset="public/Logo-WallMapu.png">
+    <img src="public/Logo-WallMapu.png" alt="WallMapu Logo" width="200"/>
+  </picture>
+
+  <br/><br/>
 
   <p align="center">
     <strong>Sistema de gestión integral para tu negocio</strong>
@@ -11,6 +17,15 @@
     Gestiona usuarios, suscripciones y soporte desde un solo lugar
   </p>
 </div>
+
+---
+
+<p align="center">
+  <img src="https://img.shields.io/badge/React-18-blue?style=for-the-badge&logo=react" alt="React"/>
+  <img src="https://img.shields.io/badge/TypeScript-5-blue?style=for-the-badge&logo=typescript" alt="TypeScript"/>
+  <img src="https://img.shields.io/badge/Vite-5-purple?style=for-the-badge&logo=vite" alt="Vite"/>
+  <img src="https://img.shields.io/badge/Tailwind-3-blue?style=for-the-badge&logo=tailwindcss" alt="Tailwind"/>
+</p>
 
 ---
 

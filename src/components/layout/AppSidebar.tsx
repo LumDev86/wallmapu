@@ -49,7 +49,7 @@ export function AppSidebar() {
   return (
     <aside
       className={cn(
-        "relative flex h-screen flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300",
+        "relative flex h-screen flex-col border-r border-sidebar-border bg-sidebar transition-all duration-300 sticky top-0",
         collapsed ? "w-[72px]" : "w-64"
       )}
     >

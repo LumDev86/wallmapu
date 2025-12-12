@@ -1,12 +1,30 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Logo } from "@/components/layout/Logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Loader2, Eye, EyeOff, AlertCircle } from "lucide-react";
+import { Loader2, Eye, EyeOff, AlertCircle, CheckCircle2, Users, BarChart3 } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
+
+const carouselSlides = [
+  {
+    title: "WallMapu CRM",
+    description: "Gestiona usuarios, suscripciones y soporte desde un solo lugar",
+    icon: Users,
+  },
+  {
+    title: "Reportes Detallados",
+    description: "Analiza el rendimiento de tu negocio con métricas en tiempo real",
+    icon: BarChart3,
+  },
+  {
+    title: "Mesa de Ayuda",
+    description: "Brinda soporte eficiente y mantén a tus clientes satisfechos",
+    icon: CheckCircle2,
+  },
+];
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -14,9 +32,17 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  
+  const [currentSlide, setCurrentSlide] = useState(0);
+
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % carouselSlides.length);
+    }, 5000);
+    return () => clearInterval(interval);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -49,20 +75,12 @@ export default function LoginPage() {
         <div className="mx-auto w-full max-w-md">
           {/* Logo */}
           <div className="mb-8">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sidebar">
-              <svg
-                viewBox="0 0 24 24"
-                fill="none"
-                className="h-6 w-6 text-primary"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M12 2L2 7l10 5 10-5-10-5z" />
-                <path d="M2 17l10 5 10-5" />
-                <path d="M2 12l10 5 10-5" />
-              </svg>
+            <div className="flex h-24 w-24 items-center justify-center rounded-xl overflow-hidden bg-white shadow-lg">
+              <img
+                src="/Logo-WallMapu.png"
+                alt="WallMapu Logo"
+                className="h-full w-full object-contain p-2"
+              />
             </div>
           </div>
 
@@ -132,6 +150,15 @@ export default function LoginPage() {
             </Button>
           </form>
 
+          <div className="mt-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              ¿No tienes una cuenta?{" "}
+              <a href="/register" className="font-medium text-primary hover:underline">
+                Regístrate aquí
+              </a>
+            </p>
+          </div>
+
           <div className="mt-8 rounded-lg border border-border bg-secondary/50 p-4">
             <p className="text-sm font-medium text-muted-foreground">Demo:</p>
             <div className="mt-2 space-y-1 text-sm text-muted-foreground">
@@ -142,32 +169,63 @@ export default function LoginPage() {
         </div>
       </div>
 
-      {/* Right side - Decorative */}
-      <div className="hidden bg-sidebar lg:flex lg:w-1/2 lg:flex-col lg:items-center lg:justify-center lg:p-12">
-        <div className="max-w-md text-center">
-          <div className="mx-auto mb-8 flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/20">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              className="h-10 w-10 text-primary"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 2L2 7l10 5 10-5-10-5z" />
-              <path d="M2 17l10 5 10-5" />
-              <path d="M2 12l10 5 10-5" />
-            </svg>
+      {/* Right side - Decorative with Carousel */}
+      <div className="hidden bg-gradient-to-br from-sidebar to-sidebar-accent lg:flex lg:w-1/2 lg:flex-col lg:items-center lg:justify-center lg:p-12">
+        <div className="w-full max-w-lg text-center">
+          {/* Logo Grande */}
+          <div className="mx-auto mb-16 flex h-48 w-48 items-center justify-center rounded-3xl overflow-hidden bg-white shadow-2xl p-6">
+            <img
+              src="/Logo-WallMapu.png"
+              alt="WallMapu Logo"
+              className="h-full w-full object-contain"
+            />
           </div>
-          <h2 className="text-3xl font-bold text-sidebar-foreground">AdminCRM</h2>
-          <p className="mt-4 text-lg text-sidebar-muted">
-            Gestiona usuarios, suscripciones y soporte desde un solo lugar
-          </p>
-          <div className="mt-8 flex justify-center gap-2">
-            <span className="inline-block h-2 w-2 rounded-full bg-primary" />
-            <span className="inline-block h-2 w-8 rounded-full bg-primary/60" />
-            <span className="inline-block h-2 w-2 rounded-full bg-primary/30" />
+
+          {/* Carousel Content */}
+          <div className="relative min-h-[220px]">
+            {carouselSlides.map((slide, index) => {
+              const Icon = slide.icon;
+              return (
+                <div
+                  key={index}
+                  className={`absolute inset-0 transition-all duration-700 ease-in-out ${
+                    index === currentSlide
+                      ? "opacity-100 translate-y-0 scale-100"
+                      : "opacity-0 translate-y-8 scale-95 pointer-events-none"
+                  }`}
+                >
+                  <div className="rounded-2xl bg-sidebar-accent/40 backdrop-blur-sm border border-sidebar-border/50 p-8">
+                    <div className="mb-6 flex justify-center">
+                      <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-primary/20 shadow-lg">
+                        <Icon className="h-10 w-10 text-primary" />
+                      </div>
+                    </div>
+                    <h2 className="text-4xl font-bold text-sidebar-foreground mb-4">
+                      {slide.title}
+                    </h2>
+                    <p className="text-xl text-sidebar-muted leading-relaxed">
+                      {slide.description}
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Carousel Indicators */}
+          <div className="mt-20 flex justify-center items-center gap-4">
+            {carouselSlides.map((_, index) => (
+              <button
+                key={index}
+                onClick={() => setCurrentSlide(index)}
+                className={`transition-all duration-300 ${
+                  index === currentSlide
+                    ? "h-2.5 w-16 rounded-full bg-primary shadow-lg"
+                    : "h-2.5 w-2.5 rounded-full bg-primary/30 hover:bg-primary/50"
+                }`}
+                aria-label={`Go to slide ${index + 1}`}
+              />
+            ))}
           </div>
         </div>
       </div>

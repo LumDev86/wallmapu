@@ -9,11 +9,20 @@ export interface Admin {
   role: AdminRole;
 }
 
+interface RegisterData {
+  email: string;
+  password: string;
+  name: string;
+  phone: string;
+  role: string;
+}
+
 interface AuthContextType {
   admin: Admin | null;
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  register: (data: RegisterData) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
 }
 
@@ -58,13 +67,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { success: false, error: 'Credenciales inválidas' };
   };
 
+  const register = async (data: RegisterData): Promise<{ success: boolean; error?: string }> => {
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 800));
+
+    // Validate required fields
+    if (!data.email || !data.password || !data.name || !data.phone) {
+      return { success: false, error: 'Todos los campos son obligatorios' };
+    }
+
+    // Validate email format
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(data.email)) {
+      return { success: false, error: 'Formato de email inválido' };
+    }
+
+    // Validate phone format (basic validation for Argentina phone numbers)
+    const phoneRegex = /^\+54\d{10,13}$/;
+    if (!phoneRegex.test(data.phone)) {
+      return { success: false, error: 'Formato de teléfono inválido. Debe comenzar con +54' };
+    }
+
+    // Check if email already exists
+    const existingUser = demoAdmins.find(a => a.email === data.email);
+    if (existingUser) {
+      return { success: false, error: 'Este correo electrónico ya está registrado' };
+    }
+
+    // In a real app, this would create a new user in the database
+    // For demo purposes, we'll just return success
+    // The data structure would be:
+    // {
+    //   email: data.email,
+    //   password: data.password,
+    //   name: data.name,
+    //   phone: data.phone,
+    //   role: data.role (always "admin")
+    // }
+
+    return { success: true };
+  };
+
   const logout = () => {
     setAdmin(null);
     localStorage.removeItem('crm_admin');
   };
 
   return (
-    <AuthContext.Provider value={{ admin, isAuthenticated: !!admin, isLoading, login, logout }}>
+    <AuthContext.Provider value={{ admin, isAuthenticated: !!admin, isLoading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

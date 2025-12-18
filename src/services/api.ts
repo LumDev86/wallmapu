@@ -1,0 +1,425 @@
+// Base API URL
+const API_URL = 'https://wall-mapuapi-production.up.railway.app/api';
+
+// Tipos
+export interface User {
+  id: string;
+  email: string;
+  name: string;
+  phone?: string;
+  role: 'admin' | 'client' | 'retailer' | 'wholesaler';
+  province?: string;
+  city?: string;
+  address?: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Subscription {
+  id: string;
+  userId: string;
+  plan: 'retailer' | 'wholesaler';
+  status: 'pending' | 'active' | 'cancelled' | 'expired' | 'paused' | 'failed';
+  amount: number;
+  startDate?: string;
+  lastPaymentDate?: string;
+  nextPaymentDate?: string;
+  autoRenew: boolean;
+  createdAt: string;
+  updatedAt: string;
+  user?: User;
+}
+
+export interface Ticket {
+  id: string;
+  userId: string;
+  subject: string;
+  message: string;
+  category: 'billing' | 'technical' | 'account' | 'general' | 'feature_request';
+  priority: 'low' | 'medium' | 'high';
+  status: 'open' | 'in_progress' | 'resolved' | 'closed';
+  createdAt: string;
+  updatedAt: string;
+  closedAt?: string;
+  user?: User;
+  messages?: TicketMessage[];
+}
+
+export interface TicketMessage {
+  id: string;
+  ticketId: string;
+  senderId: string;
+  message: string;
+  isAdminReply: boolean;
+  createdAt: string;
+  sender?: User;
+}
+
+export interface DashboardMetrics {
+  users: {
+    total: number;
+    active: number;
+    inactive: number;
+    newToday: number;
+    new7Days: number;
+    new30Days: number;
+    byRole: {
+      clients: number;
+      retailers: number;
+      wholesalers: number;
+    };
+  };
+  subscriptions: {
+    total: number;
+    active: number;
+    pending: number;
+    cancelled: number;
+    usersWithActiveSubscription: number;
+  };
+}
+
+export interface TicketStats {
+  total: number;
+  open: number;
+  inProgress: number;
+  resolved: number;
+  closed: number;
+  openAndInProgress: number;
+}
+
+export interface SubscriptionStats {
+  total: number;
+  byStatus: {
+    active: number;
+    pending: number;
+    cancelled: number;
+    expired: number;
+  };
+  byPlan: {
+    retailer: number;
+    wholesaler: number;
+  };
+  revenue: {
+    monthlyProjected: number;
+    currency: string;
+  };
+  renewalRate: string;
+  activeWithAutoRenew: number;
+}
+
+// Helper para obtener el token
+const getToken = (): string | null => {
+  const adminData = localStorage.getItem('crm_admin');
+  if (adminData) {
+    try {
+      const admin = JSON.parse(adminData);
+      return admin.token || null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+};
+
+// Helper para hacer peticiones
+async function fetchAPI<T>(
+  endpoint: string,
+  options: RequestInit = {}
+): Promise<T> {
+  const token = getToken();
+
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+    ...options.headers,
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const response = await fetch(`${API_URL}${endpoint}`, {
+    ...options,
+    headers,
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Error desconocido' }));
+    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// ============= AUTH =============
+export const authAPI = {
+  login: async (email: string, password: string): Promise<{ token: string; user: User }> => {
+    return fetchAPI('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email, password }),
+    });
+  },
+
+  register: async (data: {
+    email: string;
+    password: string;
+    name: string;
+    phone: string;
+    role: string;
+    province?: string;
+    city?: string;
+    address?: string;
+  }): Promise<{ user: User }> => {
+    return fetchAPI('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  me: async (): Promise<User> => {
+    return fetchAPI('/auth/me');
+  },
+};
+
+// ============= USERS =============
+export const usersAPI = {
+  getAll: async (filters?: {
+    search?: string;
+    role?: string;
+    province?: string;
+    isActive?: boolean;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: User[]; pagination: any }> => {
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.role) params.append('role', filters.role);
+    if (filters?.province) params.append('province', filters.province);
+    if (filters?.isActive !== undefined) params.append('isActive', String(filters.isActive));
+    if (filters?.page) params.append('page', String(filters.page));
+    if (filters?.limit) params.append('limit', String(filters.limit));
+
+    return fetchAPI(`/users/crm/list?${params}`);
+  },
+
+  getById: async (id: string): Promise<User> => {
+    return fetchAPI(`/users/${id}`);
+  },
+};
+
+// ============= TICKETS =============
+export const ticketsAPI = {
+  getAll: async (filters?: {
+    search?: string;
+    status?: string;
+    priority?: string;
+    category?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: Ticket[]; pagination: any }> => {
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.status) params.append('status', filters.status);
+    if (filters?.priority) params.append('priority', filters.priority);
+    if (filters?.category) params.append('category', filters.category);
+    if (filters?.page) params.append('page', String(filters.page));
+    if (filters?.limit) params.append('limit', String(filters.limit));
+
+    return fetchAPI(`/tickets/crm/list?${params}`);
+  },
+
+  getById: async (id: string): Promise<Ticket> => {
+    return fetchAPI(`/tickets/${id}`);
+  },
+
+  replyToTicket: async (id: string, message: string): Promise<{ message: string; reply: TicketMessage }> => {
+    return fetchAPI(`/tickets/${id}/reply`, {
+      method: 'POST',
+      body: JSON.stringify({ message }),
+    });
+  },
+
+  updateStatus: async (id: string, status: string): Promise<{ message: string; ticket: Ticket }> => {
+    return fetchAPI(`/tickets/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  getStats: async (): Promise<TicketStats> => {
+    return fetchAPI('/tickets/stats');
+  },
+};
+
+// ============= SUBSCRIPTIONS =============
+export const subscriptionsAPI = {
+  getAll: async (filters?: {
+    search?: string;
+    status?: string;
+    plan?: string;
+    userId?: string;
+    startDate?: string;
+    endDate?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: Subscription[]; meta: any }> => {
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.status) params.append('status', filters.status);
+    if (filters?.plan) params.append('plan', filters.plan);
+    if (filters?.userId) params.append('userId', filters.userId);
+    if (filters?.startDate) params.append('startDate', filters.startDate);
+    if (filters?.endDate) params.append('endDate', filters.endDate);
+    if (filters?.page) params.append('page', String(filters.page));
+    if (filters?.limit) params.append('limit', String(filters.limit));
+
+    return fetchAPI(`/subscriptions?${params}`);
+  },
+
+  getStats: async (): Promise<SubscriptionStats> => {
+    return fetchAPI('/subscriptions/stats');
+  },
+};
+
+// ============= ANALYTICS =============
+export const analyticsAPI = {
+  getDashboard: async (): Promise<DashboardMetrics> => {
+    return fetchAPI('/analytics/dashboard');
+  },
+
+  getUserStats: async (): Promise<{ usersByRole: any[]; usersWithSubscription: any[] }> => {
+    return fetchAPI('/analytics/users/stats');
+  },
+
+  getUserRegistrationTrend: async (days: number = 30): Promise<{ period: string; data: any[] }> => {
+    return fetchAPI(`/analytics/users/registration-trend?days=${days}`);
+  },
+
+  getSubscriptionTrend: async (days: number = 30): Promise<{ period: string; data: any[] }> => {
+    return fetchAPI(`/analytics/subscriptions/trend?days=${days}`);
+  },
+
+  getUsersByProvince: async (): Promise<any[]> => {
+    return fetchAPI('/analytics/users/by-province');
+  },
+};
+
+// ============= REPORTS =============
+export const reportsAPI = {
+  downloadUsersReport: async (filters?: { role?: string; province?: string }) => {
+    const token = getToken();
+    const params = new URLSearchParams();
+    if (filters?.role) params.append('role', filters.role);
+    if (filters?.province) params.append('province', filters.province);
+
+    const response = await fetch(`${API_URL}/reports/users?${params}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al descargar el reporte');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte-usuarios-${new Date().getTime()}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+
+  downloadSubscriptionsReport: async (filters?: {
+    status?: string;
+    plan?: string;
+    startDate?: string;
+    endDate?: string;
+  }) => {
+    const token = getToken();
+    const params = new URLSearchParams();
+    if (filters?.status) params.append('status', filters.status);
+    if (filters?.plan) params.append('plan', filters.plan);
+    if (filters?.startDate) params.append('startDate', filters.startDate);
+    if (filters?.endDate) params.append('endDate', filters.endDate);
+
+    const response = await fetch(`${API_URL}/reports/subscriptions?${params}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al descargar el reporte');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte-suscripciones-${new Date().getTime()}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+
+  downloadTicketsReport: async (filters?: {
+    status?: string;
+    priority?: string;
+    category?: string;
+  }) => {
+    const token = getToken();
+    const params = new URLSearchParams();
+    if (filters?.status) params.append('status', filters.status);
+    if (filters?.priority) params.append('priority', filters.priority);
+    if (filters?.category) params.append('category', filters.category);
+
+    const response = await fetch(`${API_URL}/reports/tickets?${params}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al descargar el reporte');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte-tickets-${new Date().getTime()}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+
+  downloadAnalyticsReport: async () => {
+    const token = getToken();
+
+    const response = await fetch(`${API_URL}/reports/analytics`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+    });
+
+    if (!response.ok) {
+      throw new Error('Error al descargar el reporte');
+    }
+
+    const blob = await response.blob();
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `reporte-analiticas-${new Date().getTime()}.pdf`;
+    document.body.appendChild(a);
+    a.click();
+    window.URL.revokeObjectURL(url);
+    document.body.removeChild(a);
+  },
+};

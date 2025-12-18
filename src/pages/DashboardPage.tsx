@@ -6,6 +6,7 @@ import { useSubscriptionStats } from "@/hooks/useSubscriptions";
 import { UserRegistrationChart } from "@/components/dashboard/UserRegistrationChart";
 import { SubscriptionTrendChart } from "@/components/dashboard/SubscriptionTrendChart";
 import { ProvinceDistributionChart } from "@/components/dashboard/ProvinceDistributionChart";
+import { ShopsRankingCard } from "@/components/dashboard/ShopsRankingCard";
 import { Users, UserCheck, UserPlus, CreditCard, MessageCircle, TrendingUp, Loader2 } from "lucide-react";
 
 export default function DashboardPage() {
@@ -190,6 +191,11 @@ export default function DashboardPage() {
 
         <div>
           <ProvinceDistributionChart />
+        </div>
+
+        <div>
+          <h3 className="text-lg font-semibold mb-4">Ranking de Tiendas</h3>
+          <ShopsRankingCard />
         </div>
       </div>
     </DashboardLayout>

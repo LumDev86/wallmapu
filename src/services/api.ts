@@ -108,6 +108,20 @@ export interface SubscriptionStats {
   activeWithAutoRenew: number;
 }
 
+export interface ShopRanking {
+  id: string;
+  name: string;
+  type: 'retailer' | 'wholesaler';
+  clickCount: number;
+  province?: string;
+  city?: string;
+  owner: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
 // Helper para obtener el token
 const getToken = (): string | null => {
   const adminData = localStorage.getItem('crm_admin');

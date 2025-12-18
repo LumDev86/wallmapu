@@ -1,15 +1,17 @@
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useDashboardMetrics, useUsersByProvince } from "@/hooks/useAnalytics";
+import { useDashboardMetrics } from "@/hooks/useAnalytics";
 import { useTicketStats } from "@/hooks/useTickets";
 import { useSubscriptionStats } from "@/hooks/useSubscriptions";
+import { UserRegistrationChart } from "@/components/dashboard/UserRegistrationChart";
+import { SubscriptionTrendChart } from "@/components/dashboard/SubscriptionTrendChart";
+import { ProvinceDistributionChart } from "@/components/dashboard/ProvinceDistributionChart";
 import { Users, UserCheck, UserPlus, CreditCard, MessageCircle, TrendingUp, Loader2 } from "lucide-react";
 
 export default function DashboardPage() {
   const { data: metrics, isLoading: metricsLoading } = useDashboardMetrics();
   const { data: ticketStats, isLoading: ticketsLoading } = useTicketStats();
   const { data: subStats, isLoading: subsLoading } = useSubscriptionStats();
-  const { data: provinceData } = useUsersByProvince();
 
   const isLoading = metricsLoading || ticketsLoading || subsLoading;
 
@@ -31,7 +33,6 @@ export default function DashboardPage() {
           <p className="text-muted-foreground">Vista general del sistema</p>
         </div>
 
-        {/* User Metrics */}
         <div>
           <h3 className="text-lg font-semibold mb-4">Usuarios</h3>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -42,9 +43,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{metrics?.users.total || 0}</div>
-                <p className="text-xs text-muted-foreground">
-                  {metrics?.users.active || 0} activos
-                </p>
+                <p className="text-xs text-muted-foreground">{metrics?.users.active || 0} activos</p>
               </CardContent>
             </Card>
 
@@ -55,9 +54,7 @@ export default function DashboardPage() {
               </CardHeader>
               <CardContent>
                 <div className="text-2xl font-bold">{metrics?.users.newToday || 0}</div>
-                <p className="text-xs text-muted-foreground">
-                  {metrics?.users.new7Days || 0} últimos 7 días
-                </p>
+                <p className="text-xs text-muted-foreground">{metrics?.users.new7Days || 0} últimos 7 días</p>
               </CardContent>
             </Card>
 
@@ -85,7 +82,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Subscription Metrics */}
         <div>
           <h3 className="text-lg font-semibold mb-4">Suscripciones</h3>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -135,7 +131,6 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Ticket Metrics */}
         <div>
           <h3 className="text-lg font-semibold mb-4">Tickets de Soporte</h3>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
@@ -185,24 +180,17 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        {/* Top Provinces */}
-        {provinceData && provinceData.length > 0 && (
-          <div>
-            <h3 className="text-lg font-semibold mb-4">Usuarios por Provincia (Top 5)</h3>
-            <Card>
-              <CardContent className="pt-6">
-                <div className="space-y-3">
-                  {provinceData.slice(0, 5).map((item: any, index: number) => (
-                    <div key={index} className="flex items-center justify-between">
-                      <span className="text-sm font-medium">{item.province || "Sin especificar"}</span>
-                      <span className="text-sm text-muted-foreground">{item.count} usuarios</span>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
+        <div>
+          <h3 className="text-lg font-semibold mb-4">Tendencias</h3>
+          <div className="grid gap-6 md:grid-cols-2">
+            <UserRegistrationChart />
+            <SubscriptionTrendChart />
           </div>
-        )}
+        </div>
+
+        <div>
+          <ProvinceDistributionChart />
+        </div>
       </div>
     </DashboardLayout>
   );

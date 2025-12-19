@@ -3,7 +3,6 @@ import { NavLink, useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
 import { Logo } from "./Logo";
 import { useAuth } from "@/contexts/AuthContext";
-import { getOpenTicketsCount } from "@/lib/data";
 import {
   LayoutDashboard,
   Users,
@@ -23,7 +22,6 @@ interface NavItem {
   title: string;
   url: string;
   icon: React.ComponentType<{ className?: string }>;
-  badge?: number;
 }
 
 const navItems: NavItem[] = [
@@ -39,7 +37,6 @@ export function AppSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const location = useLocation();
   const { admin, logout } = useAuth();
-  const openTickets = getOpenTicketsCount();
 
   const isActive = (path: string) => {
     if (path === "/") return location.pathname === "/";
@@ -84,7 +81,6 @@ export function AppSidebar() {
       <nav className="flex-1 space-y-1 overflow-y-auto p-3 scrollbar-thin">
         {navItems.map((item) => {
           const active = isActive(item.url);
-          const badge = item.title === "Mesa de Ayuda" ? openTickets : undefined;
 
           const content = (
             <NavLink
@@ -99,19 +95,7 @@ export function AppSidebar() {
               )}
             >
               <item.icon className={cn("h-5 w-5 shrink-0", active ? "" : "text-sidebar-muted group-hover:text-sidebar-accent-foreground")} />
-              {!collapsed && (
-                <>
-                  <span className="flex-1">{item.title}</span>
-                  {badge !== undefined && badge > 0 && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-status-open px-1.5 text-[10px] font-bold text-primary-foreground">
-                      {badge}
-                    </span>
-                  )}
-                </>
-              )}
-              {collapsed && badge !== undefined && badge > 0 && (
-                <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-status-open" />
-              )}
+              {!collapsed && <span className="flex-1">{item.title}</span>}
             </NavLink>
           );
 
@@ -123,11 +107,6 @@ export function AppSidebar() {
                 </TooltipTrigger>
                 <TooltipContent side="right" className="flex items-center gap-2">
                   {item.title}
-                  {badge !== undefined && badge > 0 && (
-                    <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-status-open px-1.5 text-[10px] font-bold text-primary-foreground">
-                      {badge}
-                    </span>
-                  )}
                 </TooltipContent>
               </Tooltip>
             );

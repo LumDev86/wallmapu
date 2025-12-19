@@ -316,6 +316,7 @@ export const analyticsAPI = {
   getUsersByProvince: async (): Promise<any[]> => {
     return fetchAPI('/analytics/users/by-province');
   },
+getShopsRankingByClicks: async (limit: number = 10): Promise<ShopRanking[]> => {    return fetchAPI(`/analytics/shops/ranking-by-clicks?limit=${limit}`);  },
 };
 
 // ============= REPORTS =============

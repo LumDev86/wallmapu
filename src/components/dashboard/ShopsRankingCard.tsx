@@ -3,7 +3,9 @@ import { useShopsRanking } from "@/hooks/useShopsRanking";
 import { Trophy, Store, MapPin, Loader2 } from "lucide-react";
 
 export function ShopsRankingCard() {
-  const { data: shops, isLoading } = useShopsRanking(10);
+  const { data: shops, isLoading, error, isError } = useShopsRanking(10);
+
+  console.log('[ShopsRankingCard] Status:', { isLoading, isError, error, shopsCount: shops?.length });
 
   if (isLoading) {
     return (
@@ -17,6 +19,26 @@ export function ShopsRankingCard() {
         </CardHeader>
         <CardContent className="h-[400px] flex items-center justify-center">
           <Loader2 className="h-6 w-6 animate-spin" />
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (isError) {
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-yellow-600" />
+            Ranking de Tiendas
+          </CardTitle>
+          <CardDescription>Top 10 tiendas con más clicks de potenciales clientes</CardDescription>
+        </CardHeader>
+        <CardContent className="h-[400px] flex items-center justify-center">
+          <div className="text-center space-y-2">
+            <p className="text-destructive font-semibold">Error al cargar ranking</p>
+            <p className="text-sm text-muted-foreground">{error?.message || 'Error desconocido'}</p>
+          </div>
         </CardContent>
       </Card>
     );

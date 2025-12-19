@@ -83,7 +83,7 @@ export default function SubscriptionsPage() {
                 <SelectValue placeholder="Estado" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="active">Activa</SelectItem>
                 <SelectItem value="pending">Pendiente</SelectItem>
                 <SelectItem value="cancelled">Cancelada</SelectItem>
@@ -96,7 +96,7 @@ export default function SubscriptionsPage() {
                 <SelectValue placeholder="Plan" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="retailer">Minorista</SelectItem>
                 <SelectItem value="wholesaler">Mayorista</SelectItem>
               </SelectContent>

@@ -40,7 +40,7 @@ export function TicketFilters({
             <SelectValue placeholder="Estado" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todos</SelectItem>
+            <SelectItem value="all">Todos</SelectItem>
             <SelectItem value="open">Abierto</SelectItem>
             <SelectItem value="in_progress">En progreso</SelectItem>
             <SelectItem value="resolved">Resuelto</SelectItem>
@@ -53,7 +53,7 @@ export function TicketFilters({
             <SelectValue placeholder="Prioridad" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todas</SelectItem>
+            <SelectItem value="all">Todas</SelectItem>
             <SelectItem value="high">Alta</SelectItem>
             <SelectItem value="medium">Media</SelectItem>
             <SelectItem value="low">Baja</SelectItem>
@@ -65,7 +65,7 @@ export function TicketFilters({
             <SelectValue placeholder="Categoría" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="">Todas</SelectItem>
+            <SelectItem value="all">Todas</SelectItem>
             <SelectItem value="billing">Facturación</SelectItem>
             <SelectItem value="technical">Técnico</SelectItem>
             <SelectItem value="account">Cuenta</SelectItem>

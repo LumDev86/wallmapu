@@ -71,7 +71,7 @@ export default function UsersPage() {
                 <SelectValue placeholder="Rol" />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="">Todos</SelectItem>
+                <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="admin">Admin</SelectItem>
                 <SelectItem value="retailer">Minorista</SelectItem>
                 <SelectItem value="wholesaler">Mayorista</SelectItem>

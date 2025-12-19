@@ -75,7 +75,7 @@ export default function ReportsPage() {
                     <SelectValue placeholder="Todos los roles" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
+                    <SelectItem value="all">Todos</SelectItem>
                     <SelectItem value="client">Cliente</SelectItem>
                     <SelectItem value="retailer">Minorista</SelectItem>
                     <SelectItem value="wholesaler">Mayorista</SelectItem>
@@ -86,7 +86,7 @@ export default function ReportsPage() {
               <Button
                 className="w-full"
                 onClick={() => handleDownloadReport("users", {
-                  role: userRole || undefined,
+                  role: userRole === 'all' ? undefined : userRole,
                 })}
                 disabled={loadingReport === "users"}
               >
@@ -117,7 +117,7 @@ export default function ReportsPage() {
                     <SelectValue placeholder="Todos los estados" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
+                    <SelectItem value="all">Todos</SelectItem>
                     <SelectItem value="active">Activa</SelectItem>
                     <SelectItem value="pending">Pendiente</SelectItem>
                     <SelectItem value="cancelled">Cancelada</SelectItem>
@@ -132,7 +132,7 @@ export default function ReportsPage() {
                     <SelectValue placeholder="Todos los planes" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
+                    <SelectItem value="all">Todos</SelectItem>
                     <SelectItem value="retailer">Minorista</SelectItem>
                     <SelectItem value="wholesaler">Mayorista</SelectItem>
                   </SelectContent>
@@ -141,8 +141,8 @@ export default function ReportsPage() {
               <Button
                 className="w-full"
                 onClick={() => handleDownloadReport("subscriptions", {
-                  status: subStatus || undefined,
-                  plan: subPlan || undefined,
+                  status: subStatus === 'all' ? undefined : subStatus,
+                  plan: subPlan === 'all' ? undefined : subPlan,
                 })}
                 disabled={loadingReport === "subscriptions"}
               >
@@ -173,7 +173,7 @@ export default function ReportsPage() {
                     <SelectValue placeholder="Todos los estados" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todos</SelectItem>
+                    <SelectItem value="all">Todos</SelectItem>
                     <SelectItem value="open">Abierto</SelectItem>
                     <SelectItem value="in_progress">En progreso</SelectItem>
                     <SelectItem value="resolved">Resuelto</SelectItem>
@@ -188,7 +188,7 @@ export default function ReportsPage() {
                     <SelectValue placeholder="Todas las prioridades" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Todas</SelectItem>
+                    <SelectItem value="all">Todas</SelectItem>
                     <SelectItem value="high">Alta</SelectItem>
                     <SelectItem value="medium">Media</SelectItem>
                     <SelectItem value="low">Baja</SelectItem>
@@ -198,8 +198,8 @@ export default function ReportsPage() {
               <Button
                 className="w-full"
                 onClick={() => handleDownloadReport("tickets", {
-                  status: ticketStatus || undefined,
-                  priority: ticketPriority || undefined,
+                  status: ticketStatus === 'all' ? undefined : ticketStatus,
+                  priority: ticketPriority === 'all' ? undefined : ticketPriority,
                 })}
                 disabled={loadingReport === "tickets"}
               >

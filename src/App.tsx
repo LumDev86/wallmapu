@@ -20,6 +20,9 @@ const queryClient = new QueryClient({
     queries: {
       retry: 1,
       refetchOnWindowFocus: false,
+      staleTime: 5 * 60 * 1000, // 5 minutos - Los datos se consideran frescos
+      cacheTime: 10 * 60 * 1000, // 10 minutos - Los datos se mantienen en caché
+      refetchOnMount: false, // No refetch automático al montar si hay datos en caché
     },
   },
 });

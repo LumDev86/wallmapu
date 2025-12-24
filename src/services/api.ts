@@ -219,6 +219,12 @@ export const usersAPI = {
   getById: async (id: string): Promise<User> => {
     return fetchAPI(`/users/${id}`);
   },
+
+  delete: async (id: string): Promise<{ message: string }> => {
+    return fetchAPI(`/users/${id}`, {
+      method: 'DELETE',
+    });
+  },
 };
 
 // ============= TICKETS =============

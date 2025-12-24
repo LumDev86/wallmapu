@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { useUsers } from "@/hooks/useUsers";
 import { Input } from "@/components/ui/input";
@@ -6,7 +7,19 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Search, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useToast } from "@/hooks/use-toast";
+import { Search, Loader2, ChevronLeft, ChevronRight, Trash2 } from "lucide-react";
+import { usersAPI } from "@/services/api";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -15,6 +28,10 @@ export default function UsersPage() {
   const [roleFilter, setRoleFilter] = useState("");
   const [provinceFilter, setProvinceFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [userToDelete, setUserToDelete] = useState<{ id: string; name: string } | null>(null);
+
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
 
   const { data, isLoading } = useUsers({
     search: search || undefined,
@@ -27,6 +44,35 @@ export default function UsersPage() {
   const users = data?.data || [];
   const totalPages = data?.pagination?.totalPages || 1;
   const total = data?.pagination?.total || 0;
+
+  const deleteMutation = useMutation({
+    mutationFn: (userId: string) => usersAPI.delete(userId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['users'] });
+      toast({
+        title: "Usuario eliminado",
+        description: "El usuario ha sido eliminado exitosamente",
+      });
+      setUserToDelete(null);
+    },
+    onError: (error: any) => {
+      toast({
+        title: "Error",
+        description: error.response?.data?.message || "No se pudo eliminar el usuario",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteClick = (user: { id: string; name: string }) => {
+    setUserToDelete(user);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (userToDelete) {
+      deleteMutation.mutate(userToDelete.id);
+    }
+  };
 
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString("es-AR", {
@@ -97,18 +143,19 @@ export default function UsersPage() {
                 <TableHead>Provincia</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead>Fecha Registro</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-12 text-center">
+                  <TableCell colSpan={7} className="py-12 text-center">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : users.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="py-12 text-center">
+                  <TableCell colSpan={7} className="py-12 text-center">
                     <p className="text-muted-foreground">No se encontraron usuarios</p>
                   </TableCell>
                 </TableRow>
@@ -132,6 +179,16 @@ export default function UsersPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-sm">{formatDate(user.createdAt)}</TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteClick({ id: user.id, name: user.name })}
+                        className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))
               )}
@@ -162,6 +219,28 @@ export default function UsersPage() {
             </div>
           )}
         </div>
+
+        <AlertDialog open={!!userToDelete} onOpenChange={() => setUserToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Eliminar usuario?</AlertDialogTitle>
+              <AlertDialogDescription>
+                ¿Estás seguro de que deseas eliminar al usuario <strong>{userToDelete?.name}</strong>?
+                Esta acción no se puede deshacer y se eliminarán todos los datos asociados.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteConfirm}
+                className="bg-red-600 hover:bg-red-700"
+                disabled={deleteMutation.isPending}
+              >
+                {deleteMutation.isPending ? "Eliminando..." : "Eliminar"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </DashboardLayout>
   );

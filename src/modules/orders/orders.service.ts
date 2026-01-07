@@ -274,6 +274,20 @@ export class OrdersService {
       return acc;
     }, {} as Record<string, typeof cart.items>);
 
+    // VALIDACIÓN: Solo permitir checkout de una tienda a la vez
+    const shopIds = Object.keys(itemsByShop);
+    if (shopIds.length > 1) {
+      const shopNames = cart.items
+        .map(item => item.shopName)
+        .filter((value, index, self) => self.indexOf(value) === index)
+        .join(', ');
+
+      throw new BadRequestException(
+        `El carrito contiene productos de ${shopIds.length} tiendas diferentes (${shopNames}). ` +
+        `Por favor, realiza la compra de una tienda a la vez.`,
+      );
+    }
+
     const shopWhatsappInfos: ShopWhatsappInfo[] = [];
 
     // Crear una orden por cada tienda
@@ -296,6 +310,7 @@ export class OrdersService {
         totalAmount: shopTotal,
         status: OrderStatus.PENDING_WHATSAPP,
         deliveryType: dto.deliveryType,
+        paymentMethod: dto.paymentMethod,
         deliveryAddress: dto.deliveryAddress || null,
         deliveryCity: dto.deliveryCity || null,
         deliveryProvince: dto.deliveryProvince || null,
@@ -385,6 +400,11 @@ export class OrdersService {
         ? '🚚 Envío a domicilio'
         : '🏪 Retiro en tienda';
 
+    const paymentMethodText =
+      dto.paymentMethod === 'transferencia'
+        ? '💳 Transferencia bancaria'
+        : '💵 Efectivo';
+
     let message = `Hola *${shop.name}*! 👋\n\n`;
     message += `Me gustaría realizar un pedido a través de *Wallmapu*:\n\n`;
     message += `━━━━━━━━━━━━━━━━━━━━\n`;
@@ -419,14 +439,43 @@ export class OrdersService {
         message += `Barrio: ${dto.deliveryBarrio}\n`;
       }
       message += `${dto.deliveryCity}, ${dto.deliveryProvince}\n`;
+    } else {
+      // Mostrar dirección de la tienda para retiro
+      message += `\n*📍 Dirección de retiro:*\n`;
+      message += `${shop.address}\n`;
+      if (shop.city && shop.province) {
+        message += `${shop.city}, ${shop.province}\n`;
+      }
+    }
+
+    message += `\n*💳 MÉTODO DE PAGO:* ${paymentMethodText}\n`;
+
+    // Mostrar datos bancarios solo si el método es transferencia
+    if (dto.paymentMethod === 'transferencia' && shop.bankAccount) {
+      message += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+      message += `*🏦 DATOS PARA TRANSFERENCIA*\n`;
+      message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+      if (shop.bankAlias) {
+        message += `*Alias:* ${shop.bankAlias}\n`;
+      }
+      if (shop.bankAccount) {
+        message += `*CBU/CVU:* ${shop.bankAccount}\n`;
+      }
+      if (shop.accountHolder) {
+        message += `*Titular:* ${shop.accountHolder}\n`;
+      }
+      if (shop.bankName) {
+        message += `*Banco:* ${shop.bankName}\n`;
+      }
     }
 
     if (dto.notes) {
-      message += `\n*📝 Notas adicionales:*\n${dto.notes}\n`;
+      message += `\n*📝 Observaciones:*\n${dto.notes}\n`;
     }
 
     message += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-    message += `¿Podrías confirmar la disponibilidad y el método de pago?\n\n`;
+    message += `¿Podrías confirmar la disponibilidad del pedido?\n\n`;
     message += `_Pedido generado desde Wallmapu 🐾_`;
 
     return message;

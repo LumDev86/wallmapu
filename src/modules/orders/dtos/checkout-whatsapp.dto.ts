@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
-import { DeliveryType } from '../entities/order.entity';
+import { DeliveryType, PaymentMethod } from '../entities/order.entity';
 
 export class CheckoutWhatsappDto {
   @ApiProperty({
@@ -11,6 +11,15 @@ export class CheckoutWhatsappDto {
   @IsEnum(DeliveryType)
   @IsNotEmpty()
   deliveryType: DeliveryType;
+
+  @ApiProperty({
+    description: 'Método de pago: transferencia bancaria o efectivo',
+    enum: PaymentMethod,
+    example: 'transferencia',
+  })
+  @IsEnum(PaymentMethod)
+  @IsNotEmpty()
+  paymentMethod: PaymentMethod;
 
   @ApiProperty({
     description: 'Dirección de entrega (requerido si deliveryType es DELIVERY)',

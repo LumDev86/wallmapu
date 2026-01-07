@@ -25,6 +25,11 @@ export enum DeliveryType {
   PICKUP = 'pickup',
 }
 
+export enum PaymentMethod {
+  TRANSFERENCIA = 'transferencia',
+  EFECTIVO = 'efectivo',
+}
+
 @Entity('orders')
 export class Order {
   @PrimaryGeneratedColumn('uuid')
@@ -60,6 +65,13 @@ export class Order {
     nullable: true,
   })
   deliveryType: DeliveryType;
+
+  @Column({
+    type: 'enum',
+    enum: PaymentMethod,
+    nullable: true,
+  })
+  paymentMethod: PaymentMethod;
 
   @Column({ type: 'varchar', nullable: true })
   deliveryAddress: string | null;

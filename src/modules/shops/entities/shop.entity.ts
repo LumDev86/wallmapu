@@ -102,6 +102,19 @@ export class Shop {
     createdAt: string;
   };
 
+  // Datos bancarios para recibir pagos
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  bankAccount: string; // CBU/CVU
+
+  @Column({ type: 'varchar', length: 100, nullable: true })
+  bankAlias: string; // Alias de Mercado Pago o banco
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  accountHolder: string; // Titular de la cuenta
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  bankName: string; // Nombre del banco o entidad financiera
+
   @Column({ default: true })
   isActive: boolean;
 

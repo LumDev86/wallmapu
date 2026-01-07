@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import { Order, OrderStatus } from './entities/order.entity';
+import { Order, OrderStatus, DeliveryType } from './entities/order.entity';
 import { OrderItem } from './entities/order-item.entity';
 import { User } from '../users/entities/user.entity';
 import { CartService } from '../cart/cart.service';
@@ -14,6 +14,12 @@ import { MercadoPagoService } from '../../common/services/mercadopago.service';
 import { OrderResponseDto } from './dtos/order-response.dto';
 import { ConfigService } from '@nestjs/config';
 import { MailService } from '../../mail/mail.service';
+import {
+  CheckoutWhatsappDto,
+  WhatsappCheckoutResponse,
+  ShopWhatsappInfo
+} from './dtos/checkout-whatsapp.dto';
+import { Shop } from '../shops/entities/shop.entity';
 
 @Injectable()
 export class OrdersService {
@@ -26,6 +32,8 @@ export class OrdersService {
     private orderItemRepository: Repository<OrderItem>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
+    @InjectRepository(Shop)
+    private shopRepository: Repository<Shop>,
     private cartService: CartService,
     private mercadoPagoService: MercadoPagoService,
     private configService: ConfigService,
@@ -217,5 +225,210 @@ export class OrdersService {
       this.logger.error('Error procesando webhook', error);
       throw error;
     }
+  }
+
+  /**
+   * Crear checkout vía WhatsApp
+   * - Agrupa items del carrito por tienda
+   * - Crea una orden por cada tienda
+   * - Genera mensaje de WhatsApp con detalles del pedido
+   * - Retorna URLs de WhatsApp para cada tienda
+   */
+  async createWhatsappCheckout(
+    user: User,
+    dto: CheckoutWhatsappDto,
+  ): Promise<WhatsappCheckoutResponse> {
+    this.logger.log(`Creando checkout de WhatsApp para usuario: ${user.id}`);
+
+    // Validar datos de entrega si es necesario
+    if (dto.deliveryType === DeliveryType.DELIVERY) {
+      if (!dto.deliveryAddress || !dto.deliveryCity || !dto.deliveryProvince) {
+        throw new BadRequestException(
+          'La dirección de entrega es requerida para envío a domicilio',
+        );
+      }
+    }
+
+    // Obtener carrito del usuario
+    const cart = await this.cartService.getCart(user);
+
+    if (!cart.items || cart.items.length === 0) {
+      throw new BadRequestException('El carrito está vacío');
+    }
+
+    // Verificar stock de todos los productos
+    for (const item of cart.items) {
+      if (item.stock < item.quantity) {
+        throw new BadRequestException(
+          `Stock insuficiente para ${item.productName}. Disponible: ${item.stock}`,
+        );
+      }
+    }
+
+    // Agrupar items por tienda
+    const itemsByShop = cart.items.reduce((acc, item) => {
+      if (!acc[item.shopId]) {
+        acc[item.shopId] = [];
+      }
+      acc[item.shopId].push(item);
+      return acc;
+    }, {} as Record<string, typeof cart.items>);
+
+    const shopWhatsappInfos: ShopWhatsappInfo[] = [];
+
+    // Crear una orden por cada tienda
+    for (const [shopId, items] of Object.entries(itemsByShop)) {
+      // Calcular total de esta tienda
+      const shopTotal = items.reduce((sum, item) => sum + item.subtotal, 0);
+
+      // Obtener información de la tienda
+      const shop = await this.shopRepository.findOne({ where: { id: shopId } });
+
+      if (!shop) {
+        this.logger.warn(`Tienda no encontrada: ${shopId}`);
+        continue;
+      }
+
+      // Crear la orden
+      const order = this.orderRepository.create({
+        userId: user.id,
+        shopId: shop.id,
+        totalAmount: shopTotal,
+        status: OrderStatus.PENDING_WHATSAPP,
+        deliveryType: dto.deliveryType,
+        deliveryAddress: dto.deliveryAddress || null,
+        deliveryCity: dto.deliveryCity || null,
+        deliveryProvince: dto.deliveryProvince || null,
+        deliveryBarrio: dto.deliveryBarrio || null,
+        notes: dto.notes || null,
+      });
+
+      const savedOrder = await this.orderRepository.save(order);
+
+      // Crear items de la orden
+      const orderItems = items.map((cartItem) => {
+        return this.orderItemRepository.create({
+          orderId: savedOrder.id,
+          productId: cartItem.productId,
+          productName: cartItem.productName,
+          quantity: cartItem.quantity,
+          price: cartItem.priceAtAddition,
+          subtotal: cartItem.subtotal,
+          shopId: cartItem.shopId,
+          shopName: cartItem.shopName,
+        });
+      });
+
+      await this.orderItemRepository.save(orderItems);
+
+      // Generar mensaje de WhatsApp
+      const whatsappMessage = this.generateWhatsappMessage(
+        user,
+        shop,
+        savedOrder,
+        items,
+        dto,
+      );
+
+      // Generar URL de WhatsApp
+      const shopPhone = shop.phone
+        ? shop.phone.replace(/\D/g, '') // Eliminar caracteres no numéricos
+        : null;
+
+      if (!shopPhone) {
+        this.logger.warn(
+          `Tienda ${shop.name} no tiene teléfono configurado`,
+        );
+      }
+
+      const whatsappUrl = shopPhone
+        ? `https://wa.me/${shopPhone}?text=${encodeURIComponent(whatsappMessage)}`
+        : '';
+
+      shopWhatsappInfos.push({
+        shopId: shop.id,
+        shopName: shop.name,
+        shopPhone: shop.phone || 'No disponible',
+        whatsappUrl,
+        orderId: savedOrder.id,
+        orderTotal: Number(shopTotal),
+        itemCount: items.length,
+      });
+
+      this.logger.log(
+        `Orden creada para tienda ${shop.name}: ${savedOrder.id}`,
+      );
+    }
+
+    // Vaciar el carrito después de crear las órdenes
+    await this.cartService.clearCart(user);
+
+    return {
+      shops: shopWhatsappInfos,
+      totalOrders: shopWhatsappInfos.length,
+      message: `Se crearon ${shopWhatsappInfos.length} orden(es) exitosamente. Contacta a cada tienda por WhatsApp para coordinar el pago y la entrega.`,
+    };
+  }
+
+  /**
+   * Generar mensaje pre-formateado de WhatsApp con los detalles del pedido
+   */
+  private generateWhatsappMessage(
+    user: User,
+    shop: Shop,
+    order: Order,
+    items: any[],
+    dto: CheckoutWhatsappDto,
+  ): string {
+    const deliveryTypeText =
+      dto.deliveryType === DeliveryType.DELIVERY
+        ? '🚚 Envío a domicilio'
+        : '🏪 Retiro en tienda';
+
+    let message = `Hola *${shop.name}*! 👋\n\n`;
+    message += `Me gustaría realizar un pedido a través de *Wallmapu*:\n\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━\n`;
+    message += `*📋 DATOS DEL PEDIDO*\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+    message += `*Orden ID:* #${order.id.substring(0, 8)}\n`;
+    message += `*Cliente:* ${user.name}\n`;
+    message += `*Email:* ${user.email}\n`;
+    message += `*Teléfono:* ${user.phone || 'No especificado'}\n\n`;
+
+    message += `━━━━━━━━━━━━━━━━━━━━\n`;
+    message += `*🛒 PRODUCTOS*\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+    items.forEach((item, index) => {
+      message += `*${index + 1}.* ${item.productName}\n`;
+      message += `   • Cantidad: ${item.quantity}\n`;
+      message += `   • Precio unitario: $${item.priceAtAddition.toLocaleString('es-AR')}\n`;
+      message += `   • Subtotal: $${item.subtotal.toLocaleString('es-AR')}\n\n`;
+    });
+
+    message += `━━━━━━━━━━━━━━━━━━━━\n`;
+    message += `*💰 TOTAL: $${Number(order.totalAmount).toLocaleString('es-AR', { minimumFractionDigits: 2 })}*\n`;
+    message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+
+    message += `*📦 TIPO DE ENTREGA:* ${deliveryTypeText}\n`;
+
+    if (dto.deliveryType === DeliveryType.DELIVERY) {
+      message += `\n*📍 Dirección de entrega:*\n`;
+      message += `${dto.deliveryAddress}\n`;
+      if (dto.deliveryBarrio) {
+        message += `Barrio: ${dto.deliveryBarrio}\n`;
+      }
+      message += `${dto.deliveryCity}, ${dto.deliveryProvince}\n`;
+    }
+
+    if (dto.notes) {
+      message += `\n*📝 Notas adicionales:*\n${dto.notes}\n`;
+    }
+
+    message += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+    message += `¿Podrías confirmar la disponibilidad y el método de pago?\n\n`;
+    message += `_Pedido generado desde Wallmapu 🐾_`;
+
+    return message;
   }
 }

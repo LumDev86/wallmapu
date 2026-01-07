@@ -9,13 +9,20 @@ import {
   JoinColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
+import { Shop } from '../../shops/entities/shop.entity';
 import { OrderItem } from './order-item.entity';
 
 export enum OrderStatus {
   PENDING = 'pending',
+  PENDING_WHATSAPP = 'pending_whatsapp',
   PAID = 'paid',
   FAILED = 'failed',
   CANCELLED = 'cancelled',
+}
+
+export enum DeliveryType {
+  DELIVERY = 'delivery',
+  PICKUP = 'pickup',
 }
 
 @Entity('orders')
@@ -30,6 +37,13 @@ export class Order {
   @Column()
   userId: string;
 
+  @ManyToOne(() => Shop, { nullable: true })
+  @JoinColumn({ name: 'shopId' })
+  shop: Shop;
+
+  @Column({ nullable: true })
+  shopId: string;
+
   @Column({ type: 'decimal', precision: 10, scale: 2 })
   totalAmount: number;
 
@@ -39,6 +53,28 @@ export class Order {
     default: OrderStatus.PENDING,
   })
   status: OrderStatus;
+
+  @Column({
+    type: 'enum',
+    enum: DeliveryType,
+    nullable: true,
+  })
+  deliveryType: DeliveryType;
+
+  @Column({ type: 'varchar', nullable: true })
+  deliveryAddress: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  deliveryCity: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  deliveryProvince: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  deliveryBarrio: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  notes: string | null;
 
   @Column({ type: 'varchar', nullable: true })
   paymentId: string | null;

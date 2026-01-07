@@ -23,6 +23,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
 import { MercadoPagoWebhookDto } from '../subscriptions/dtos/webhook.dto';
+import { CheckoutWhatsappDto, WhatsappCheckoutResponse } from './dtos/checkout-whatsapp.dto';
 
 @ApiTags('Orders')
 @Controller('orders')
@@ -48,6 +49,29 @@ export class OrdersController {
   })
   createCheckout(@CurrentUser() user: User) {
     return this.ordersService.createCheckout(user);
+  }
+
+  @Post('checkout/whatsapp')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Crear checkout vía WhatsApp',
+    description: 'Genera órdenes desde el carrito agrupadas por tienda y crea enlaces de WhatsApp con mensaje pre-formateado',
+  })
+  @ApiResponse({
+    status: 201,
+    description: 'Checkout por WhatsApp creado exitosamente',
+    type: WhatsappCheckoutResponse,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Carrito vacío, stock insuficiente o datos de entrega faltantes',
+  })
+  createWhatsappCheckout(
+    @CurrentUser() user: User,
+    @Body() dto: CheckoutWhatsappDto,
+  ) {
+    return this.ordersService.createWhatsappCheckout(user, dto);
   }
 
   @Get()

@@ -97,16 +97,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       this.logger.log(`Invalidating cache for pattern: ${pattern}`);
 
       // Usar SCAN para encontrar keys que coincidan con el patrón
-      let cursor = 0;
+      let cursor = '0'; // ✅ cursor en redis v4 es string
       let deletedCount = 0;
 
       do {
-        const result = await this.client.scan(cursor, {
+        const result = await this.client.scan(cursor, { // ✅ pasar string, no number
           MATCH: pattern,
           COUNT: 100,
         });
 
-        cursor = result.cursor;
+        cursor = result.cursor; // ✅ result.cursor es string
         const keys = result.keys;
 
         if (keys.length > 0) {
@@ -114,7 +114,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
           deletedCount += keys.length;
           this.logger.log(`Deleted ${keys.length} cache keys matching ${pattern}`);
         }
-      } while (cursor !== 0);
+      } while (cursor !== '0');
 
       this.logger.log(`Total cache keys deleted: ${deletedCount}`);
     } catch (error) {

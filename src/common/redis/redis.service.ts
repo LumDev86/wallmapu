@@ -22,7 +22,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   private async connect() {
     try {
       const redisConfig = this.configService.get('redis');
-      
+
       if (!redisConfig?.socket?.host) {
         this.logger.warn('Redis config not found, skipping connection');
         return;
@@ -40,7 +40,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
       await this.client.connect();
       this.isConnected = true;
       this.logger.log('Redis connected successfully');
-      
+
     } catch (error) {
       this.logger.error('Redis connection failed:', error);
       this.isConnected = false;
@@ -89,10 +89,36 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     await this.set(key, JSON.stringify(value), ttl);
   }
 
-  // 🗑️ MÉTODO SIMPLIFICADO - SIN SCAN
+  // 🗑️ ELIMINAR KEYS POR PATRÓN
   public async deleteKeysByPattern(pattern: string): Promise<void> {
-    // En producción, no hacemos nada complejo
-    // Los keys expirarán por TTL automáticamente
-    this.logger.log(`Cache invalidation requested for pattern: ${pattern}`);
+    if (!this.isConnected) return;
+
+    try {
+      this.logger.log(`Invalidating cache for pattern: ${pattern}`);
+
+      // Usar SCAN para encontrar keys que coincidan con el patrón
+      let cursor = 0;
+      let deletedCount = 0;
+
+      do {
+        const result = await this.client.scan(cursor, {
+          MATCH: pattern,
+          COUNT: 100,
+        });
+
+        cursor = result.cursor;
+        const keys = result.keys;
+
+        if (keys.length > 0) {
+          await this.client.del(keys);
+          deletedCount += keys.length;
+          this.logger.log(`Deleted ${keys.length} cache keys matching ${pattern}`);
+        }
+      } while (cursor !== 0);
+
+      this.logger.log(`Total cache keys deleted: ${deletedCount}`);
+    } catch (error) {
+      this.logger.error(`Error deleting cache keys by pattern ${pattern}:`, error);
+    }
   }
 }

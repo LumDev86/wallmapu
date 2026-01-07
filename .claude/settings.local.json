@@ -37,7 +37,8 @@
       "Bash(python -m json.tool:*)",
       "Bash(python:*)",
       "Bash(npx tsc:*)",
-      "Bash(timeout 10 npx expo start:*)"
+      "Bash(timeout 10 npx expo start:*)",
+      "Bash(git push:*)"
     ],
     "deny": [],
     "ask": []

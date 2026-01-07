@@ -149,10 +149,12 @@ export class ShopsService {
   // GET — findMyShop (PÚBLICO)
   // ============================================
   async findMyShop(user: User) {
-    const shop = await this.shopRepository.findOne({
-      where: { owner: { id: user.id } },
-      relations: ['owner', 'products'],
-    });
+    const shop = await this.shopRepository
+      .createQueryBuilder('shop')
+      .leftJoinAndSelect('shop.owner', 'owner')
+      .leftJoinAndSelect('shop.products', 'product', 'product.isActive = :isActive', { isActive: true })
+      .where('owner.id = :userId', { userId: user.id })
+      .getOne();
 
     if (!shop) {
       throw new NotFoundException('El usuario no tiene un local registrado');

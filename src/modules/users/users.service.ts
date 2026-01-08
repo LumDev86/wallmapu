@@ -69,6 +69,12 @@ export class UsersService {
     if (updateProfileDto.hasOtherPets !== undefined) {
       user.hasOtherPets = updateProfileDto.hasOtherPets;
     }
+    if (updateProfileDto.name !== undefined) {
+      user.name = updateProfileDto.name;
+    }
+    if (updateProfileDto.phone !== undefined) {
+      user.phone = updateProfileDto.phone;
+    }
 
     // Guardar cambios en el usuario
     await this.userRepository.save(user);

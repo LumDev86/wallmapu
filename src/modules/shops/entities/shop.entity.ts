@@ -102,6 +102,10 @@ export class Shop {
     createdAt: string;
   };
 
+  // Datos fiscales
+  @Column({ type: 'varchar', length: 11, nullable: true })
+  cuit: string; // CUIT (11 dígitos sin guiones)
+
   // Datos bancarios para recibir pagos
   @Column({ type: 'varchar', length: 255, nullable: true })
   bankAccount: string; // CBU/CVU

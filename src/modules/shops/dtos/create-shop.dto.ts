@@ -165,4 +165,51 @@ description: 'Banner publicitario (imagen)',
 })
 @IsOptional()
 banner?: any;
+
+  // Datos fiscales
+  @ApiPropertyOptional({
+    example: '20123456789',
+    description: 'CUIT del titular (11 dígitos sin guiones)',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.replace(/[-\s]/g, '').trim())
+  cuit?: string;
+
+  // Datos bancarios
+  @ApiPropertyOptional({
+    example: '0170058940000045678901',
+    description: 'CBU o CVU (22 dígitos)',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.replace(/[\s]/g, '').trim())
+  bankAccount?: string;
+
+  @ApiPropertyOptional({
+    example: 'mipetshop.mp',
+    description: 'Alias de Mercado Pago o banco',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim().toLowerCase())
+  bankAlias?: string;
+
+  @ApiPropertyOptional({
+    example: 'Juan Pérez',
+    description: 'Titular de la cuenta bancaria',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  accountHolder?: string;
+
+  @ApiPropertyOptional({
+    example: 'Banco Galicia',
+    description: 'Nombre del banco o entidad financiera',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  bankName?: string;
 }

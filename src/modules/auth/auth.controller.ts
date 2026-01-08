@@ -20,6 +20,7 @@ import { LoginDto } from './dtos/login.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { UpdateLocationDto } from './dtos/update-location.dto';
+import { UpdateProfileDto } from './dtos/update-profile.dto';
 import { GoogleLoginDto } from './dtos/google-login.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
@@ -176,5 +177,30 @@ export class AuthController {
     @Body() updateLocationDto: UpdateLocationDto,
   ) {
     return this.authService.updateLocation(user.id, updateLocationDto);
+  }
+
+  // -------------------------
+  // UPDATE PROFILE
+  // -------------------------
+  @Patch('profile')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Actualizar perfil del usuario',
+    description: 'Actualiza el nombre y teléfono del usuario. El email no puede ser modificado por seguridad.'
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Perfil actualizado exitosamente. Incluye nombre y teléfono.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Token de autenticación inválido o expirado.',
+  })
+  async updateProfile(
+    @CurrentUser() user: User,
+    @Body() updateProfileDto: UpdateProfileDto,
+  ) {
+    return this.authService.updateProfile(user.id, updateProfileDto);
   }
 }

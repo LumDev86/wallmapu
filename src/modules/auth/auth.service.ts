@@ -290,7 +290,29 @@ export class AuthService {
       user: this.sanitizeUser(user),
     };
   }
-async updateProfile(userId: string, updateProfileDto: any) {    const user = await this.userRepository.findOne({      where: { id: userId },    });    if (!user) {      throw new NotFoundException('Usuario no encontrado');    }    const { name, phone } = updateProfileDto;    // Actualizar campos si se proporcionan    if (name !== undefined) user.name = name;    if (phone !== undefined) user.phone = phone;    await this.userRepository.save(user);    return {      message: 'Perfil actualizado exitosamente',      user: this.sanitizeUser(user),    };  }
+
+  async updateProfile(userId: string, updateProfileDto: any) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    const { name, phone } = updateProfileDto;
+
+    // Actualizar campos si se proporcionan
+    if (name !== undefined) user.name = name;
+    if (phone !== undefined) user.phone = phone;
+
+    await this.userRepository.save(user);
+
+    return {
+      message: 'Perfil actualizado exitosamente',
+      user: this.sanitizeUser(user),
+    };
+  }
 
   async validateUser(userId: string) {
     const user = await this.userRepository.findOne({

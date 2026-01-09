@@ -8,7 +8,7 @@ import {
   IsDateString,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Type, Transform } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { UserGender } from '../entities/user.entity';
 import { PetDto } from './pet.dto';

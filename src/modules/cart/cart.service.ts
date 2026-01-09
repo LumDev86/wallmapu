@@ -44,28 +44,6 @@ export class CartService {
   async getCart(user: User) {
     const cart = await this.getOrCreateCart(user);
 
-    // VALIDACIÓN: Verificar que el producto sea de la misma tienda
-    // Solo se permite comprar de una tienda a la vez
-    if (cart.items.length > 0) {
-      const existingShopId = cart.items[0].product.shopId;
-      const existingShopName = cart.items[0].product.shop.name;
-
-      // Si el producto es de una tienda diferente, no permitir agregarlo
-      if (existingShopId !== product.shopId) {
-        throw new BadRequestException({
-          message: `Ya tienes productos de "${existingShopName}" en tu carrito. Solo puedes comprar de una tienda a la vez.`,
-          error: 'DIFFERENT_SHOP',
-          statusCode: 400,
-          data: {
-            code: 'DIFFERENT_SHOP',
-            existingShopId: existingShopId,
-            existingShopName: existingShopName,
-            newShopId: product.shopId,
-            newShopName: product.shop.name,
-          },
-        });
-      }
-    }
     return CartResponseDto.fromEntity(cart);
   }
 
@@ -159,28 +137,6 @@ export class CartService {
   ) {
     const cart = await this.getOrCreateCart(user);
 
-    // VALIDACIÓN: Verificar que el producto sea de la misma tienda
-    // Solo se permite comprar de una tienda a la vez
-    if (cart.items.length > 0) {
-      const existingShopId = cart.items[0].product.shopId;
-      const existingShopName = cart.items[0].product.shop.name;
-
-      // Si el producto es de una tienda diferente, no permitir agregarlo
-      if (existingShopId !== product.shopId) {
-        throw new BadRequestException({
-          message: `Ya tienes productos de "${existingShopName}" en tu carrito. Solo puedes comprar de una tienda a la vez.`,
-          error: 'DIFFERENT_SHOP',
-          statusCode: 400,
-          data: {
-            code: 'DIFFERENT_SHOP',
-            existingShopId: existingShopId,
-            existingShopName: existingShopName,
-            newShopId: product.shopId,
-            newShopName: product.shop.name,
-          },
-        });
-      }
-    }
 
     const cartItem = cart.items.find((item) => item.id === itemId);
 
@@ -215,28 +171,6 @@ export class CartService {
   async removeCartItem(user: User, itemId: string) {
     const cart = await this.getOrCreateCart(user);
 
-    // VALIDACIÓN: Verificar que el producto sea de la misma tienda
-    // Solo se permite comprar de una tienda a la vez
-    if (cart.items.length > 0) {
-      const existingShopId = cart.items[0].product.shopId;
-      const existingShopName = cart.items[0].product.shop.name;
-
-      // Si el producto es de una tienda diferente, no permitir agregarlo
-      if (existingShopId !== product.shopId) {
-        throw new BadRequestException({
-          message: `Ya tienes productos de "${existingShopName}" en tu carrito. Solo puedes comprar de una tienda a la vez.`,
-          error: 'DIFFERENT_SHOP',
-          statusCode: 400,
-          data: {
-            code: 'DIFFERENT_SHOP',
-            existingShopId: existingShopId,
-            existingShopName: existingShopName,
-            newShopId: product.shopId,
-            newShopName: product.shop.name,
-          },
-        });
-      }
-    }
 
     const cartItem = cart.items.find((item) => item.id === itemId);
 
@@ -264,28 +198,6 @@ export class CartService {
   async clearCart(user: User) {
     const cart = await this.getOrCreateCart(user);
 
-    // VALIDACIÓN: Verificar que el producto sea de la misma tienda
-    // Solo se permite comprar de una tienda a la vez
-    if (cart.items.length > 0) {
-      const existingShopId = cart.items[0].product.shopId;
-      const existingShopName = cart.items[0].product.shop.name;
-
-      // Si el producto es de una tienda diferente, no permitir agregarlo
-      if (existingShopId !== product.shopId) {
-        throw new BadRequestException({
-          message: `Ya tienes productos de "${existingShopName}" en tu carrito. Solo puedes comprar de una tienda a la vez.`,
-          error: 'DIFFERENT_SHOP',
-          statusCode: 400,
-          data: {
-            code: 'DIFFERENT_SHOP',
-            existingShopId: existingShopId,
-            existingShopName: existingShopName,
-            newShopId: product.shopId,
-            newShopName: product.shop.name,
-          },
-        });
-      }
-    }
 
     await this.cartItemRepository.remove(cart.items);
 

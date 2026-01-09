@@ -150,6 +150,22 @@ export class ShopResponseDto {
   @ApiProperty()
   isActive: boolean;
 
+  // Datos bancarios (públicos para que los clientes puedan pagar)
+  @ApiProperty({ required: false })
+  bankAccount?: string;
+
+  @ApiProperty({ required: false })
+  bankAlias?: string;
+
+  @ApiProperty({ required: false })
+  accountHolder?: string;
+
+  @ApiProperty({ required: false })
+  bankName?: string;
+
+  @ApiProperty({ required: false })
+  cuit?: string;
+
   @ApiProperty({ type: () => OwnerBasicDto, required: false })
   owner?: OwnerBasicDto;
 
@@ -181,6 +197,11 @@ export class ShopResponseDto {
       logo: shop.logo,
       banner: shop.banner,
       isActive: shop.isActive,
+      bankAccount: shop.bankAccount,
+      bankAlias: shop.bankAlias,
+      accountHolder: shop.accountHolder,
+      bankName: shop.bankName,
+      cuit: shop.cuit,
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     };

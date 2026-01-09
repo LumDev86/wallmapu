@@ -397,86 +397,102 @@ export class OrdersService {
   ): string {
     const deliveryTypeText =
       dto.deliveryType === DeliveryType.DELIVERY
-        ? '🚚 Envío a domicilio'
-        : '🏪 Retiro en tienda';
+        ? 'Envio a domicilio'
+        : 'Retiro en tienda';
 
     const paymentMethodText =
       dto.paymentMethod === 'transferencia'
-        ? '💳 Transferencia bancaria'
-        : '💵 Efectivo';
+        ? 'Transferencia'
+        : 'Efectivo';
 
-    let message = `Hola *${shop.name}*! 👋\n\n`;
-    message += `Me gustaría realizar un pedido a través de *Wallmapu*:\n\n`;
-    message += `━━━━━━━━━━━━━━━━━━━━\n`;
-    message += `*📋 DATOS DEL PEDIDO*\n`;
-    message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-    message += `*Orden ID:* #${order.id.substring(0, 8)}\n`;
-    message += `*Cliente:* ${user.name}\n`;
-    message += `*Email:* ${user.email}\n`;
-    message += `*Teléfono:* ${user.phone || 'No especificado'}\n\n`;
+    let message = `Hola *${shop.name}*!
 
-    message += `━━━━━━━━━━━━━━━━━━━━\n`;
-    message += `*🛒 PRODUCTOS*\n`;
-    message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+`;
+    message += `Pedido desde *Wallmapu*
 
+`;
+    message += `*ORDEN #${order.id.substring(0, 8)}*
+`;
+    message += `Cliente: ${user.name}
+`;
+    message += `Email: ${user.email}
+`;
+    message += `Tel: ${user.phone || 'N/A'}
+
+`;
+
+    message += `*PRODUCTOS*
+`;
     items.forEach((item, index) => {
-      message += `*${index + 1}.* ${item.productName}\n`;
-      message += `   • Cantidad: ${item.quantity}\n`;
-      message += `   • Precio unitario: $${item.priceAtAddition.toLocaleString('es-AR')}\n`;
-      message += `   • Subtotal: $${item.subtotal.toLocaleString('es-AR')}\n\n`;
+      message += `${index + 1}. ${item.productName}
+`;
+      message += `   x${item.quantity} - $${item.priceAtAddition.toLocaleString('es-AR')}
+`;
     });
 
-    message += `━━━━━━━━━━━━━━━━━━━━\n`;
-    message += `*💰 TOTAL: $${Number(order.totalAmount).toLocaleString('es-AR', { minimumFractionDigits: 2 })}*\n`;
-    message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
+    message += `
+*TOTAL: $${Number(order.totalAmount).toLocaleString('es-AR')}*
 
-    message += `*📦 TIPO DE ENTREGA:* ${deliveryTypeText}\n`;
+`;
+
+    message += `*Entrega:* ${deliveryTypeText}
+`;
 
     if (dto.deliveryType === DeliveryType.DELIVERY) {
-      message += `\n*📍 Dirección de entrega:*\n`;
-      message += `${dto.deliveryAddress}\n`;
+      message += `Direccion: ${dto.deliveryAddress}
+`;
       if (dto.deliveryBarrio) {
-        message += `Barrio: ${dto.deliveryBarrio}\n`;
+        message += `Barrio: ${dto.deliveryBarrio}
+`;
       }
-      message += `${dto.deliveryCity}, ${dto.deliveryProvince}\n`;
+      message += `${dto.deliveryCity}, ${dto.deliveryProvince}
+`;
     } else {
-      // Mostrar dirección de la tienda para retiro
-      message += `\n*📍 Dirección de retiro:*\n`;
-      message += `${shop.address}\n`;
+      message += `Retiro en: ${shop.address}
+`;
       if (shop.city && shop.province) {
-        message += `${shop.city}, ${shop.province}\n`;
+        message += `${shop.city}, ${shop.province}
+`;
       }
     }
 
-    message += `\n*💳 MÉTODO DE PAGO:* ${paymentMethodText}\n`;
+    message += `
+*Pago:* ${paymentMethodText}
+`;
 
     // Mostrar datos bancarios solo si el método es transferencia
     if (dto.paymentMethod === 'transferencia' && shop.bankAccount) {
-      message += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-      message += `*🏦 DATOS PARA TRANSFERENCIA*\n`;
-      message += `━━━━━━━━━━━━━━━━━━━━\n\n`;
-
+      message += `
+*DATOS BANCARIOS*
+`;
       if (shop.bankAlias) {
-        message += `*Alias:* ${shop.bankAlias}\n`;
+        message += `Alias: ${shop.bankAlias}
+`;
       }
       if (shop.bankAccount) {
-        message += `*CBU/CVU:* ${shop.bankAccount}\n`;
+        message += `CBU/CVU: ${shop.bankAccount}
+`;
       }
       if (shop.accountHolder) {
-        message += `*Titular:* ${shop.accountHolder}\n`;
+        message += `Titular: ${shop.accountHolder}
+`;
       }
       if (shop.bankName) {
-        message += `*Banco:* ${shop.bankName}\n`;
+        message += `Banco: ${shop.bankName}
+`;
       }
     }
 
     if (dto.notes) {
-      message += `\n*📝 Observaciones:*\n${dto.notes}\n`;
+      message += `
+Observaciones: ${dto.notes}
+`;
     }
 
-    message += `\n━━━━━━━━━━━━━━━━━━━━\n`;
-    message += `¿Podrías confirmar la disponibilidad del pedido?\n\n`;
-    message += `_Pedido generado desde Wallmapu 🐾_`;
+    message += `
+Podrias confirmar disponibilidad?
+`;
+    message += `Gracias!`;
 
     return message;
   }

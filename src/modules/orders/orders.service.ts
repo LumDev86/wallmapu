@@ -359,6 +359,7 @@ export class OrdersService {
       const whatsappUrl = shopPhone
         ? `https://wa.me/${shopPhone}?text=${encodeURIComponent(whatsappMessage)}`
         : '';
+      // Log para debugging      this.logger.log(`📱 Numero limpio: ${shopPhone}`);      this.logger.log(`📏 Longitud del mensaje: ${whatsappMessage.length} chars`);      this.logger.log(`📏 Longitud de la URL: ${whatsappUrl.length} chars`);      this.logger.log(`🔗 URL: ${whatsappUrl.substring(0, 150)}...`);
 
       shopWhatsappInfos.push({
         shopId: shop.id,

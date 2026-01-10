@@ -16,7 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { shopService } from '../services/api';
-import { CreateShopRequest, ImageFile, Schedule } from '../types/product.types';
+import { CreateShopRequest, ImageFile, Schedule, TaxType } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import LocationPicker from '../components/LocationPicker';
 
@@ -28,9 +28,6 @@ type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 's
 
 // Tipos de comercio
 type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
-
-// Posiciones de IVA
-type IVAPosition = 'responsable_inscripto' | 'monotributo' | 'exento' | 'consumidor_final';
 
 interface DaySchedule {
   open: string;
@@ -46,12 +43,11 @@ const SHOP_CATEGORIES: { value: ShopCategory; label: string; icon: string; descr
   { value: 'distribuidor', label: 'Distribuidor', icon: 'cube', description: 'Venta mayorista a comercios' },
 ];
 
-// Posiciones de IVA
-const IVA_POSITIONS: { value: IVAPosition; label: string }[] = [
+// Tipos de contribuyente
+const TAX_TYPES: { value: TaxType; label: string }[] = [
   { value: 'responsable_inscripto', label: 'Responsable Inscripto' },
-  { value: 'monotributo', label: 'Monotributo' },
+  { value: 'monotributista', label: 'Monotributista' },
   { value: 'exento', label: 'Exento' },
-  { value: 'consumidor_final', label: 'Consumidor Final' },
 ];
 
 const DAYS_OF_WEEK: { key: DayOfWeek; label: string }[] = [
@@ -87,12 +83,10 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
   const [website, setWebsite] = useState('');
 
   // Datos fiscales
-  const [razonSocial, setRazonSocial] = useState('');
-  const [direccionFiscal, setDireccionFiscal] = useState('');
+  const [businessName, setBusinessName] = useState('');
   const [cuit, setCuit] = useState('');
-  const [ivaPosition, setIvaPosition] = useState<IVAPosition>('monotributo');
-  const [iibb, setIibb] = useState('');
-  const [convenioMultilateral, setConvenioMultilateral] = useState(false);
+  const [taxType, setTaxType] = useState<TaxType>('monotributista');
+  const [fiscalAddress, setFiscalAddress] = useState('');
 
   // Datos bancarios
   const [bankAccount, setBankAccount] = useState('');
@@ -298,12 +292,10 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
         logo: logo || undefined,
         banner: banner || undefined,
         // Datos fiscales
-        razonSocial: razonSocial.trim() || undefined,
-        direccionFiscal: direccionFiscal.trim() || undefined,
+        businessName: businessName.trim() || undefined,
         cuit: cuit.replace(/-/g, '') || undefined,
-        ivaPosition: ivaPosition || undefined,
-        iibb: iibb.trim() || undefined,
-        convenioMultilateral: convenioMultilateral,
+        taxType: taxType || undefined,
+        fiscalAddress: fiscalAddress.trim() || undefined,
         // Datos bancarios
         bankAccount: bankAccount.trim() || undefined,
         bankAlias: bankAlias.trim() || undefined,
@@ -648,7 +640,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
             </View>
           </View>
 
-          {/* Fiscal Data Section - TEMPORALMENTE DESHABILITADO (backend no acepta estos campos)
+          {/* Fiscal Data Section */}
           <View style={styles.section}>
             <TouchableOpacity
               style={styles.sectionHeaderToggle}
@@ -670,7 +662,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
 
             {showFiscalData && (
               <View style={styles.fiscalDataContainer}>
-                Razón Social
+                {/* Razón Social */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.label}>Razón Social</Text>
                   <View style={styles.inputContainer}>
@@ -679,30 +671,14 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                       style={styles.input}
                       placeholder="Nombre de la empresa o persona"
                       placeholderTextColor={COLORS.placeholder}
-                      value={razonSocial}
-                      onChangeText={setRazonSocial}
+                      value={businessName}
+                      onChangeText={setBusinessName}
                       editable={!loading}
                     />
                   </View>
                 </View>
 
-                Dirección Fiscal
-                <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Dirección Fiscal</Text>
-                  <View style={styles.inputContainer}>
-                    <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Dirección registrada en AFIP"
-                      placeholderTextColor={COLORS.placeholder}
-                      value={direccionFiscal}
-                      onChangeText={setDireccionFiscal}
-                      editable={!loading}
-                    />
-                  </View>
-                </View>
-
-                CUIT
+                {/* CUIT */}
                 <View style={styles.inputGroup}>
                   <Text style={styles.label}>CUIT</Text>
                   <View style={styles.inputContainer}>
@@ -720,64 +696,51 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                   </View>
                 </View>
 
-                Posición IVA
+                {/* Tipo de contribuyente */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Posición frente al IVA</Text>
+                  <Text style={styles.label}>Tipo de contribuyente</Text>
                   <View style={styles.ivaContainer}>
-                    {IVA_POSITIONS.map((pos) => (
+                    {TAX_TYPES.map((tax) => (
                       <TouchableOpacity
-                        key={pos.value}
+                        key={tax.value}
                         style={[
                           styles.ivaButton,
-                          ivaPosition === pos.value && styles.ivaButtonActive,
+                          taxType === tax.value && styles.ivaButtonActive,
                         ]}
-                        onPress={() => setIvaPosition(pos.value)}
+                        onPress={() => setTaxType(tax.value)}
                         disabled={loading}
                       >
                         <Text
                           style={[
                             styles.ivaButtonText,
-                            ivaPosition === pos.value && styles.ivaButtonTextActive,
+                            taxType === tax.value && styles.ivaButtonTextActive,
                           ]}
                         >
-                          {pos.label}
+                          {tax.label}
                         </Text>
                       </TouchableOpacity>
                     ))}
                   </View>
                 </View>
 
-                IIBB
+                {/* Dirección Fiscal */}
                 <View style={styles.inputGroup}>
-                  <Text style={styles.label}>Ingresos Brutos</Text>
+                  <Text style={styles.label}>Domicilio Fiscal</Text>
                   <View style={styles.inputContainer}>
-                    <Ionicons name="receipt-outline" size={20} color="#999" style={styles.inputIcon} />
+                    <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
                     <TextInput
                       style={styles.input}
-                      placeholder="Número de IIBB"
+                      placeholder="Dirección registrada en AFIP"
                       placeholderTextColor={COLORS.placeholder}
-                      value={iibb}
-                      onChangeText={setIibb}
+                      value={fiscalAddress}
+                      onChangeText={setFiscalAddress}
                       editable={!loading}
                     />
                   </View>
                 </View>
-
-                Convenio Multilateral
-                <TouchableOpacity
-                  style={styles.checkboxContainer}
-                  onPress={() => setConvenioMultilateral(!convenioMultilateral)}
-                  disabled={loading}
-                >
-                  <View style={[styles.checkbox, convenioMultilateral && styles.checkboxChecked]}>
-                    {convenioMultilateral && <Ionicons name="checkmark" size={16} color="#fff" />}
-                  </View>
-                  <Text style={styles.checkboxLabel}>Inscripto en Convenio Multilateral</Text>
-                </TouchableOpacity>
               </View>
             )}
           </View>
-          */}
 
           {/* Banking Data Section */}
           <View style={styles.section}>

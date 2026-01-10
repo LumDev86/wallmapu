@@ -64,12 +64,10 @@ export interface Shop {
   owner?: Owner;
   isOpenNow?: boolean;
   // Datos fiscales
-  razonSocial?: string;
-  direccionFiscal?: string;
+  businessName?: string;
   cuit?: string;
-  ivaPosition?: string;
-  iibb?: string;
-  convenioMultilateral?: boolean;
+  taxType?: TaxType;
+  fiscalAddress?: string;
   // Datos bancarios para recibir pagos
   bankAccount?: string;
   bankAlias?: string;
@@ -166,7 +164,7 @@ export interface UpdateProductRequest {
 }
 
 export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
-export type IVAPosition = 'responsable_inscripto' | 'monotributo' | 'exento' | 'consumidor_final';
+export type TaxType = 'responsable_inscripto' | 'monotributista' | 'exento';
 
 export interface CreateShopRequest {
   name: string;
@@ -187,12 +185,10 @@ export interface CreateShopRequest {
   logo?: ImageFile;
   banner?: ImageFile;
   // Datos fiscales
-  razonSocial?: string;
-  direccionFiscal?: string;
+  businessName?: string;
   cuit?: string;
-  ivaPosition?: IVAPosition;
-  iibb?: string;
-  convenioMultilateral?: boolean;
+  taxType?: TaxType;
+  fiscalAddress?: string;
   // Datos bancarios
   bankAccount?: string;
   bankAlias?: string;
@@ -221,12 +217,10 @@ export interface UpdateShopRequest {
   logo?: ImageFile;
   banner?: ImageFile;
   // Datos fiscales
-  razonSocial?: string;
-  direccionFiscal?: string;
+  businessName?: string;
   cuit?: string;
-  ivaPosition?: IVAPosition;
-  iibb?: string;
-  convenioMultilateral?: boolean;
+  taxType?: TaxType;
+  fiscalAddress?: string;
   // Datos bancarios
   bankAccount?: string;
   bankAlias?: string;

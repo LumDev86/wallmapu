@@ -632,34 +632,53 @@ const HomeScreen = () => {
       >
         {/* Header */}
         <View style={styles.header}>
-          <View style={styles.headerTop}>
-            <TouchableOpacity style={styles.locationButton}>
-              <Ionicons name="location-outline" size={20} color="#fff" />
-              <Text style={styles.locationText}>
-                {user?.city && user?.province
-                  ? `${user.city}, ${user.province}`
-                  : user?.city || user?.province || 'Ubicación'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.cartButton}
-              onPress={() => navigation.navigate('Cart')}
-            >
-              <Ionicons name="cart-outline" size={28} color="#fff" />
-              {getTotalItems() > 0 && (
-                <View style={styles.cartBadge}>
-                  <Text style={styles.cartBadgeText}>{getTotalItems()}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
+          <Image
+            source={require('../../assets/images/fondoPatitas.png')}
+            style={styles.headerBackground}
+            resizeMode="cover"
+          />
+          <View style={styles.headerContent}>
+            <View style={styles.headerTop}>
+              <TouchableOpacity style={styles.locationButton}>
+                <Image
+                  source={require('../../assets/images/icon-ubicacion.png')}
+                  style={styles.locationIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.locationText}>
+                  {user?.city && user?.province
+                    ? `${user.city}, ${user.province}`
+                    : user?.city || user?.province || 'Ubicación, Ciudad'}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.cartButton}
+                onPress={() => navigation.navigate('Cart')}
+              >
+                <Ionicons name="cart-outline" size={28} color="#fff" />
+                {getTotalItems() > 0 && (
+                  <View style={styles.cartBadge}>
+                    <Text style={styles.cartBadgeText}>{getTotalItems()}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            </View>
 
-          <View style={styles.welcomeSection}>
-            <Text style={styles.greetingText}>{getGreeting()},</Text>
-            <Text style={styles.welcomeText}>{user?.name?.split(' ')[0] || 'Usuario'}!</Text>
-            <Text style={styles.subtitle}>
-              Encuentra las mejores tiendas para tu mascota
-            </Text>
+            <View style={styles.welcomeSection}>
+              <View style={styles.welcomeRow}>
+                <Image
+                  source={require('../../assets/images/patita.png')}
+                  style={styles.pawIcon}
+                  resizeMode="contain"
+                />
+                <Text style={styles.welcomeText}>
+                  ¡Bienvenido, {user?.name?.split(' ')[0] || 'Usuario'}!
+                </Text>
+              </View>
+              <Text style={styles.subtitle}>
+                Tu marketplace de confianza para todo lo que tu mascota necesita
+              </Text>
+            </View>
           </View>
         </View>
 
@@ -963,10 +982,24 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: COLORS.primary,
     paddingTop: 50,
-    paddingHorizontal: 20,
-    paddingBottom: 24,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  headerBackground: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    width: '100%',
+    height: '100%',
+    opacity: 0.1,
+  },
+  headerContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 24,
   },
   headerTop: {
     flexDirection: 'row',
@@ -977,15 +1010,20 @@ const styles = StyleSheet.create({
   locationButton: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 20,
-    gap: 6,
+    gap: 8,
+  },
+  locationIcon: {
+    width: 18,
+    height: 18,
+    tintColor: '#fff',
   },
   locationText: {
     color: '#fff',
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '500',
   },
   cartButton: {
@@ -1012,20 +1050,30 @@ const styles = StyleSheet.create({
   welcomeSection: {
     marginBottom: 0,
   },
+  welcomeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    gap: 8,
+  },
+  pawIcon: {
+    width: 32,
+    height: 32,
+    tintColor: '#fff',
+  },
   greetingText: {
     fontSize: 16,
     color: 'rgba(255, 255, 255, 0.9)',
     marginBottom: 2,
   },
   welcomeText: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: 'bold',
     color: '#fff',
-    marginBottom: 8,
   },
   subtitle: {
     fontSize: 14,
-    color: 'rgba(255, 255, 255, 0.85)',
+    color: 'rgba(255, 255, 255, 0.95)',
     lineHeight: 20,
   },
   bannerSection: {

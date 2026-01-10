@@ -29,7 +29,7 @@ interface EditShopScreenProps {
 type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 
 // Tipos de comercio
-type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
+type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios';
 
 interface DaySchedule {
   open: string;
@@ -42,7 +42,8 @@ const SHOP_CATEGORIES: { value: ShopCategory; label: string; icon: string; descr
   { value: 'petshop', label: 'Pet Shop / Almacén', icon: 'storefront', description: 'Venta minorista de productos para mascotas' },
   { value: 'forrajeria', label: 'Forrajería', icon: 'leaf', description: 'Alimentos y productos agrícolas' },
   { value: 'veterinaria', label: 'Veterinaria', icon: 'medkit', description: 'Servicios veterinarios y productos' },
-  { value: 'distribuidor', label: 'Distribuidor', icon: 'cube', description: 'Venta mayorista a comercios' },
+  { value: 'peluqueria', label: 'Peluquería', icon: 'cut', description: 'Servicios de estética y cuidado para mascotas' },
+  { value: 'servicios', label: 'Servicios', icon: 'build', description: 'Otros servicios para mascotas' },
 ];
 
 // Tipos de contribuyente

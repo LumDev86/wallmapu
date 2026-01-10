@@ -164,6 +164,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
             <ImageWithFallback
               uri={shop.logo}
               style={styles.logo}
+              resizeMode="contain"
             />
           </View>
         </View>

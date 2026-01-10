@@ -40,24 +40,58 @@ const SHOP_MARKER_SIZE = { width: 32, height: 42 }; // Tamaño del pin de tienda
 const SHOP_MARKER_SELECTED_SIZE = { width: 38, height: 50 }; // Tamaño cuando está seleccionado
 const USER_MARKER_SIZE = { width: 36, height: 48 }; // Tamaño del pin de usuario
 
-const ShopMarkerSvg: React.FC<{ isSelected?: boolean }> = ({ isSelected = false }) => (
-  <View style={markerStyles.container}>
-    <Svg
-      width={isSelected ? SHOP_MARKER_SELECTED_SIZE.width : SHOP_MARKER_SIZE.width}
-      height={isSelected ? SHOP_MARKER_SELECTED_SIZE.height : SHOP_MARKER_SIZE.height}
-      viewBox="0 0 38 51"
-      fill="none"
-    >
-      <Path
-        fillRule="evenodd"
-        clipRule="evenodd"
-        d="M16.4146 0.159586C7.87172 1.31885 1.2444 7.99188 0.145083 16.5413C-0.222697 19.402 0.10459 22.2361 1.17451 25.4557C3.29874 31.8473 8.21532 39.3226 15.4283 47.1274C16.2277 47.9923 17.2565 49.0649 17.7147 49.5108C18.8326 50.5989 18.9006 50.5989 20.0185 49.5108C21.7606 47.8152 24.8546 44.3662 26.803 41.9479C33.9578 33.0675 37.7248 25.1088 37.7353 18.851C37.7445 13.3427 35.2564 8.01625 31.0047 4.44253C26.9589 1.04179 21.5702 -0.540102 16.4146 0.159586Z"
-        fill={isSelected ? '#E86A33' : '#015A41'}
-      />
-      <Path
-        d="M29.7762 18.9689C29.7762 24.9941 24.8918 29.8785 18.8666 29.8785C12.8414 29.8785 7.95703 24.9941 7.95703 18.9689C7.95703 12.9437 12.8414 8.0593 18.8666 8.0593C24.8918 8.0593 29.7762 12.9437 29.7762 18.9689Z"
-        fill={isSelected ? '#E86A33' : '#015A41'}
-      />
+// Función para determinar el color del marcador según categoría y estado
+const getMarkerColor = (shop: ShopWithDistance): string => {
+  const GRAY = '#9E9E9E'; // Gris para tiendas cerradas
+
+  // Si no tiene categoría, usar color por defecto
+  if (!shop.category) {
+    return shop.isOpenNow ? '#015A41' : GRAY;
+  }
+
+  // Si está cerrada, siempre gris
+  if (!shop.isOpenNow) {
+    return GRAY;
+  }
+
+  // Colores por categoría cuando está abierta
+  switch (shop.category) {
+    case 'petshop':
+      return '#2D5016'; // Verde oscuro
+    case 'veterinaria':
+      return '#7B2D79'; // Violeta
+    case 'forrajeria':
+      return '#7CB342'; // Verde claro
+    case 'peluqueria':
+      return '#2196F3'; // Azul
+    case 'servicios':
+      return '#FF9800'; // Naranja
+    default:
+      return '#015A41'; // Color por defecto
+  }
+};
+
+const ShopMarkerSvg: React.FC<{ isSelected?: boolean; color?: string }> = ({ isSelected = false, color = '#015A41' }) => {
+  const markerColor = isSelected ? '#E86A33' : color;
+
+  return (
+    <View style={markerStyles.container}>
+      <Svg
+        width={isSelected ? SHOP_MARKER_SELECTED_SIZE.width : SHOP_MARKER_SIZE.width}
+        height={isSelected ? SHOP_MARKER_SELECTED_SIZE.height : SHOP_MARKER_SIZE.height}
+        viewBox="0 0 38 51"
+        fill="none"
+      >
+        <Path
+          fillRule="evenodd"
+          clipRule="evenodd"
+          d="M16.4146 0.159586C7.87172 1.31885 1.2444 7.99188 0.145083 16.5413C-0.222697 19.402 0.10459 22.2361 1.17451 25.4557C3.29874 31.8473 8.21532 39.3226 15.4283 47.1274C16.2277 47.9923 17.2565 49.0649 17.7147 49.5108C18.8326 50.5989 18.9006 50.5989 20.0185 49.5108C21.7606 47.8152 24.8546 44.3662 26.803 41.9479C33.9578 33.0675 37.7248 25.1088 37.7353 18.851C37.7445 13.3427 35.2564 8.01625 31.0047 4.44253C26.9589 1.04179 21.5702 -0.540102 16.4146 0.159586Z"
+          fill={markerColor}
+        />
+        <Path
+          d="M29.7762 18.9689C29.7762 24.9941 24.8918 29.8785 18.8666 29.8785C12.8414 29.8785 7.95703 24.9941 7.95703 18.9689C7.95703 12.9437 12.8414 8.0593 18.8666 8.0593C24.8918 8.0593 29.7762 12.9437 29.7762 18.9689Z"
+          fill={markerColor}
+        />
     </Svg>
     <View style={[
       markerStyles.shopIconOverlay,
@@ -625,7 +659,7 @@ const MapScreen = () => {
                   onPress={() => centerOnShop(shop)}
                   anchor={{ x: 0.5, y: 1 }}
                 >
-                  <ShopMarkerSvg isSelected={isSelected} />
+                  <ShopMarkerSvg isSelected={isSelected} color={getMarkerColor(shop)} />
 
                   {/* Callout mejorado con logo */}
                   {Callout && (

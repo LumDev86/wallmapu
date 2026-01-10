@@ -163,7 +163,7 @@ export interface UpdateProductRequest {
   images?: ImageFile[];
 }
 
-export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
+export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios';
 export type TaxType = 'responsable_inscripto' | 'monotributista' | 'exento';
 
 export interface CreateShopRequest {

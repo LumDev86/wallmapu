@@ -10,7 +10,7 @@ MinLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ShopType } from '../entities/shop.entity';
+import { ShopType, TaxType } from '../entities/shop.entity';
 
 class ScheduleDto {
 @ApiPropertyOptional({ example: '09:00' })
@@ -168,6 +168,15 @@ banner?: any;
 
   // Datos fiscales
   @ApiPropertyOptional({
+    example: 'Pet Shop Amigo Fiel S.R.L.',
+    description: 'Razón social del negocio',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  businessName?: string;
+
+  @ApiPropertyOptional({
     example: '20123456789',
     description: 'CUIT del titular (11 dígitos sin guiones)',
   })
@@ -175,6 +184,26 @@ banner?: any;
   @IsString()
   @Transform(({ value }) => value?.replace(/[-\s]/g, '').trim())
   cuit?: string;
+
+  @ApiPropertyOptional({
+    enum: TaxType,
+    example: TaxType.RESPONSABLE_INSCRIPTO,
+    description: 'Tipo de contribuyente: responsable_inscripto, monotributista, exento',
+  })
+  @IsOptional()
+  @IsEnum(TaxType, {
+    message: 'El tipo de contribuyente debe ser "responsable_inscripto", "monotributista" o "exento"',
+  })
+  taxType?: TaxType;
+
+  @ApiPropertyOptional({
+    example: 'Av. Corrientes 1234, CABA',
+    description: 'Domicilio fiscal del negocio',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  fiscalAddress?: string;
 
   // Datos bancarios
   @ApiPropertyOptional({

@@ -26,6 +26,12 @@ export enum ShopStatus {
   SUSPENDED = 'suspended',
 }
 
+export enum TaxType {
+  RESPONSABLE_INSCRIPTO = 'responsable_inscripto',
+  MONOTRIBUTISTA = 'monotributista',
+  EXENTO = 'exento',
+}
+
 @Entity('shops')
 export class Shop {
   @PrimaryGeneratedColumn('uuid')
@@ -103,8 +109,21 @@ export class Shop {
   };
 
   // Datos fiscales
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  businessName: string; // Razón social
+
   @Column({ type: 'varchar', length: 11, nullable: true })
   cuit: string; // CUIT (11 dígitos sin guiones)
+
+  @Column({
+    type: 'enum',
+    enum: TaxType,
+    nullable: true,
+  })
+  taxType: TaxType; // Tipo de contribuyente
+
+  @Column({ type: 'varchar', length: 255, nullable: true })
+  fiscalAddress: string; // Domicilio fiscal
 
   // Datos bancarios para recibir pagos
   @Column({ type: 'varchar', length: 255, nullable: true })

@@ -10,6 +10,7 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -100,11 +101,9 @@ const HomeScreen = () => {
 
   // Estados para cliente
   const [nearbyShops, setNearbyShops] = useState<Shop[]>([]);
-  const [openNowShops, setOpenNowShops] = useState<Shop[]>([]);
   const [featuredShops, setFeaturedShops] = useState<Shop[]>([]);
   const [totalShops, setTotalShops] = useState(0);
   const [totalShopsInRadius, setTotalShopsInRadius] = useState(0);
-  const [totalOpenShops, setTotalOpenShops] = useState(0);
 
   // Estados para vendedor (retailer/wholesaler)
   const [myShop, setMyShop] = useState<Shop | null>(null);
@@ -165,17 +164,11 @@ const HomeScreen = () => {
       const SEARCH_RADIUS_KM = 20; // Radio de búsqueda: 20km
 
       // Obtener tiendas SIN filtro de coordenadas (el backend solo devuelve todas las tiendas)
-      const [nearbyRes, openRes, featuredRes] = await Promise.all([
+      const [nearbyRes, featuredRes] = await Promise.all([
         shopService.getAll({
           page: 1,
           limit: 100, // Aumentar límite para obtener más tiendas y filtrar localmente
           status: 'active',
-        }),
-        shopService.getAll({
-          page: 1,
-          limit: 100,
-          status: 'active',
-          openNow: true
         }),
         shopService.getAll({
           page: 1,
@@ -197,30 +190,25 @@ const HomeScreen = () => {
 
       // Calcular distancias, filtrar por radio y ordenar en el frontend
       const shopsWithDistance = addDistanceAndSort(nearbyRes.data, userLat, userLng, SEARCH_RADIUS_KM);
-      const openShopsWithDistance = addDistanceAndSort(openRes.data, userLat, userLng, SEARCH_RADIUS_KM);
       const featuredShopsWithDistance = addDistanceAndSort(featuredRes.data, userLat, userLng, SEARCH_RADIUS_KM);
 
       console.log('📊 Shops filtered by radius:', {
         totalInDB: nearbyRes.data.length,
         withinRadius: shopsWithDistance.length,
-        openNow: openShopsWithDistance.length,
         radius: `${SEARCH_RADIUS_KM}km`,
       });
 
       // Guardar estadísticas
       setTotalShops(nearbyRes.pagination?.total || nearbyRes.data.length); // Total en la BD
       setTotalShopsInRadius(shopsWithDistance.length); // Total dentro del radio
-      setTotalOpenShops(openShopsWithDistance.length); // Total abiertas dentro del radio
 
       // Tomar solo las primeras para mostrar
       setNearbyShops(shopsWithDistance.slice(0, 10));
-      setOpenNowShops(openShopsWithDistance.slice(0, 10));
       setFeaturedShops(featuredShopsWithDistance.slice(0, 5));
 
       console.log('✅ Shops loaded and sorted by distance', {
         showing: {
           nearby: Math.min(10, shopsWithDistance.length),
-          open: Math.min(10, openShopsWithDistance.length),
           featured: Math.min(5, featuredShopsWithDistance.length),
         }
       });
@@ -677,20 +665,29 @@ const HomeScreen = () => {
 
         {/* Banner promocional */}
         <View style={styles.bannerSection}>
-          <TouchableOpacity style={styles.banner} onPress={navigateToMap}>
-            <View style={styles.bannerContent}>
-              <Ionicons name="storefront" size={40} color="#fff" style={styles.bannerIcon} />
-              <View style={styles.bannerTextContent}>
-                <Text style={styles.bannerTitle}>
-                  Descubre tiendas cerca de ti
-                </Text>
-                <Text style={styles.bannerSubtitle}>
-                  Explora el mapa y encuentra todo para tu mascota
-                </Text>
-              </View>
+          <LinearGradient
+            colors={[COLORS.primary, '#FFFFFF']}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 0 }}
+            style={styles.banner}
+          >
+            <View style={styles.bannerTextContent}>
+              <Text style={styles.bannerTitle}>
+                Accede a miles de
+              </Text>
+              <Text style={styles.bannerProductsText}>
+                productos
+              </Text>
+              <Text style={styles.bannerSubtitle}>
+                para tu peludito amigo.
+              </Text>
             </View>
-            <Ionicons name="chevron-forward" size={24} color="#fff" />
-          </TouchableOpacity>
+            <Image
+              source={require('../../assets/images/mascotas.png')}
+              style={styles.bannerImage}
+              resizeMode="contain"
+            />
+          </LinearGradient>
         </View>
 
         {/* Banner Carousel */}
@@ -872,11 +869,6 @@ const HomeScreen = () => {
               <Text style={styles.statNumber}>{totalShopsInRadius}</Text>
               <Text style={styles.statLabel}>A 20km</Text>
             </View>
-            <View style={styles.statCard}>
-              <Ionicons name="time-outline" size={28} color={COLORS.primary} />
-              <Text style={styles.statNumber}>{totalOpenShops}</Text>
-              <Text style={styles.statLabel}>Abiertas</Text>
-            </View>
           </View>
         </View>
 
@@ -908,36 +900,6 @@ const HomeScreen = () => {
           </View>
         )}
 
-        {/* Tiendas abiertas ahora */}
-        {openNowShops.length > 0 && (
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.sectionTitleRow}>
-                <Ionicons name="time" size={20} color={COLORS.primary} />
-                <Text style={styles.sectionTitle}>Abiertas Ahora</Text>
-              </View>
-              <TouchableOpacity onPress={navigateToMap}>
-                <Text style={styles.seeAllText}>Ver todas</Text>
-              </TouchableOpacity>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.shopsScrollContent}
-            >
-              {openNowShops.map((shop) => (
-                <NearbyShopCard
-                  key={shop.id}
-                  shop={shop}
-                  onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
-                  distance={shop.distance ? `${shop.distance.toFixed(1)}Km` : undefined}
-                  productCount={shop.productCount}
-                  categories={shop.categories?.map(c => c.name) || []}
-                />
-              ))}
-            </ScrollView>
-          </View>
-        )}
 
         {/* Tiendas destacadas */}
         {featuredShops.length > 0 && (
@@ -968,7 +930,7 @@ const HomeScreen = () => {
         )}
 
         {/* Empty state si no hay tiendas */}
-        {nearbyShops.length === 0 && openNowShops.length === 0 && (
+        {nearbyShops.length === 0 && (
           <View style={styles.emptyState}>
             <Ionicons name="storefront-outline" size={64} color="#ccc" />
             <Text style={styles.emptyTitle}>No hay tiendas disponibles</Text>
@@ -1068,38 +1030,45 @@ const styles = StyleSheet.create({
   },
   bannerSection: {
     marginHorizontal: 20,
-    marginTop: 20,
-    marginBottom: 12,
+    marginTop: 15,
   },
   banner: {
-    backgroundColor: COLORS.primary,
     borderRadius: 16,
-    padding: 20,
-    marginBottom: 16,
+    paddingLeft: 20,
+    marginBottom: 5,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     justifyContent: 'space-between',
-  },
-  bannerContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  bannerIcon: {
-    marginRight: 16,
+    overflow: 'hidden',
+    minHeight: 120,
   },
   bannerTextContent: {
     flex: 1,
+    paddingRight: 8,
+    paddingVertical: 20,
+    justifyContent: 'center',
   },
   bannerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 23,
+    fontWeight: '600',
     color: '#fff',
-    marginBottom: 4,
+    lineHeight: 26,
+  },
+  bannerProductsText: {
+    fontSize: 23,
+    fontWeight: 'bold',
+    color: '#000',
+    lineHeight: 26,
   },
   bannerSubtitle: {
-    fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.85)',
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#fff',
+    lineHeight: 26,
+  },
+  bannerImage: {
+    width: 120,
+    height: '100%',
   },
   statsSection: {
     paddingHorizontal: 16,

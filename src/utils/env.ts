@@ -45,38 +45,40 @@ Por favor, crea un archivo .env basado en .env.example y configura todas las var
     `.trim();
 
     console.error(errorMessage);
-    throw new Error('Variables de entorno faltantes. Revisa la consola para más detalles.');
+    console.warn('⚠️ La aplicación continuará pero algunas funciones pueden no estar disponibles');
+    // No lanzar error, solo advertir
+    // throw new Error('Variables de entorno faltantes. Revisa la consola para más detalles.');
   }
 
   // Validar formato de URLs
-  const apiUrl = process.env.EXPO_PUBLIC_API_URL!;
-  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!;
+  const apiUrl = process.env.EXPO_PUBLIC_API_URL || '';
+  const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || '';
 
-  if (!apiUrl.startsWith('http://') && !apiUrl.startsWith('https://')) {
-    throw new Error('EXPO_PUBLIC_API_URL debe empezar con http:// o https://');
+  if (apiUrl && !apiUrl.startsWith('http://') && !apiUrl.startsWith('https://')) {
+    console.warn('⚠️ EXPO_PUBLIC_API_URL debe empezar con http:// o https://');
   }
 
-  if (!supabaseUrl.startsWith('http://') && !supabaseUrl.startsWith('https://')) {
-    throw new Error('EXPO_PUBLIC_SUPABASE_URL debe empezar con http:// o https://');
+  if (supabaseUrl && !supabaseUrl.startsWith('http://') && !supabaseUrl.startsWith('https://')) {
+    console.warn('⚠️ EXPO_PUBLIC_SUPABASE_URL debe empezar con http:// o https://');
   }
 
   // Validar que las claves no sean placeholders
-  const googleKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY!;
-  const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY!;
+  const googleKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY || '';
+  const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || '';
 
-  if (googleKey.includes('your_') || googleKey.includes('here')) {
+  if (googleKey && (googleKey.includes('your_') || googleKey.includes('here'))) {
     console.warn('⚠️  ADVERTENCIA: Parece que EXPO_PUBLIC_GOOGLE_MAPS_API_KEY no está configurada correctamente');
   }
 
-  if (supabaseKey.includes('your_') || supabaseKey.includes('here')) {
+  if (supabaseKey && (supabaseKey.includes('your_') || supabaseKey.includes('here'))) {
     console.warn('⚠️  ADVERTENCIA: Parece que EXPO_PUBLIC_SUPABASE_ANON_KEY no está configurada correctamente');
   }
 
   return {
     API_URL: apiUrl,
-    APP_NAME: process.env.EXPO_PUBLIC_APP_NAME!,
-    APP_VERSION: process.env.EXPO_PUBLIC_APP_VERSION!,
-    ENV: process.env.EXPO_PUBLIC_ENV as any,
+    APP_NAME: process.env.EXPO_PUBLIC_APP_NAME || 'Wallmapu',
+    APP_VERSION: process.env.EXPO_PUBLIC_APP_VERSION || '1.0.0',
+    ENV: (process.env.EXPO_PUBLIC_ENV || 'development') as any,
     GOOGLE_MAPS_API_KEY: googleKey,
     SUPABASE_URL: supabaseUrl,
     SUPABASE_ANON_KEY: supabaseKey,

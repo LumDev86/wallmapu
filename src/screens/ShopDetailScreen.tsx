@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MainStackNavigationProp } from '../types/navigation.types';
 import {
   View,
@@ -10,18 +10,17 @@ import {
   ActivityIndicator,
   Alert,
   Linking,
-  TextInput,
-  FlatList,
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { shopService, productService, categoryService } from '../services/api';
-import { Shop, Product, Category } from '../types/product.types';
+import { shopService, productService } from '../services/api';
+import { Shop } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ImageWithFallback from '../components/ImageWithFallback';
-import { moderateScale as ms, scale as s, getGridItemWidth } from '../utils/responsive';
+import CategoryBanner from '../components/CategoryBanner';
+import { CATEGORY_IDS } from '../constants/categories';
 
 interface ShopDetailScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -31,28 +30,18 @@ interface ShopDetailScreenProps {
 const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }) => {
   const { shopId } = route.params;
   const { user } = useAuth();
-  const { addItem, getTotalItems } = useCart();
+  const { getTotalItems } = useCart();
   const [shop, setShop] = useState<Shop | null>(null);
 
   // Verificar si el usuario es vendedor (no debe ver el carrito)
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
-  const [products, setProducts] = useState<Product[]>([]);
-  const [filteredProducts, setFilteredProducts] = useState<Product[]>([]);
-  const [categories, setCategories] = useState<Category[]>([]);
+  const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [productsLoading, setProductsLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [showAllProducts, setShowAllProducts] = useState(false);
 
   useEffect(() => {
     fetchData();
   }, [shopId]);
-
-  useEffect(() => {
-    filterProducts();
-  }, [searchQuery, selectedCategory, products]);
 
   // Registrar vista de la tienda (incrementar contador de clicks)
   useEffect(() => {
@@ -76,13 +65,17 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   const fetchData = async () => {
     try {
       setLoading(true);
-      const [shopRes, categoriesRes] = await Promise.all([
-        shopService.getById(shopId),
-        categoryService.getAll(),
-      ]);
+      const shopRes = await shopService.getById(shopId);
       setShop(shopRes);
-      setCategories(categoriesRes.categories || []);
-      await fetchProducts();
+
+      // Obtener solo el conteo de productos
+      try {
+        const productsRes = await productService.getByShop(shopId, { page: 1, limit: 1 });
+        setTotalProducts(productsRes.pagination?.total || 0);
+      } catch (e) {
+        console.log('No products');
+        setTotalProducts(0);
+      }
     } catch (error) {
       console.error('Error fetching shop:', error);
       Alert.alert('Error', 'No se pudo cargar la tienda');
@@ -92,43 +85,6 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     }
   };
 
-  const fetchProducts = async (categoryId?: string, search?: string) => {
-    try {
-      setProductsLoading(true);
-      const response = await productService.getByShop(shopId, {
-        page: 1,
-        limit: 50,
-        categoryId: categoryId || undefined,
-        search: search || undefined,
-      });
-      setProducts(response.data);
-      setFilteredProducts(response.data);
-    } catch (error) {
-      console.error('Error fetching products:', error);
-    } finally {
-      setProductsLoading(false);
-    }
-  };
-
-  const filterProducts = useCallback(() => {
-    let filtered = [...products];
-
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        (p) =>
-          p.name.toLowerCase().includes(query) ||
-          p.description?.toLowerCase().includes(query) ||
-          p.brand?.toLowerCase().includes(query)
-      );
-    }
-
-    if (selectedCategory) {
-      filtered = filtered.filter((p) => p.category?.id === selectedCategory);
-    }
-
-    setFilteredProducts(filtered);
-  }, [products, searchQuery, selectedCategory]);
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -148,25 +104,6 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
       Linking.openURL(url);
     }
   };
-
-  const handleAddToCart = (product: Product) => {
-    addItem(product, 1);
-    Alert.alert('Agregado', `${product.name} se agregó al carrito`);
-  };
-
-  const clearFilters = () => {
-    setSearchQuery('');
-    setSelectedCategory(null);
-  };
-
-  // Get unique categories from products
-  const productCategories = Array.from(
-    new Map(
-      products
-        .filter((p) => p.category)
-        .map((p) => [p.category!.id, p.category!])
-    ).values()
-  );
 
   if (loading) {
     return (
@@ -194,7 +131,6 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
             colors={[COLORS.primary]}
           />
         }
-        stickyHeaderIndices={[2]}
       >
         {/* Header con banner */}
         <View style={styles.bannerContainer}>
@@ -276,182 +212,86 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
               <Text style={styles.quickActionText}>WhatsApp</Text>
             </TouchableOpacity>
           </View>
-        </View>
-
-          {/* Botón de Catálogo Completo */}
-          {products.length > 0 && (
-            <TouchableOpacity
-              style={styles.catalogButton}
-              onPress={() =>
-                navigation.navigate('ProductList', {
-                  shopId: shop.id,
-                  title: `Catálogo de ${shop.name}`,
-                  shopName: shop.name,
-                })
-              }
-            >
-              <View style={styles.catalogButtonContent}>
-                <Ionicons name="grid-outline" size={22} color="#fff" />
-                <Text style={styles.catalogButtonText} numberOfLines={1}>Ver Catálogo Completo</Text>
-                <Text style={styles.catalogButtonCount}>
-                  {products.length} producto{products.length !== 1 ? 's' : ''}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={24} color="#fff" />
-            </TouchableOpacity>
-          )}
-
-        {/* Barra de búsqueda sticky */}
-        <View style={styles.searchSection}>
-          <View style={styles.searchContainer}>
-            <Ionicons name="search-outline" size={20} color="#999" />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Buscar productos en esta tienda..."
-              placeholderTextColor="#999"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-            />
-            {searchQuery.length > 0 && (
-              <TouchableOpacity onPress={() => setSearchQuery('')}>
-                <Ionicons name="close-circle" size={20} color="#999" />
-              </TouchableOpacity>
-            )}
-          </View>
 
           {/* Categorías */}
-          {productCategories.length > 0 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoriesContent}
-            >
-              <TouchableOpacity
-                style={[
-                  styles.categoryChip,
-                  !selectedCategory && styles.categoryChipActive,
-                ]}
-                onPress={() => setSelectedCategory(null)}
-              >
-                <Text
-                  style={[
-                    styles.categoryChipText,
-                    !selectedCategory && styles.categoryChipTextActive,
-                  ]}
-                >
-                  Todos
-                </Text>
-              </TouchableOpacity>
-              {productCategories.map((category) => (
-                <TouchableOpacity
-                  key={category.id}
-                  style={[
-                    styles.categoryChip,
-                    selectedCategory === category.id && styles.categoryChipActive,
-                  ]}
-                  onPress={() =>
-                    setSelectedCategory(
-                      selectedCategory === category.id ? null : category.id
-                    )
-                  }
-                >
-                  <Text
-                    style={[
-                      styles.categoryChipText,
-                      selectedCategory === category.id && styles.categoryChipTextActive,
-                    ]}
-                  >
-                    {category.name}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-        </View>
+          <View style={styles.categoriesSection}>
+            <Text style={styles.categoriesSectionTitle}>Categorías</Text>
+            <CategoryBanner
+              title="Alimentos"
+              colors={[COLORS.primary, '#FFFFFF']}
+              image={require('../../assets/images/alimento.png')}
+              onPress={() => {
+                navigation.navigate('ProductList', {
+                  shopId: shop.id,
+                  title: 'Alimentos',
+                  shopName: shop.name,
+                  categoryId: CATEGORY_IDS.ALIMENTOS,
+                });
+              }}
+            />
+            <CategoryBanner
+              title="Juguetes"
+              colors={[COLORS.primary, '#FFFFFF']}
+              image={require('../../assets/images/juguetes.png')}
+              onPress={() => {
+                navigation.navigate('ProductList', {
+                  shopId: shop.id,
+                  title: 'Juguetes',
+                  shopName: shop.name,
+                  categoryId: CATEGORY_IDS.JUGUETES,
+                });
+              }}
+            />
+            <CategoryBanner
+              title="Higiene y Cuidado"
+              colors={[COLORS.primary, '#FFFFFF']}
+              image={require('../../assets/images/Higiene.png')}
+              onPress={() => {
+                navigation.navigate('ProductList', {
+                  shopId: shop.id,
+                  title: 'Higiene y Cuidado',
+                  shopName: shop.name,
+                  categoryId: CATEGORY_IDS.HIGIENE_Y_CUIDADO,
+                });
+              }}
+            />
+            <CategoryBanner
+              title="Salud y Medicamentos"
+              colors={[COLORS.primary, '#FFFFFF']}
+              image={require('../../assets/images/salud.png')}
+              onPress={() => {
+                navigation.navigate('ProductList', {
+                  shopId: shop.id,
+                  title: 'Salud y Medicamentos',
+                  shopName: shop.name,
+                  categoryId: CATEGORY_IDS.SALUD_Y_MEDICAMENTOS,
+                });
+              }}
+            />
 
-        {/* Productos */}
-        <View style={styles.productsSection}>
-          <View style={styles.productsSectionHeader}>
-            <Text style={styles.productsTitle}>
-              {filteredProducts.length} producto{filteredProducts.length !== 1 ? 's' : ''}
-              {selectedCategory || searchQuery ? ' encontrados' : ''}
-            </Text>
-            {(selectedCategory || searchQuery) && (
-              <TouchableOpacity onPress={clearFilters}>
-                <Text style={styles.clearFiltersText}>Limpiar filtros</Text>
+            {/* Botón Ver Catálogo Completo */}
+            {totalProducts > 0 && (
+              <TouchableOpacity
+                style={styles.catalogButton}
+                onPress={() =>
+                  navigation.navigate('ProductList', {
+                    shopId: shop.id,
+                    title: `Catálogo de ${shop.name}`,
+                    shopName: shop.name,
+                  })
+                }
+              >
+                <View style={styles.catalogButtonContent}>
+                  <Ionicons name="grid-outline" size={22} color="#fff" />
+                  <Text style={styles.catalogButtonText} numberOfLines={1}>Ver Catálogo Completo</Text>
+                  <Text style={styles.catalogButtonCount}>
+                    {totalProducts} producto{totalProducts !== 1 ? 's' : ''}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={24} color="#fff" />
               </TouchableOpacity>
             )}
           </View>
-
-          {productsLoading ? (
-            <ActivityIndicator size="large" color={COLORS.primary} style={{ marginTop: 40 }} />
-          ) : filteredProducts.length > 0 ? (
-            <View style={styles.productsGrid}>
-              {filteredProducts.map((product) => (
-                <TouchableOpacity
-                  key={product.id}
-                  style={styles.productCard}
-                  onPress={() => {
-                    if (!product.id) {
-                      Alert.alert('Error', 'Este producto no tiene un identificador válido');
-                      return;
-                    }
-                    navigation.navigate('ProductDetail', { productId: product.id });
-                  }}
-                >
-                  <ImageWithFallback
-                    uri={product.images?.[0]}
-                    style={styles.productImage}
-                  />
-                  {product.stock <= 0 && (
-                    <View style={styles.outOfStockBadge}>
-                      <Text style={styles.outOfStockText}>Agotado</Text>
-                    </View>
-                  )}
-                  <View style={styles.productInfo}>
-                    <Text style={styles.productName} numberOfLines={2}>
-                      {product.name}
-                    </Text>
-                    {product.brand && (
-                      <Text style={styles.productBrand}>{product.brand}</Text>
-                    )}
-                    <Text style={styles.productPrice}>
-                      ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
-                    </Text>
-                    {!isVendor && (
-                      product.stock > 0 ? (
-                        <TouchableOpacity
-                          style={styles.addButton}
-                          onPress={() => handleAddToCart(product)}
-                        >
-                          <Ionicons name="add" size={20} color="#fff" />
-                        </TouchableOpacity>
-                      ) : (
-                        <View style={[styles.addButton, styles.addButtonDisabled]}>
-                          <Ionicons name="close" size={20} color="#999" />
-                        </View>
-                      )
-                    )}
-                  </View>
-                </TouchableOpacity>
-              ))}
-            </View>
-          ) : (
-            <View style={styles.emptyProducts}>
-              <Ionicons name="search-outline" size={48} color="#ccc" />
-              <Text style={styles.emptyProductsTitle}>No se encontraron productos</Text>
-              <Text style={styles.emptyProductsSubtitle}>
-                {searchQuery
-                  ? 'Intenta con otros términos de búsqueda'
-                  : 'Esta tienda aún no tiene productos'}
-              </Text>
-              {(searchQuery || selectedCategory) && (
-                <TouchableOpacity style={styles.clearFiltersButton} onPress={clearFilters}>
-                  <Text style={styles.clearFiltersButtonText}>Limpiar filtros</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
         </View>
 
         {/* Información adicional */}
@@ -678,6 +518,15 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontWeight: '600',
   },
+  categoriesSection: {
+    marginTop: 20,
+  },
+  categoriesSectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 16,
+  },
   catalogButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -713,165 +562,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
-  },
-  searchSection: {
-    backgroundColor: '#fff',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 8,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 15,
-    color: COLORS.text,
-  },
-  categoriesContent: {
-    paddingTop: 12,
-    gap: 8,
-  },
-  categoryChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    backgroundColor: '#F0F0F0',
-    marginRight: 8,
-  },
-  categoryChipActive: {
-    backgroundColor: COLORS.primary,
-  },
-  categoryChipText: {
-    fontSize: 14,
-    color: '#666',
-    fontWeight: '500',
-  },
-  categoryChipTextActive: {
-    color: '#fff',
-  },
-  productsSection: {
-    padding: 20,
-  },
-  productsSectionHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  productsTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  clearFiltersText: {
-    fontSize: 14,
-    color: COLORS.primary,
-    fontWeight: '500',
-  },
-  productsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  productCard: {
-    width: '48%',
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  productImage: {
-    width: '100%',
-    height: 120,
-    backgroundColor: '#F5F5F5',
-  },
-  outOfStockBadge: {
-    position: 'absolute',
-    top: 8,
-    left: 8,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 4,
-  },
-  outOfStockText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '600',
-  },
-  productInfo: {
-    padding: 12,
-    position: 'relative',
-  },
-  productName: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginBottom: 4,
-    paddingRight: 36,
-  },
-  productBrand: {
-    fontSize: 12,
-    color: '#999',
-    marginBottom: 4,
-  },
-  productPrice: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.primary,
-  },
-  addButton: {
-    position: 'absolute',
-    bottom: 12,
-    right: 12,
-    backgroundColor: COLORS.primary,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  addButtonDisabled: {
-    backgroundColor: '#E0E0E0',
-  },
-  emptyProducts: {
-    alignItems: 'center',
-    paddingVertical: 40,
-  },
-  emptyProductsTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  emptyProductsSubtitle: {
-    fontSize: 14,
-    color: '#999',
-    textAlign: 'center',
-  },
-  clearFiltersButton: {
-    marginTop: 16,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-  },
-  clearFiltersButtonText: {
-    color: '#fff',
-    fontWeight: '600',
   },
   additionalInfo: {
     paddingHorizontal: 20,

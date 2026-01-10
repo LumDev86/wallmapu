@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Shop, ShopType, ShopStatus } from '../entities/shop.entity';
+import { Shop, ShopType, ShopStatus, ShopCategory } from '../entities/shop.entity';
 
 // DTO para Owner en respuestas de Shop (todos los campos para Swagger)
 export class OwnerBasicDto {
@@ -126,8 +126,14 @@ export class ShopResponseDto {
   @ApiProperty({ enum: ShopType })
   type: ShopType;
 
+  @ApiProperty({ enum: ShopCategory, required: false })
+  category?: ShopCategory;
+
   @ApiProperty({ enum: ShopStatus })
   status: ShopStatus;
+
+  @ApiProperty({ required: false })
+  isOpenNow?: boolean;
 
   @ApiProperty({ required: false })
   phone?: string;
@@ -178,6 +184,22 @@ export class ShopResponseDto {
   @ApiProperty()
   updatedAt: Date;
 
+  // Método helper para calcular si está abierto
+  private static calculateIsOpenNow(schedule: any): boolean {
+    if (!schedule) return false;
+
+    const now = new Date();
+    const currentDay = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][now.getDay()];
+    const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
+
+    const todaySchedule = schedule[currentDay];
+    if (!todaySchedule || !todaySchedule.open || !todaySchedule.close) {
+      return false;
+    }
+
+    return currentTime >= todaySchedule.open && currentTime <= todaySchedule.close;
+  }
+
   static fromEntity(shop: Shop, includeOwner = false, includeProducts = false): ShopResponseDto {
     const dto: ShopResponseDto = {
       id: shop.id,
@@ -189,7 +211,9 @@ export class ShopResponseDto {
       latitude: shop.latitude,
       longitude: shop.longitude,
       type: shop.type,
+      category: shop.category,
       status: shop.status,
+      isOpenNow: this.calculateIsOpenNow(shop.schedule),
       phone: shop.phone,
       email: shop.email,
       website: shop.website,

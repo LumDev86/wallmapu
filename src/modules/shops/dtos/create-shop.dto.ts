@@ -10,7 +10,7 @@ MinLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { ShopType, TaxType } from '../entities/shop.entity';
+import { ShopType, TaxType, ShopCategory } from '../entities/shop.entity';
 
 class ScheduleDto {
 @ApiPropertyOptional({ example: '09:00' })
@@ -93,6 +93,18 @@ description:
 message: 'El tipo debe ser "retailer" o "wholesaler"',
 })
 type: ShopType;
+
+@ApiPropertyOptional({
+enum: ShopCategory,
+example: ShopCategory.PETSHOP,
+description:
+'Categoría del comercio: petshop, forrajeria, veterinaria, peluqueria, servicios',
+})
+@IsOptional()
+@IsEnum(ShopCategory, {
+message: 'La categoría debe ser "petshop", "forrajeria", "veterinaria", "peluqueria" o "servicios"',
+})
+category?: ShopCategory;
 
 @ApiPropertyOptional({
 example: '+54 9 11 1234-5678',

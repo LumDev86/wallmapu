@@ -32,6 +32,14 @@ export enum TaxType {
   EXENTO = 'exento',
 }
 
+export enum ShopCategory {
+  PETSHOP = 'petshop',
+  FORRAJERIA = 'forrajeria',
+  VETERINARIA = 'veterinaria',
+  PELUQUERIA = 'peluqueria',
+  SERVICIOS = 'servicios',
+}
+
 @Entity('shops')
 export class Shop {
   @PrimaryGeneratedColumn('uuid')
@@ -63,6 +71,13 @@ export class Shop {
     enum: ShopType,
   })
   type: ShopType;
+
+  @Column({
+    type: 'enum',
+    enum: ShopCategory,
+    nullable: true,
+  })
+  category: ShopCategory;
 
   @Column({
     type: 'enum',

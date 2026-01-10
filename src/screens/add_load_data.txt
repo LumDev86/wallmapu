@@ -1,0 +1,63 @@
+  // Loading state
+  const [loadingData, setLoadingData] = useState(true);
+
+  // Cargar datos de la tienda al montar
+  useEffect(() => {
+    const loadShopData = async () => {
+      try {
+        setLoadingData(true);
+        const shop = await shopService.getById(shopId);
+        
+        // Cargar datos básicos
+        if (shop.name) setName(shop.name);
+        if (shop.description) setDescription(shop.description);
+        if (shop.type) setType(shop.type);
+        
+        // Ubicación
+        if (shop.address) setAddress(shop.address);
+        if (shop.province) setProvince(shop.province);
+        if (shop.city) setCity(shop.city);
+        if (shop.latitude) setLatitude(parseFloat(shop.latitude));
+        if (shop.longitude) setLongitude(parseFloat(shop.longitude));
+        
+        // Contacto
+        if (shop.phone) setPhone(shop.phone);
+        if (shop.email) setEmail(shop.email);
+        if (shop.website) setWebsite(shop.website);
+        
+        // Datos fiscales
+        if (shop.cuit) setCuit(shop.cuit);
+        
+        // Datos bancarios
+        if (shop.bankAccount) setBankAccount(shop.bankAccount);
+        if (shop.bankAlias) setBankAlias(shop.bankAlias);
+        if (shop.accountHolder) setAccountHolder(shop.accountHolder);
+        if (shop.bankName) setBankName(shop.bankName);
+        
+        // Horarios
+        if (shop.schedule) {
+          const scheduleState: Record<string, DaySchedule> = {};
+          Object.entries(shop.schedule).forEach(([day, hours]) => {
+            if (hours) {
+              scheduleState[day] = {
+                open: hours.open || '',
+                close: hours.close || '',
+                closed: false,
+              };
+            }
+          });
+          setSchedule(scheduleState);
+        }
+        
+      } catch (error: any) {
+        console.error('Error loading shop data:', error);
+        Alert.alert('Error', 'No se pudieron cargar los datos de la tienda');
+        navigation.goBack();
+      } finally {
+        setLoadingData(false);
+      }
+    };
+
+    loadShopData();
+  }, [shopId]);
+

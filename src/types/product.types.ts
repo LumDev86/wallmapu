@@ -1,0 +1,272 @@
+export interface Product {
+  id: string;
+  name: string;
+  description: string;
+  priceRetail: string;
+  priceWholesale: string;
+  stock: number;
+  sku: string;
+  barcode: string;
+  brand: string;
+  images: string[];
+  isActive: boolean;
+  shopId: string;
+  categoryId: string;
+  createdAt: string;
+  updatedAt: string;
+  shop: Shop;
+  category: Category;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  order: number;
+  isActive: boolean;
+  parentId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  subcategories?: Category[];
+}
+
+export interface Shop {
+  id: string;
+  name: string;
+  description: string;
+  address: string;
+  province: string;
+  city: string;
+  latitude: string;
+  longitude: string;
+  type: 'retailer' | 'wholesaler';
+  category?: 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
+  status: string;
+  phone: string;
+  whatsapp?: string;
+  email: string;
+  notificationEmail?: string;
+  website: string;
+  schedule: Schedule;
+  logo: string;
+  banner: string | null;
+  promotionalBanner?: {
+    title: string;
+    subtitle: string;
+    imageUrl: string;
+    isActive: boolean;
+    createdAt: string;
+  } | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+  owner?: Owner;
+  isOpenNow?: boolean;
+  // Datos fiscales
+  razonSocial?: string;
+  direccionFiscal?: string;
+  cuit?: string;
+  ivaPosition?: string;
+  iibb?: string;
+  convenioMultilateral?: boolean;
+  // Datos bancarios para recibir pagos
+  bankAccount?: string;
+  bankAlias?: string;
+  accountHolder?: string;
+  bankName?: string;
+  // Optional fields that may come from API
+  distance?: number;
+  productCount?: number;
+  categories?: Category[];
+}
+
+export interface Schedule {
+  [key: string]: {
+    open: string;
+    close: string;
+  };
+}
+
+export interface Owner {
+  id: string;
+  email: string;
+  name: string;
+  phone: string;
+  role: string;
+  isEmailVerified: boolean;
+  passwordResetExpires: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProductsResponse {
+  data: Product[];
+  pagination: Pagination;
+}
+
+export interface CategoriesResponse {
+  total: number;
+  categories: Category[];
+}
+
+export interface ShopsResponse {
+  data: Shop[];
+  pagination: Pagination;
+  filters: {
+    byRole: string | null;
+    showingType: string;
+  };
+}
+
+export interface Pagination {
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPrevPage: boolean;
+}
+
+// =============================================================================
+// REQUEST TYPES
+// =============================================================================
+
+export interface ImageFile {
+  uri: string;
+  type?: string;
+  name?: string;
+}
+
+export interface CreateProductRequest {
+  name: string;
+  description?: string;
+  priceRetail: number;
+  priceWholesale?: number;
+  stock: number;
+  sku?: string;
+  barcode?: string;
+  brand?: string;
+  categoryId: string;
+  images?: ImageFile[];
+}
+
+export interface UpdateProductRequest {
+  name?: string;
+  description?: string;
+  priceRetail?: number;
+  priceWholesale?: number;
+  stock?: number;
+  sku?: string;
+  barcode?: string;
+  brand?: string;
+  categoryId?: string;
+  images?: ImageFile[];
+}
+
+export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
+export type IVAPosition = 'responsable_inscripto' | 'monotributo' | 'exento' | 'consumidor_final';
+
+export interface CreateShopRequest {
+  name: string;
+  description?: string;
+  address: string;
+  province: string;
+  city: string;
+  type: 'retailer' | 'wholesaler';
+  category?: ShopCategory;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  notificationEmail?: string;
+  website?: string;
+  latitude?: number;
+  longitude?: number;
+  schedule?: Schedule;
+  logo?: ImageFile;
+  banner?: ImageFile;
+  // Datos fiscales
+  razonSocial?: string;
+  direccionFiscal?: string;
+  cuit?: string;
+  ivaPosition?: IVAPosition;
+  iibb?: string;
+  convenioMultilateral?: boolean;
+  // Datos bancarios
+  bankAccount?: string;
+  bankAlias?: string;
+  accountHolder?: string;
+  bankName?: string;
+  // Código de distribuidor
+  distributorCode?: string;
+}
+
+export interface UpdateShopRequest {
+  name?: string;
+  description?: string;
+  address?: string;
+  province?: string;
+  city?: string;
+  type?: 'retailer' | 'wholesaler';
+  category?: ShopCategory;
+  phone?: string;
+  whatsapp?: string;
+  email?: string;
+  notificationEmail?: string;
+  website?: string;
+  latitude?: number;
+  longitude?: number;
+  schedule?: Schedule;
+  logo?: ImageFile;
+  banner?: ImageFile;
+  // Datos fiscales
+  razonSocial?: string;
+  direccionFiscal?: string;
+  cuit?: string;
+  ivaPosition?: IVAPosition;
+  iibb?: string;
+  convenioMultilateral?: boolean;
+  // Datos bancarios
+  bankAccount?: string;
+  bankAlias?: string;
+  accountHolder?: string;
+  bankName?: string;
+  // Código distribuidor
+  distributorCode?: string;
+}
+
+// =============================================================================
+// SEARCH RESPONSE TYPES
+// =============================================================================
+
+export interface SearchProductShop {
+  id: string;
+  name: string;
+  rating?: number;
+  reviewCount?: number;
+  distance?: number;
+}
+
+export interface SearchProduct {
+  id: string;
+  name: string;
+  description: string;
+  brand: string;
+  priceRetail: number;
+  priceWholesale: number;
+  stock: number;
+  images: string[];
+  category: {
+    id: string;
+    name: string;
+  };
+  shop: SearchProductShop;
+}
+
+export interface SearchProductsResponse {
+  data: SearchProduct[];
+  total: number;
+  query: string;
+  cached: boolean;
+}

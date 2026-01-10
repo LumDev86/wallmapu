@@ -1,7 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
 import { authService } from '../services/api';
 import { User, LoginRequest, RegisterRequest } from '../types/auth.types';
 
@@ -11,6 +10,7 @@ interface AuthContextData {
   needsProfileCompletion: boolean;
   showWelcome: boolean;
   isNewUser: boolean;
+  isGoogleSignInAvailable: boolean;
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<{ needsCompletion: boolean }>;
   loginWithGoogle: () => Promise<void>;
@@ -29,6 +29,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [needsProfileCompletion, setNeedsProfileCompletion] = useState(false);
   const [showWelcome, setShowWelcome] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
+  const [isGoogleSignInAvailable, setIsGoogleSignInAvailable] = useState(false);
 
   useEffect(() => {
     initializeAuth();
@@ -38,22 +39,26 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       // NO configurar Google Sign-In en Expo Go (no tiene módulos nativos)
       const isExpoGo = Constants.appOwnership === 'expo';
-      
+
       if (!isExpoGo && (Platform.OS === 'android' || Platform.OS === 'ios')) {
         try {
+          // Importación dinámica para evitar errores en Expo Go
+          const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
           const webClientId = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || '855339673822-5tagccghm8kplp5rc58njhhh432p1cl3.apps.googleusercontent.com';
           GoogleSignin.configure({
             webClientId,
             offlineAccess: true,
             scopes: ['profile', 'email'],
           });
+          setIsGoogleSignInAvailable(true);
           console.log('✅ Google Sign-In configured successfully');
         } catch (googleError) {
           console.warn('⚠️ Error configuring Google Sign-In:', googleError);
-          // No detener la app si falla la configuración de Google
+          setIsGoogleSignInAvailable(false);
         }
       } else if (isExpoGo) {
         console.log('ℹ️ Running in Expo Go - Google Sign-In not available');
+        setIsGoogleSignInAvailable(false);
       }
 
       // Cargar datos almacenados
@@ -100,7 +105,15 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
 
   const loginWithGoogle = async () => {
+    // Verificar si Google Sign-In está disponible
+    if (!isGoogleSignInAvailable) {
+      throw new Error('Google Sign-In no está disponible en Expo Go.\n\nPara usar esta función, necesitas crear un build de desarrollo con:\n\nnpx expo run:android\no\nnpx expo run:ios');
+    }
+
     try {
+      // Importación dinámica para evitar errores en Expo Go
+      const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+
       // Check if Play Services are available
       await GoogleSignin.hasPlayServices();
 
@@ -179,6 +192,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       needsProfileCompletion,
       showWelcome,
       isNewUser,
+      isGoogleSignInAvailable,
       login,
       register,
       loginWithGoogle,

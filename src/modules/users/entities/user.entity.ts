@@ -41,6 +41,9 @@ export class User {
   phone: string;
 
   @Column({ nullable: true })
+  photo: string;
+
+  @Column({ nullable: true })
   province: string;
 
   @Column({ nullable: true })

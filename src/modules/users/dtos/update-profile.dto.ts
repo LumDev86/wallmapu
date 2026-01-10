@@ -35,6 +35,15 @@ export class UpdateProfileDto {
   phone?: string;
 
   @ApiPropertyOptional({
+    example: 'https://example.com/photos/profile.jpg',
+    description: 'URL de la foto de perfil del usuario',
+  })
+  @IsString({ message: 'La foto debe ser una URL válida' })
+  @IsOptional()
+  @Transform(({ value }) => value?.trim())
+  photo?: string;
+
+  @ApiPropertyOptional({
     example: '1990-05-15T00:00:00.000Z',
     description: 'Fecha de nacimiento del usuario',
   })

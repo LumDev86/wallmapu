@@ -75,6 +75,9 @@ export class UsersService {
     if (updateProfileDto.phone !== undefined) {
       user.phone = updateProfileDto.phone;
     }
+    if (updateProfileDto.photo !== undefined) {
+      user.photo = updateProfileDto.photo;
+    }
 
     // Guardar cambios en el usuario
     await this.userRepository.save(user);

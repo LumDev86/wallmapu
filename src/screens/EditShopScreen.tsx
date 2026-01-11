@@ -187,7 +187,7 @@ const EditShopScreen: React.FC<EditShopScreenProps> = ({ navigation, route }) =>
   // UI state
   const [loading, setLoading] = useState(false);
   const [showScheduleEditor, setShowScheduleEditor] = useState(false);
-  const [showFiscalData, setShowFiscalData] = useState(false);
+  const [showFiscalData, setShowFiscalData] = useState(true);
 
   // Validar código de distribuidor (formato: CP + 2 letras + 2 números, ej: CPAB01)
   const validateDistributorCode = (code: string): boolean => {
@@ -1381,7 +1381,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   bottomPadding: {
-    height: 20,
+    height: 150,
   },
   buttonContainer: {
     position: 'absolute',

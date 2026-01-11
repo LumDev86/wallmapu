@@ -112,7 +112,8 @@ const ShopMarkerSvg: React.FC<{ isSelected?: boolean; color?: string }> = ({ isS
       </Svg>
     </View>
   </View>
-);
+  );
+};
 
 const UserLocationMarkerSvg: React.FC = () => (
   <View style={markerStyles.container}>

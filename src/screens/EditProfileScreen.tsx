@@ -124,7 +124,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
 
       // Abrir selector de imágenes
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsEditing: true,
         aspect: [1, 1], // Aspecto cuadrado
         quality: 0.8,
@@ -193,12 +193,17 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
 
       // Update profile (name, phone, and photo) if changed
       if (name !== user?.name || phone !== user?.phone || photoUri) {
-        await authService.updateProfile({
-          name: name.trim(),
-          phone: phone.trim(),
-          photoUri: photoUri || undefined,
-          userId: user?.id,
-        });
+        const profileData: any = {};
+
+        if (name.trim()) profileData.name = name.trim();
+        if (phone.trim()) profileData.phone = phone.trim();
+        if (photoUri) {
+          profileData.photoUri = photoUri;
+          profileData.userId = user?.id;
+        }
+
+        console.log('📤 Enviando actualización de perfil:', profileData);
+        await authService.updateProfile(profileData);
       }
 
       // Geocodificar la dirección para obtener coordenadas
@@ -247,16 +252,18 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
         ]
       );
     } catch (error: any) {
-      console.error('Error updating profile:', error);
-      console.error('Error details:', {
-        status: error?.response?.status,
-        data: error?.response?.data,
-        message: error?.response?.data?.message,
-      });
-      Alert.alert(
-        'Error',
-        error?.response?.data?.message || 'No se pudo actualizar el perfil. Inténtalo de nuevo.'
-      );
+      console.error('❌ Error updating profile:', error);
+      console.error('❌ Error status:', error?.response?.status);
+      console.error('❌ Error data:', JSON.stringify(error?.response?.data, null, 2));
+      console.error('❌ Error message:', error?.message);
+      console.error('❌ Full error response:', JSON.stringify(error?.response, null, 2));
+
+      const errorMessage = error?.response?.data?.message
+        || error?.response?.data?.error
+        || error?.message
+        || 'No se pudo actualizar el perfil. Inténtalo de nuevo.';
+
+      Alert.alert('Error', errorMessage);
     } finally {
       setLoading(false);
     }

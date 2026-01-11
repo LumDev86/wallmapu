@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
   RefreshControl,
   Image,
+  ImageBackground,
+  Alert,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -632,23 +634,39 @@ const HomeScreen = () => {
       >
         {/* Header */}
         <View style={styles.header}>
-          <Image
-            source={require('../../assets/images/fondoPatitas.png')}
-            style={styles.headerBackground}
-            resizeMode="cover"
-          />
+          <View style={styles.headerPatternContainer}>
+            <Image
+              source={require('../../assets/images/fondoPatitas.png')}
+              style={styles.headerPattern}
+              tintColor="#1FB19C"
+            />
+          </View>
           <View style={styles.headerContent}>
             <View style={styles.headerTop}>
-              <TouchableOpacity style={styles.locationButton}>
+              <TouchableOpacity
+                style={styles.locationButton}
+                onPress={() => {
+                  if (!user?.province || !user?.city) {
+                    Alert.alert(
+                      'Configurar ubicación',
+                      'Por favor, configura tu ubicación para ver tiendas cercanas',
+                      [
+                        { text: 'Cancelar', style: 'cancel' },
+                        { text: 'Configurar', onPress: () => navigation.navigate('EditProfile') }
+                      ]
+                    );
+                  }
+                }}
+              >
                 <Image
                   source={require('../../assets/images/icon-ubicacion.png')}
                   style={styles.locationIcon}
                   resizeMode="contain"
                 />
                 <Text style={styles.locationText}>
-                  {user?.city && user?.province
-                    ? `${user.city}, ${user.province}`
-                    : user?.city || user?.province || 'Ubicación, Ciudad'}
+                  {user?.province && user?.city
+                    ? `${user.province}, ${user.city}`
+                    : 'Configurar ubicación'}
                 </Text>
               </TouchableOpacity>
               <TouchableOpacity
@@ -987,19 +1005,24 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     position: 'relative',
   },
-  headerBackground: {
+  headerPatternContainer: {
     position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    width: '100%',
+    top: 50,
+    left: -200,
+    right: 50,
+    bottom: 20,
+    opacity: 0.7,
+  },
+  headerPattern: {
+    width: '110%',
     height: '100%',
-    opacity: 0.1,
+    resizeMode: 'cover',
   },
   headerContent: {
     paddingHorizontal: 20,
     paddingBottom: 24,
+    position: 'relative',
+    zIndex: 1,
   },
   headerTop: {
     flexDirection: 'row',

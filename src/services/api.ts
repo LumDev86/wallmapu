@@ -186,16 +186,27 @@ export const authService = {
     }
 
     // Preparar datos para enviar al backend
-    const requestBody: UpdateProfileRequest = {
-      name: data.name,
-      phone: data.phone,
-      photo: photoUrl || data.photo, // Usar la nueva URL o mantener la existente
-    };
+    const requestBody: UpdateProfileRequest = {};
 
-    const response = await api.patch<{ message: string; user: User }>('/users/profile', requestBody);
-    // Actualizar usuario en AsyncStorage
-    await secureStorage.saveUser(response.data.user);
-    return response.data.user;
+    if (data.name) requestBody.name = data.name;
+    if (data.phone) requestBody.phone = data.phone;
+    if (photoUrl) requestBody.photo = photoUrl;
+    else if (data.photo) requestBody.photo = data.photo;
+
+    console.log('📤 Request body para backend:', requestBody);
+
+    try {
+      const response = await api.patch<{ message: string; user: User }>('/users/profile', requestBody);
+      console.log('✅ Response from backend:', response.data);
+      // Actualizar usuario en AsyncStorage
+      await secureStorage.saveUser(response.data.user);
+      return response.data.user;
+    } catch (error: any) {
+      console.error('❌ API Error en updateProfile:', error);
+      console.error('❌ Response status:', error?.response?.status);
+      console.error('❌ Response data:', JSON.stringify(error?.response?.data, null, 2));
+      throw error;
+    }
   },
 
   /**

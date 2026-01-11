@@ -389,6 +389,13 @@ const EditShopScreen: React.FC<EditShopScreenProps> = ({ navigation, route }) =>
         banner: banner ? 'present' : 'absent',
       });
 
+      console.log('📋 Datos fiscales enviados:', {
+        businessName: shopData.businessName,
+        cuit: shopData.cuit,
+        taxType: shopData.taxType,
+        fiscalAddress: shopData.fiscalAddress,
+      });
+
       const updatedShop = await shopService.update(shopId, shopData);
 
       Alert.alert(

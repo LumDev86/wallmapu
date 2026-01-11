@@ -343,6 +343,34 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
               </TouchableOpacity>
             )}
           </View>
+
+          {/* Información Fiscal */}
+          {(shop.businessName || shop.cuit || shop.taxType) && (
+            <View style={styles.infoCard}>
+              <View style={styles.infoCardHeader}>
+                <Ionicons name="document-text-outline" size={20} color={COLORS.primary} />
+                <Text style={styles.infoCardTitle}>Información Fiscal</Text>
+              </View>
+              {shop.businessName && (
+                <View style={styles.fiscalRow}>
+                  <Text style={styles.fiscalLabel}>Razón Social:</Text>
+                  <Text style={styles.fiscalValue}>{shop.businessName}</Text>
+                </View>
+              )}
+              {shop.cuit && (
+                <View style={styles.fiscalRow}>
+                  <Text style={styles.fiscalLabel}>CUIT:</Text>
+                  <Text style={styles.fiscalValue}>{formatCuit(shop.cuit)}</Text>
+                </View>
+              )}
+              {shop.taxType && (
+                <View style={styles.fiscalRow}>
+                  <Text style={styles.fiscalLabel}>Condición Fiscal:</Text>
+                  <Text style={styles.fiscalValue}>{getTaxTypeName(shop.taxType)}</Text>
+                </View>
+              )}
+            </View>
+          )}
         </View>
 
         <View style={{ height: 100 }} />
@@ -362,6 +390,24 @@ const getDayName = (day: string): string => {
     sunday: 'Domingo',
   };
   return days[day] || day;
+};
+
+const formatCuit = (cuit: string): string => {
+  // Remover guiones existentes y agregar formato XX-XXXXXXXX-X
+  const cleanCuit = cuit.replace(/\D/g, '');
+  if (cleanCuit.length === 11) {
+    return `${cleanCuit.slice(0, 2)}-${cleanCuit.slice(2, 10)}-${cleanCuit.slice(10)}`;
+  }
+  return cuit;
+};
+
+const getTaxTypeName = (taxType: string): string => {
+  const taxTypes: { [key: string]: string } = {
+    responsable_inscripto: 'Responsable Inscripto',
+    monotributista: 'Monotributista',
+    exento: 'Exento',
+  };
+  return taxTypes[taxType] || taxType;
 };
 
 const styles = StyleSheet.create({
@@ -615,6 +661,22 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     flex: 1,
+  },
+  fiscalRow: {
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f0f0f0',
+  },
+  fiscalLabel: {
+    fontSize: 12,
+    color: '#999',
+    marginBottom: 4,
+    fontWeight: '500',
+  },
+  fiscalValue: {
+    fontSize: 14,
+    color: COLORS.text,
+    fontWeight: '600',
   },
 });
 

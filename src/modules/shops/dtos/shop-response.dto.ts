@@ -169,8 +169,18 @@ export class ShopResponseDto {
   @ApiProperty({ required: false })
   bankName?: string;
 
+  // Datos fiscales (públicos)
+  @ApiProperty({ required: false })
+  businessName?: string;
+
   @ApiProperty({ required: false })
   cuit?: string;
+
+  @ApiProperty({ required: false })
+  taxType?: string;
+
+  @ApiProperty({ required: false })
+  fiscalAddress?: string;
 
   @ApiProperty({ type: () => OwnerBasicDto, required: false })
   owner?: OwnerBasicDto;
@@ -225,7 +235,10 @@ export class ShopResponseDto {
       bankAlias: shop.bankAlias,
       accountHolder: shop.accountHolder,
       bankName: shop.bankName,
+      businessName: shop.businessName,
       cuit: shop.cuit,
+      taxType: shop.taxType,
+      fiscalAddress: shop.fiscalAddress,
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     };

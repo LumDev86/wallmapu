@@ -33,11 +33,22 @@ interface CheckoutModalProps {
     bankAlias?: string;
     accountHolder?: string;
     bankName?: string;
+    cuit?: string;
+    fiscalAddress?: string;
   };
 }
 
 type DeliveryType = 'delivery' | 'pickup';
 type PaymentMethod = 'transferencia' | 'efectivo';
+
+// Función para formatear CUIT
+const formatCuit = (cuit: string): string => {
+  const cleanCuit = cuit.replace(/\D/g, '');
+  if (cleanCuit.length === 11) {
+    return `${cleanCuit.slice(0, 2)}-${cleanCuit.slice(2, 10)}-${cleanCuit.slice(10)}`;
+  }
+  return cuit;
+};
 
 const CheckoutModal: React.FC<CheckoutModalProps> = ({
   visible,
@@ -349,6 +360,33 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </View>
             )}
 
+            {/* Datos Fiscales - Si la tienda tiene CUIT o dirección fiscal */}
+            {shopInfo && (shopInfo.cuit || shopInfo.fiscalAddress) && (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="receipt-outline" size={20} color={COLORS.primary} />
+                  <Text style={styles.sectionTitle}>Datos Fiscales de la Tienda</Text>
+                </View>
+                <View style={styles.fiscalCard}>
+                  {shopInfo.cuit && (
+                    <>
+                      <View style={styles.fiscalRow}>
+                        <Text style={styles.fiscalLabel}>CUIT:</Text>
+                        <Text style={styles.fiscalValue}>{formatCuit(shopInfo.cuit)}</Text>
+                      </View>
+                      {shopInfo.fiscalAddress && <View style={styles.fiscalDivider} />}
+                    </>
+                  )}
+                  {shopInfo.fiscalAddress && (
+                    <View style={styles.fiscalRow}>
+                      <Text style={styles.fiscalLabel}>Domicilio Fiscal:</Text>
+                      <Text style={styles.fiscalValue}>{shopInfo.fiscalAddress}</Text>
+                    </View>
+                  )}
+                </View>
+              </View>
+            )}
+
             {/* Observaciones */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
@@ -622,6 +660,36 @@ const styles = StyleSheet.create({
     color: COLORS.gray,
     fontStyle: 'italic',
     textAlign: 'center',
+  },
+  fiscalCard: {
+    backgroundColor: '#FFF9E6',
+    borderRadius: 12,
+    padding: 16,
+    borderLeftWidth: 4,
+    borderLeftColor: '#FFB800',
+  },
+  fiscalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  fiscalLabel: {
+    fontSize: 14,
+    fontWeight: '500',
+    color: COLORS.gray,
+    flex: 1,
+  },
+  fiscalValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+    flex: 2,
+    textAlign: 'right',
+  },
+  fiscalDivider: {
+    height: 1,
+    backgroundColor: '#FFE6A0',
+    marginVertical: 10,
   },
   notesInput: {
     borderWidth: 1,

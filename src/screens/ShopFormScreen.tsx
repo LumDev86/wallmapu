@@ -105,7 +105,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
   const [loading, setLoading] = useState(false);
   const [loadingData, setLoadingData] = useState(isEditMode);
   const [showScheduleEditor, setShowScheduleEditor] = useState(false);
-  const [showFiscalData, setShowFiscalData] = useState(false);
+  const [showFiscalData, setShowFiscalData] = useState(true);
 
   // Cargar datos de la tienda al montar (solo en modo edición)
   useEffect(() => {
@@ -761,6 +761,171 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
             </View>
           </View>
 
+          {/* Fiscal Data Section */}
+          <View style={styles.section}>
+            <TouchableOpacity
+              style={styles.sectionHeaderToggle}
+              onPress={() => setShowFiscalData(!showFiscalData)}
+            >
+              <View style={styles.sectionHeaderLeft}>
+                <Ionicons name="document-text-outline" size={22} color={COLORS.primary} />
+                <Text style={styles.sectionTitle}>Datos Fiscales</Text>
+              </View>
+              <Ionicons
+                name={showFiscalData ? 'chevron-up' : 'chevron-down'}
+                size={24}
+                color={COLORS.primary}
+              />
+            </TouchableOpacity>
+            <Text style={styles.sectionSubtitle}>
+              Información requerida para facturación (opcional)
+            </Text>
+
+            {showFiscalData && (
+              <View style={styles.fiscalDataContainer}>
+                {/* Razón Social */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Razón Social</Text>
+                  <View style={styles.inputContainer}>
+                    <Ionicons name="briefcase-outline" size={20} color="#999" style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Nombre de la empresa o persona"
+                      placeholderTextColor={COLORS.placeholder}
+                      value={razonSocial}
+                      onChangeText={setRazonSocial}
+                      editable={!loading}
+                    />
+                  </View>
+                </View>
+
+                {/* CUIT */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>CUIT</Text>
+                  <View style={styles.inputContainer}>
+                    <Ionicons name="card-outline" size={20} color="#999" style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="XX-XXXXXXXX-X"
+                      placeholderTextColor={COLORS.placeholder}
+                      value={cuit}
+                      onChangeText={handleCuitChange}
+                      keyboardType="numeric"
+                      maxLength={13}
+                      editable={!loading}
+                    />
+                  </View>
+                </View>
+
+                {/* Tipo de contribuyente */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Posición frente a IVA</Text>
+                  <View style={styles.ivaContainer}>
+                    <TouchableOpacity
+                      style={[
+                        styles.ivaButton,
+                        ivaPosition === 'responsable_inscripto' && styles.ivaButtonActive,
+                      ]}
+                      onPress={() => setIvaPosition('responsable_inscripto')}
+                      disabled={loading}
+                    >
+                      <Text
+                        style={[
+                          styles.ivaButtonText,
+                          ivaPosition === 'responsable_inscripto' && styles.ivaButtonTextActive,
+                        ]}
+                      >
+                        Responsable Inscripto
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.ivaButton,
+                        ivaPosition === 'monotributo' && styles.ivaButtonActive,
+                      ]}
+                      onPress={() => setIvaPosition('monotributo')}
+                      disabled={loading}
+                    >
+                      <Text
+                        style={[
+                          styles.ivaButtonText,
+                          ivaPosition === 'monotributo' && styles.ivaButtonTextActive,
+                        ]}
+                      >
+                        Monotributo
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[
+                        styles.ivaButton,
+                        ivaPosition === 'exento' && styles.ivaButtonActive,
+                      ]}
+                      onPress={() => setIvaPosition('exento')}
+                      disabled={loading}
+                    >
+                      <Text
+                        style={[
+                          styles.ivaButtonText,
+                          ivaPosition === 'exento' && styles.ivaButtonTextActive,
+                        ]}
+                      >
+                        Exento
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Domicilio Fiscal */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Domicilio Fiscal</Text>
+                  <View style={styles.inputContainer}>
+                    <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Dirección registrada en AFIP"
+                      placeholderTextColor={COLORS.placeholder}
+                      value={direccionFiscal}
+                      onChangeText={setDireccionFiscal}
+                      editable={!loading}
+                    />
+                  </View>
+                </View>
+
+                {/* IIBB */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Ingresos Brutos</Text>
+                  <View style={styles.inputContainer}>
+                    <Ionicons name="document-outline" size={20} color="#999" style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Número de inscripción"
+                      placeholderTextColor={COLORS.placeholder}
+                      value={iibb}
+                      onChangeText={setIibb}
+                      editable={!loading}
+                    />
+                  </View>
+                </View>
+
+                {/* Convenio Multilateral */}
+                <View style={styles.inputGroup}>
+                  <TouchableOpacity
+                    style={styles.checkboxContainer}
+                    onPress={() => setConvenioMultilateral(!convenioMultilateral)}
+                    disabled={loading}
+                  >
+                    <View style={[styles.checkbox, convenioMultilateral && styles.checkboxChecked]}>
+                      {convenioMultilateral && (
+                        <Ionicons name="checkmark" size={18} color={COLORS.white} />
+                      )}
+                    </View>
+                    <Text style={styles.checkboxLabel}>Inscripto en Convenio Multilateral</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+          </View>
+
           {/* Images Section */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Imágenes</Text>
@@ -1220,6 +1385,75 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: 'bold',
     color: COLORS.white,
+  },
+  // Estilos para datos fiscales
+  sectionHeaderToggle: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  sectionHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  fiscalDataContainer: {
+    marginTop: 8,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+  },
+  // Estilos para posición IVA
+  ivaContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  ivaButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+    backgroundColor: COLORS.white,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+  },
+  ivaButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  ivaButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  ivaButtonTextActive: {
+    color: COLORS.white,
+  },
+  // Estilos para checkbox
+  checkboxContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 12,
+  },
+  checkbox: {
+    width: 24,
+    height: 24,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: COLORS.primary,
+  },
+  checkboxLabel: {
+    fontSize: 14,
+    color: COLORS.text,
+    fontWeight: '500',
   },
 });
 

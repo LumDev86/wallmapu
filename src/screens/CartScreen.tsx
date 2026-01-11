@@ -218,6 +218,8 @@ const CartScreen = () => {
         bankAlias: shop.bankAlias,
         accountHolder: shop.accountHolder,
         bankName: shop.bankName,
+        cuit: shop.cuit,
+        fiscalAddress: shop.fiscalAddress,
       });
 
       setCheckoutModalVisible(true);

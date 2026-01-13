@@ -385,6 +385,23 @@ const MapScreen = () => {
     requestLocationPermission();
   }, []);
 
+  // Centrar el mapa en la ubicación del usuario cuando se obtiene
+  useEffect(() => {
+    if (deviceLocation && mapRef.current && MapView) {
+      // Pequeño delay para asegurar que el mapa esté completamente montado
+      setTimeout(() => {
+        if (mapRef.current) {
+          mapRef.current.animateToRegion({
+            latitude: deviceLocation.coords.latitude,
+            longitude: deviceLocation.coords.longitude,
+            latitudeDelta: 0.05, // Radio más cercano (~5km)
+            longitudeDelta: 0.05,
+          }, 1000);
+        }
+      }, 500);
+    }
+  }, [deviceLocation]);
+
   // Función para solicitar permisos y obtener ubicación del dispositivo
   const requestLocationPermission = async () => {
     try {
@@ -616,8 +633,8 @@ const MapScreen = () => {
             initialRegion={{
               latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || -32.4827)),
               longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || -58.2363)),
-              latitudeDelta: 0.0922,
-              longitudeDelta: 0.0421,
+              latitudeDelta: 0.05, // Radio más cercano (~5km)
+              longitudeDelta: 0.05,
             }}
             showsUserLocation={false}
             showsMyLocationButton={false}
@@ -700,7 +717,7 @@ const MapScreen = () => {
                             <View style={styles.calloutDetailRow}>
                               <Ionicons name="location" size={14} color={COLORS.primary} />
                               <Text style={styles.calloutDistance}>
-                                {shop.distance.toFixed(1)} km
+                                {`${shop.distance.toFixed(1)} km`}
                               </Text>
                             </View>
                           )}
@@ -708,7 +725,7 @@ const MapScreen = () => {
                             <View style={styles.calloutDetailRow}>
                               <Ionicons name="cube" size={14} color={COLORS.primary} />
                               <Text style={styles.calloutProducts}>
-                                {shop.productCount} productos
+                                {`${shop.productCount} productos`}
                               </Text>
                             </View>
                           )}
@@ -740,7 +757,7 @@ const MapScreen = () => {
             <Ionicons name="map-outline" size={64} color="#999" />
             <Text style={styles.placeholderTitle}>Mapa no disponible en Expo Go</Text>
             <Text style={styles.placeholderText}>
-              Para ver el mapa, ejecuta:{'\n'}
+              {'Para ver el mapa, ejecuta:\n'}
               <Text style={styles.placeholderCode}>npx expo run:android</Text>
             </Text>
             <Text style={styles.placeholderHint}>
@@ -767,7 +784,7 @@ const MapScreen = () => {
               <Ionicons name="cart-outline" size={24} color="#fff" />
               {getTotalItems() > 0 && (
                 <View style={styles.cartBadge}>
-                  <Text style={styles.cartBadgeText}>{getTotalItems()}</Text>
+                  <Text style={styles.cartBadgeText}>{`${getTotalItems()}`}</Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -830,9 +847,7 @@ const MapScreen = () => {
                       <View style={styles.suggestionTextContainer}>
                         <Text style={styles.suggestionMainText}>{shop.name}</Text>
                         <Text style={styles.suggestionSecondaryText}>
-                          {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
-                          {shop.distance !== undefined ? ` · ${shop.distance} km` : ''}
-                          {shop.city ? ` · ${shop.city}` : ''}
+                          {`${shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}${shop.distance !== undefined ? ` · ${shop.distance} km` : ''}${shop.city ? ` · ${shop.city}` : ''}`}
                         </Text>
                       </View>
                       <Ionicons name="chevron-forward" size={20} color="#ccc" />
@@ -920,7 +935,7 @@ const MapScreen = () => {
         >
           <View style={styles.sheetTitleContainer}>
             <Text style={styles.sheetTitle}>Tiendas Cerca de vos</Text>
-            <Text style={styles.sheetSubtitle}>{shops.length} tiendas encontradas</Text>
+            <Text style={styles.sheetSubtitle}>{`${shops.length} tiendas encontradas`}</Text>
           </View>
           <Ionicons
             name={sheetPosition === 'max' ? 'chevron-down' : 'chevron-up'}
@@ -1198,7 +1213,7 @@ const styles = StyleSheet.create({
   // Botón mi ubicación
   myLocationButton: {
     position: 'absolute',
-    bottom: 20,
+    bottom: BOTTOM_SHEET_MID_HEIGHT + 20, // Posicionado sobre el bottom sheet
     right: 16,
     backgroundColor: '#fff',
     width: 48,

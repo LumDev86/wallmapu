@@ -16,8 +16,8 @@ export const NearbyShopCard: React.FC<NearbyShopCardProps> = ({
   shop,
   onPress,
   distance = '0.5Km',
-  productCount = 200,
-  categories = ['Vacas', 'Gatos', 'Perros'],
+  productCount = 0,
+  categories = [],
 }) => {
   return (
     <TouchableOpacity style={styles.container} onPress={onPress}>
@@ -39,7 +39,7 @@ export const NearbyShopCard: React.FC<NearbyShopCardProps> = ({
           <Text style={styles.distance}>{distance}</Text>
         </View>
 
-        <Text style={styles.productCount}>+{productCount} Productos</Text>
+        <Text style={styles.productCount}>{`+${productCount ?? 0} Productos`}</Text>
 
         <View style={styles.categoriesRow}>
           {categories.slice(0, 3).map((category, index) => (

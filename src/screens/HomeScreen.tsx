@@ -25,9 +25,10 @@ import { shopService, subscriptionService, productService } from '../services/ap
 import { Shop, Product } from '../types/product.types';
 import { Subscription } from '../types/subscription.types';
 import ImageWithFallback from '../components/ImageWithFallback';
-import BannerCarousel from '../components/BannerCarousel';
 import { moderateScale as ms, scale as s, verticalScale as vs, getStatusBarHeight } from '../utils/responsive';
 import { addDistanceAndSort } from '../utils/geolocation';
+import { Dimensions } from 'react-native';
+import * as Location from 'expo-location';
 
 // Importación condicional de react-native-maps
 let MapView: any = null;
@@ -117,7 +118,91 @@ const HomeScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
+  // Estados para el carrusel de banners
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+  const bannerScrollRef = React.useRef<ScrollView>(null);
+
+  // Estado para la ubicación del dispositivo
+  const [deviceLocation, setDeviceLocation] = useState<Location.LocationObject | null>(null);
+  const mapRef = React.useRef<any>(null);
+
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
+
+  // Configuración de banners (se pueden agregar más en el futuro)
+  const banners = [
+    {
+      id: '1',
+      title: 'Accede a miles de',
+      highlightText: 'productos',
+      subtitle: 'para tu peludito amigo.',
+      image: require('../../assets/images/mascotas.png'),
+    },
+    // Aquí se pueden agregar más banners en el futuro
+    // {
+    //   id: '2',
+    //   title: 'Ofertas especiales',
+    //   highlightText: 'esta semana',
+    //   subtitle: 'en alimentos y accesorios',
+    //   image: require('../../assets/images/mascotas.png'),
+    // },
+  ];
+
+  const BANNER_WIDTH = Dimensions.get('window').width - 40; // 20px padding on each side
+
+  // Auto-play del carrusel de banners
+  useEffect(() => {
+    if (!isVendor && banners.length > 1) {
+      const interval = setInterval(() => {
+        setCurrentBannerIndex((prevIndex) => {
+          const nextIndex = (prevIndex + 1) % banners.length;
+          bannerScrollRef.current?.scrollTo({
+            x: nextIndex * BANNER_WIDTH,
+            animated: true,
+          });
+          return nextIndex;
+        });
+      }, 4000); // Cambiar banner cada 4 segundos
+
+      return () => clearInterval(interval);
+    }
+  }, [isVendor, banners.length]);
+
+  // Solicitar permisos y obtener ubicación del dispositivo
+  useEffect(() => {
+    const getDeviceLocation = async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status === 'granted') {
+          const location = await Location.getCurrentPositionAsync({});
+          setDeviceLocation(location);
+          console.log('📍 Ubicación del dispositivo obtenida:', location.coords);
+        } else {
+          console.log('⚠️ Permiso de ubicación denegado');
+        }
+      } catch (error) {
+        console.error('❌ Error obteniendo ubicación:', error);
+      }
+    };
+
+    getDeviceLocation();
+  }, []);
+
+  // Centrar el mapa en la ubicación del usuario cuando se obtiene (solo para clientes)
+  useEffect(() => {
+    if (!isVendor && deviceLocation && mapRef.current && MapView) {
+      // Pequeño delay para asegurar que el mapa esté completamente montado
+      setTimeout(() => {
+        if (mapRef.current) {
+          mapRef.current.animateToRegion({
+            latitude: deviceLocation.coords.latitude,
+            longitude: deviceLocation.coords.longitude,
+            latitudeDelta: 0.05, // Radio más cercano (~5km)
+            longitudeDelta: 0.05,
+          }, 1000);
+        }
+      }, 500); // Aumentar delay para asegurar que el mapa esté montado
+    }
+  }, [deviceLocation, isVendor]);
 
   useEffect(() => {
     if (isVendor) {
@@ -300,6 +385,12 @@ const HomeScreen = () => {
     return 'Buenas noches';
   };
 
+  const handleBannerScroll = (event: any) => {
+    const scrollPosition = event.nativeEvent.contentOffset.x;
+    const index = Math.round(scrollPosition / BANNER_WIDTH);
+    setCurrentBannerIndex(index);
+  };
+
   const navigateToMap = () => {
     // Navigate to Map tab using nested navigation
     navigation.navigate('HomeTabs', { screen: 'Mapa' } as any);
@@ -449,17 +540,17 @@ const HomeScreen = () => {
                 <View style={styles.statsRow}>
                   <View style={styles.statCard}>
                     <Ionicons name="cube-outline" size={28} color={COLORS.primary} />
-                    <Text style={styles.statNumber}>{totalProducts}</Text>
+                    <Text style={styles.statNumber}>{`${totalProducts}`}</Text>
                     <Text style={styles.statLabel}>Productos</Text>
                   </View>
                   <View style={styles.statCard}>
                     <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
-                    <Text style={styles.statNumber}>0</Text>
+                    <Text style={styles.statNumber}>{'0'}</Text>
                     <Text style={styles.statLabel}>Visitas</Text>
                   </View>
                   <View style={styles.statCard}>
                     <Ionicons name="star-outline" size={28} color={COLORS.primary} />
-                    <Text style={styles.statNumber}>5.0</Text>
+                    <Text style={styles.statNumber}>{'5.0'}</Text>
                     <Text style={styles.statLabel}>Rating</Text>
                   </View>
                 </View>
@@ -547,7 +638,7 @@ const HomeScreen = () => {
                         <View style={styles.productInfo}>
                           <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
                           <Text style={styles.productPrice}>
-                            ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
+                            {`$${parseFloat(product.priceRetail).toLocaleString('es-AR')}`}
                           </Text>
                           <View style={styles.productStock}>
                             <Ionicons
@@ -559,7 +650,7 @@ const HomeScreen = () => {
                               styles.productStockText,
                               { color: product.stock > 0 ? '#4CAF50' : '#F44336' }
                             ]}>
-                              {product.stock > 0 ? `Stock: ${product.stock}` : 'Sin stock'}
+                              {`${product.stock > 0 ? `Stock: ${product.stock}` : 'Sin stock'}`}
                             </Text>
                           </View>
                         </View>
@@ -676,7 +767,7 @@ const HomeScreen = () => {
                 <Ionicons name="cart-outline" size={28} color="#fff" />
                 {getTotalItems() > 0 && (
                   <View style={styles.cartBadge}>
-                    <Text style={styles.cartBadgeText}>{getTotalItems()}</Text>
+                    <Text style={styles.cartBadgeText}>{`${getTotalItems()}`}</Text>
                   </View>
                 )}
               </TouchableOpacity>
@@ -700,48 +791,77 @@ const HomeScreen = () => {
           </View>
         </View>
 
-        {/* Banner promocional */}
+        {/* Banner promocional con carrusel */}
         <View style={styles.bannerSection}>
-          <LinearGradient
-            colors={[COLORS.primary, '#FFFFFF']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.banner}
+          <ScrollView
+            ref={bannerScrollRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onScroll={handleBannerScroll}
+            scrollEventThrottle={16}
+            decelerationRate="fast"
+            snapToInterval={BANNER_WIDTH}
+            snapToAlignment="center"
+            contentContainerStyle={styles.bannerScrollContent}
           >
-            <View style={styles.bannerTextContent}>
-              <Text style={styles.bannerTitle}>
-                Accede a miles de
-              </Text>
-              <Text style={styles.bannerProductsText}>
-                productos
-              </Text>
-              <Text style={styles.bannerSubtitle}>
-                para tu peludito amigo.
-              </Text>
-            </View>
-            <Image
-              source={require('../../assets/images/mascotas.png')}
-              style={styles.bannerImage}
-              resizeMode="contain"
-            />
-          </LinearGradient>
-        </View>
+            {banners.map((banner) => (
+              <LinearGradient
+                key={banner.id}
+                colors={[COLORS.primary, '#FFFFFF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.banner}
+              >
+                <View style={styles.bannerTextContent}>
+                  <Text style={styles.bannerTitle}>
+                    {banner.title}
+                  </Text>
+                  <Text style={styles.bannerProductsText}>
+                    {banner.highlightText}
+                  </Text>
+                  <Text style={styles.bannerSubtitle}>
+                    {banner.subtitle}
+                  </Text>
+                </View>
+                <Image
+                  source={banner.image}
+                  style={styles.bannerImage}
+                  resizeMode="contain"
+                />
+              </LinearGradient>
+            ))}
+          </ScrollView>
 
-        {/* Banner Carousel */}
-        <BannerCarousel />
+          {/* Pagination Dots */}
+          {banners.length > 1 && (
+            <View style={styles.bannerPagination}>
+              {banners.map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.bannerDot,
+                    index === currentBannerIndex && styles.bannerDotActive,
+                  ]}
+                />
+              ))}
+            </View>
+          )}
+        </View>
 
         {/* Mapa interactivo */}
         <View style={styles.mapSection}>
           <View style={styles.mapPreview}>
             {MapView ? (
               <MapView
+                ref={mapRef}
                 provider={PROVIDER_GOOGLE}
                 style={styles.miniMap}
                 initialRegion={{
-                  latitude: typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || -32.4827),
-                  longitude: typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || -58.2363),
-                  latitudeDelta: 0.4,
-                  longitudeDelta: 0.4,
+                  latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || -32.4827)),
+                  longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || -58.2363)),
+                  latitudeDelta: 0.05, // Radio más cercano (~5km)
+                  longitudeDelta: 0.05,
                 }}
                 scrollEnabled={true}
                 zoomEnabled={true}
@@ -759,11 +879,11 @@ const HomeScreen = () => {
                 customMapStyle={cleanMapStyle}
               >
                 {/* Marcador de ubicación del usuario */}
-                {user?.latitude && user?.longitude && (
+                {(deviceLocation || (user?.latitude && user?.longitude)) && (
                   <Marker
                     coordinate={{
-                      latitude: typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude,
-                      longitude: typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude,
+                      latitude: deviceLocation?.coords.latitude || (typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude),
+                      longitude: deviceLocation?.coords.longitude || (typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude),
                     }}
                     title="Tu ubicación"
                     pinColor="#4285F4"
@@ -834,7 +954,7 @@ const HomeScreen = () => {
                                 <View style={styles.calloutDetailRow}>
                                   <Ionicons name="location" size={14} color={COLORS.primary} />
                                   <Text style={styles.calloutDistance}>
-                                    {shop.distance.toFixed(1)} km
+                                    {`${shop.distance.toFixed(1)} km`}
                                   </Text>
                                 </View>
                               )}
@@ -842,7 +962,7 @@ const HomeScreen = () => {
                                 <View style={styles.calloutDetailRow}>
                                   <Ionicons name="cube" size={14} color={COLORS.primary} />
                                   <Text style={styles.calloutProducts}>
-                                    {shop.productCount} productos
+                                    {`${shop.productCount} productos`}
                                   </Text>
                                 </View>
                               )}
@@ -898,12 +1018,12 @@ const HomeScreen = () => {
           <View style={styles.statsRow}>
             <View style={styles.statCard}>
               <Ionicons name="storefront-outline" size={28} color={COLORS.primary} />
-              <Text style={styles.statNumber}>{totalShops}</Text>
+              <Text style={styles.statNumber}>{`${totalShops}`}</Text>
               <Text style={styles.statLabel}>Tiendas</Text>
             </View>
             <View style={styles.statCard}>
               <Ionicons name="location-outline" size={28} color={COLORS.primary} />
-              <Text style={styles.statNumber}>{totalShopsInRadius}</Text>
+              <Text style={styles.statNumber}>{`${totalShopsInRadius}`}</Text>
               <Text style={styles.statLabel}>A 20km</Text>
             </View>
           </View>
@@ -1102,8 +1222,13 @@ const styles = StyleSheet.create({
   bannerSection: {
     marginHorizontal: 20,
     marginTop: 15,
+    marginBottom: 25,
+  },
+  bannerScrollContent: {
+    paddingHorizontal: 0,
   },
   banner: {
+    width: Dimensions.get('window').width - 40,
     borderRadius: 16,
     paddingLeft: 20,
     marginBottom: 5,
@@ -1112,6 +1237,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     overflow: 'hidden',
     minHeight: 120,
+    marginRight: 0,
   },
   bannerTextContent: {
     flex: 1,
@@ -1140,6 +1266,23 @@ const styles = StyleSheet.create({
   bannerImage: {
     width: 120,
     height: '100%',
+  },
+  bannerPagination: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+    gap: 8,
+  },
+  bannerDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#D0D0D0',
+  },
+  bannerDotActive: {
+    width: 24,
+    backgroundColor: COLORS.primary,
   },
   statsSection: {
     paddingHorizontal: 16,

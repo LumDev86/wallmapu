@@ -35,8 +35,9 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
   const [addingToCart, setAddingToCart] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
 
-  // Verificar si el usuario es vendedor (no debe ver el carrito)
-  const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
+  // Solo los mayoristas NO deben ver el carrito (solo venden)
+  // Los minoristas SÍ pueden comprar (de mayoristas)
+  const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
 
   useEffect(() => {
     fetchProduct();
@@ -367,14 +368,14 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
       {/* Footer con botones */}
       <View style={styles.footer}>
         <TouchableOpacity
-          style={[styles.contactButton, isVendor && styles.contactButtonFullWidth]}
+          style={[styles.contactButton, !canAddToCart && styles.contactButtonFullWidth]}
           onPress={handleContactShop}
         >
           <Ionicons name="chatbubble-outline" size={20} color={COLORS.primary} />
           <Text style={styles.contactButtonText}>Contactar</Text>
         </TouchableOpacity>
 
-        {!isVendor && (
+        {canAddToCart && (
           <TouchableOpacity
             style={[
               styles.addButton,

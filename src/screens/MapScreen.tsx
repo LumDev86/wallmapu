@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -23,7 +23,7 @@ const BOTTOM_SHEET_MAX_HEIGHT = SCREEN_HEIGHT * 0.5;
 const BOTTOM_SHEET_MIN_HEIGHT = 90;
 const BOTTOM_SHEET_MID_HEIGHT = 200;
 import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../types/navigation.types';
 import * as Location from 'expo-location';
@@ -265,8 +265,9 @@ const MapScreen = () => {
   const { user } = useAuth();
   const { getTotalItems } = useCart();
 
-  // Verificar si el usuario es vendedor (no debe ver el carrito)
-  const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
+  // Solo los mayoristas NO deben ver el carrito (solo venden)
+  // Los minoristas SÍ pueden comprar (de mayoristas)
+  const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
 
   const [shops, setShops] = useState<ShopWithDistance[]>([]);
   const [loading, setLoading] = useState(true);
@@ -277,6 +278,7 @@ const MapScreen = () => {
   const [searchResults, setSearchResults] = useState<UnifiedSearchResults>({ shops: [], places: [] });
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
+  const [updatingLocation, setUpdatingLocation] = useState(false);
   const mapRef = useRef<any>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -381,34 +383,71 @@ const MapScreen = () => {
   };
 
   useEffect(() => {
-    fetchShops();
-    requestLocationPermission();
+    const initializeMap = async () => {
+      // Obtener ubicación primero
+      await requestLocationPermission();
+      // Luego cargar tiendas
+      await fetchShops();
+    };
+
+    initializeMap();
   }, []);
+
+  // Centrar el mapa cada vez que se enfoca la pantalla
+  useFocusEffect(
+    useCallback(() => {
+      // Si ya tenemos ubicación, centrar inmediatamente
+      if (deviceLocation && mapRef.current && MapView) {
+        setTimeout(() => {
+          if (mapRef.current) {
+            mapRef.current.animateToRegion({
+              latitude: deviceLocation.coords.latitude,
+              longitude: deviceLocation.coords.longitude,
+              latitudeDelta: 0.05,
+              longitudeDelta: 0.05,
+            }, 500);
+          }
+        }, 100); // Delay muy corto solo para asegurar que el mapa esté listo
+      }
+    }, [deviceLocation])
+  );
 
   // Centrar el mapa en la ubicación del usuario cuando se obtiene
   useEffect(() => {
     if (deviceLocation && mapRef.current && MapView) {
-      // Pequeño delay para asegurar que el mapa esté completamente montado
-      setTimeout(() => {
+      // Delay mínimo solo para asegurar que el mapa esté montado
+      const timer = setTimeout(() => {
         if (mapRef.current) {
           mapRef.current.animateToRegion({
             latitude: deviceLocation.coords.latitude,
             longitude: deviceLocation.coords.longitude,
             latitudeDelta: 0.05, // Radio más cercano (~5km)
             longitudeDelta: 0.05,
-          }, 1000);
+          }, 800);
         }
-      }, 500);
+      }, 200); // Reducido de 500ms a 200ms
+
+      return () => clearTimeout(timer);
     }
   }, [deviceLocation]);
 
   // Función para solicitar permisos y obtener ubicación del dispositivo
   const requestLocationPermission = async () => {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      // Primero verificar si ya tenemos permisos
+      let { status } = await Location.getForegroundPermissionsAsync();
+
+      // Solo pedir permisos si no los tenemos
+      if (status !== 'granted') {
+        const result = await Location.requestForegroundPermissionsAsync();
+        status = result.status;
+      }
+
       if (status === 'granted') {
         setLocationPermission(true);
-        const location = await Location.getCurrentPositionAsync({});
+        const location = await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced, // Balance entre precisión y velocidad
+        });
         setDeviceLocation(location);
         return location;
       } else {
@@ -444,35 +483,60 @@ const MapScreen = () => {
         status: 'active' // Solo tiendas con suscripción activa
       });
 
+      // Configuración de radio de búsqueda
+      const SEARCH_RADIUS_KM = 20; // Radio de búsqueda: 20km
+
       // Calcular distancias y ordenar por proximidad si tenemos ubicación de referencia
-      const refLat = deviceLocation?.coords.latitude || user?.latitude;
-      const refLon = deviceLocation?.coords.longitude || user?.longitude;
+      const refLat = deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : user?.latitude);
+      const refLon = deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : user?.longitude);
+
+      console.log('📍 MapScreen - Calculating distances:', {
+        refLat,
+        refLon,
+        totalShops: response.data.length,
+        searchRadius: `${SEARCH_RADIUS_KM}km`,
+      });
 
       const shopsWithDistance = response.data.map((shop: Shop) => {
         if (shop.latitude && shop.longitude && refLat && refLon) {
+          const shopLat = typeof shop.latitude === 'string' ? parseFloat(shop.latitude) : shop.latitude;
+          const shopLon = typeof shop.longitude === 'string' ? parseFloat(shop.longitude) : shop.longitude;
+
           const distance = calculateDistance(
             refLat,
             refLon,
-            parseFloat(shop.latitude),
-            parseFloat(shop.longitude)
+            shopLat,
+            shopLon
           );
           return { ...shop, distance };
         }
         return { ...shop, distance: undefined };
       });
 
-      // Ordenar solo si tenemos distancias
+      // Filtrar solo tiendas dentro del radio Y ordenar por distancia
+      let filteredShops = shopsWithDistance;
       if (refLat && refLon) {
-        shopsWithDistance.sort((a, b) => {
+        filteredShops = shopsWithDistance.filter(shop => {
+          if (shop.distance === undefined) return false;
+          return shop.distance <= SEARCH_RADIUS_KM;
+        });
+
+        filteredShops.sort((a, b) => {
           if (a.distance === undefined) return 1;
           if (b.distance === undefined) return -1;
           return a.distance - b.distance;
         });
       }
 
-      setShops(shopsWithDistance);
-      if (shopsWithDistance.length > 0) {
-        setSelectedShop(shopsWithDistance[0]);
+      console.log('📊 MapScreen - Shops filtered by radius:', {
+        totalInDB: response.data.length,
+        withinRadius: filteredShops.length,
+        radius: `${SEARCH_RADIUS_KM}km`,
+      });
+
+      setShops(filteredShops);
+      if (filteredShops.length > 0) {
+        setSelectedShop(filteredShops[0]);
       }
     } catch (error) {
       console.error('Error fetching shops:', error);
@@ -674,7 +738,7 @@ const MapScreen = () => {
                     latitude: parseFloat(shop.latitude),
                     longitude: parseFloat(shop.longitude),
                   }}
-                  onPress={() => centerOnShop(shop)}
+                  onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
                   anchor={{ x: 0.5, y: 1 }}
                 >
                   <ShopMarkerSvg isSelected={isSelected} color={getMarkerColor(shop)} />
@@ -776,7 +840,7 @@ const MapScreen = () => {
                 : user?.city || user?.province || 'Ubicación'}
             </Text>
           </TouchableOpacity>
-          {!isVendor && (
+          {canAddToCart && (
             <TouchableOpacity
               style={styles.cartButton}
               onPress={() => navigation.navigate('Cart')}
@@ -901,18 +965,62 @@ const MapScreen = () => {
         <TouchableOpacity
           style={styles.myLocationButton}
           onPress={async () => {
-            const location = await requestLocationPermission();
-            if (location && mapRef.current) {
+            // Si ya tenemos la ubicación, usarla directamente (sin delay)
+            if (deviceLocation && mapRef.current) {
               mapRef.current.animateToRegion({
-                latitude: location.coords.latitude,
-                longitude: location.coords.longitude,
+                latitude: deviceLocation.coords.latitude,
+                longitude: deviceLocation.coords.longitude,
                 latitudeDelta: 0.01,
                 longitudeDelta: 0.01,
               }, 500);
+            } else {
+              // Solo obtener nueva ubicación si no la tenemos
+              const location = await requestLocationPermission();
+              if (location && mapRef.current) {
+                mapRef.current.animateToRegion({
+                  latitude: location.coords.latitude,
+                  longitude: location.coords.longitude,
+                  latitudeDelta: 0.01,
+                  longitudeDelta: 0.01,
+                }, 500);
+              }
             }
           }}
+          onLongPress={async () => {
+            // Long press para actualizar ubicación manualmente
+            if (updatingLocation) return;
+
+            try {
+              setUpdatingLocation(true);
+              const location = await Location.getCurrentPositionAsync({
+                accuracy: Location.Accuracy.Balanced, // Más rápido
+              });
+              setDeviceLocation(location);
+
+              if (mapRef.current) {
+                mapRef.current.animateToRegion({
+                  latitude: location.coords.latitude,
+                  longitude: location.coords.longitude,
+                  latitudeDelta: 0.01,
+                  longitudeDelta: 0.01,
+                }, 500);
+              }
+
+              // Actualizar tiendas con nueva ubicación
+              await fetchShops();
+            } catch (error) {
+              console.error('Error updating location:', error);
+            } finally {
+              setUpdatingLocation(false);
+            }
+          }}
+          disabled={updatingLocation}
         >
-          <Ionicons name="locate" size={22} color={COLORS.primary} />
+          {updatingLocation ? (
+            <ActivityIndicator size="small" color={COLORS.primary} />
+          ) : (
+            <Ionicons name="locate" size={22} color={COLORS.primary} />
+          )}
         </TouchableOpacity>
       </View>
 
@@ -1210,10 +1318,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#999',
   },
-  // Botón mi ubicación
+  // Botón mi ubicación - Flotante sobre el mapa
   myLocationButton: {
     position: 'absolute',
-    bottom: BOTTOM_SHEET_MID_HEIGHT + 20, // Posicionado sobre el bottom sheet
+    top: 200, // Debajo del header y buscador
     right: 16,
     backgroundColor: '#fff',
     width: 48,

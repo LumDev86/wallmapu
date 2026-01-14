@@ -34,7 +34,11 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   const { getTotalItems, addItem } = useCart();
   const { title, categoryId, categoryName, shopId, shopName } = route.params || {};
 
-  // Verificar si el usuario es vendedor (no debe ver el carrito)
+  // Solo los mayoristas NO deben ver el carrito (solo venden)
+  // Los minoristas SÍ pueden comprar (de mayoristas)
+  const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
+
+  // Verificar si el usuario es vendedor (para ownership check)
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
 
   // Verificar si el usuario es dueño de la tienda que está viendo
@@ -244,7 +248,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       <Text style={styles.productPrice}>
         ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
       </Text>
-      {!isVendor && (
+      {canAddToCart && (
         product.stock > 0 ? (
           <TouchableOpacity
             style={styles.addButton}
@@ -381,7 +385,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
           </Text>
           {shopName && <Text style={styles.headerSubtitle}>{shopName}</Text>}
         </View>
-        {!isVendor && (
+        {canAddToCart && (
           <TouchableOpacity
             style={styles.cartButton}
             onPress={() => navigation.navigate('Cart')}
@@ -389,7 +393,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
             <Ionicons name="cart-outline" size={28} color="#fff" />
             {getTotalItems() > 0 && (
               <View style={styles.cartBadge}>
-                <Text style={styles.cartBadgeText}>{getTotalItems()}</Text>
+                <Text style={styles.cartBadgeText}>{`${getTotalItems()}`}</Text>
               </View>
             )}
           </TouchableOpacity>

@@ -33,8 +33,9 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   const { getTotalItems } = useCart();
   const [shop, setShop] = useState<Shop | null>(null);
 
-  // Verificar si el usuario es vendedor (no debe ver el carrito)
-  const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
+  // Solo los mayoristas NO deben ver el carrito (solo venden)
+  // Los minoristas SÍ pueden comprar (de mayoristas)
+  const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
   const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -140,7 +141,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
           >
             <Ionicons name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
-          {!isVendor && (
+          {canAddToCart && (
             <TouchableOpacity
               onPress={() => navigation.navigate('Cart')}
               style={styles.cartButton}
@@ -148,7 +149,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
               <Ionicons name="cart-outline" size={24} color="#fff" />
               {getTotalItems() > 0 && (
                 <View style={styles.cartBadge}>
-                  <Text style={styles.cartBadgeText}>{getTotalItems()}</Text>
+                  <Text style={styles.cartBadgeText}>{`${getTotalItems()}`}</Text>
                 </View>
               )}
             </TouchableOpacity>

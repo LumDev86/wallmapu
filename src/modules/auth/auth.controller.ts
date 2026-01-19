@@ -20,7 +20,7 @@ import { LoginDto } from './dtos/login.dto';
 import { ForgotPasswordDto } from './dtos/forgot-password.dto';
 import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { UpdateLocationDto } from './dtos/update-location.dto';
-import { UpdateProfileDto } from './dtos/update-profile.dto';
+import { UpdateProfileDto } from '../users/dtos/update-profile.dto';
 import { GoogleLoginDto } from './dtos/google-login.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';

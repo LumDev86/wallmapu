@@ -1,0 +1,133 @@
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { bannersAPI } from "@/services/api";
+import { toast } from "@/hooks/use-toast";
+
+interface UseBannersFilters {
+  status?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}
+
+// Hook para listar banners con filtros
+export function useBanners(filters: UseBannersFilters) {
+  return useQuery({
+    queryKey: ['banners', filters],
+    queryFn: () => bannersAPI.getAll(filters),
+  });
+}
+
+// Hook para obtener un banner específico
+export function useBanner(id: string | null) {
+  return useQuery({
+    queryKey: ['banner', id],
+    queryFn: () => bannersAPI.getById(id!),
+    enabled: !!id,
+  });
+}
+
+// Hook para obtener estadísticas de banners
+export function useBannerStats() {
+  return useQuery({
+    queryKey: ['banner-stats'],
+    queryFn: () => bannersAPI.getStats(),
+  });
+}
+
+// Hook para aprobar un banner
+export function useApproveBanner() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: { imageUrl: string; linkUrl?: string; priority?: number } }) =>
+      bannersAPI.approve(id, data),
+    onSuccess: () => {
+      toast({
+        title: "Banner aprobado",
+        description: "El banner ha sido aprobado y está activo"
+      });
+      queryClient.invalidateQueries({ queryKey: ['banners'] });
+      queryClient.invalidateQueries({ queryKey: ['banner-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}
+
+// Hook para rechazar un banner
+export function useRejectBanner() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      bannersAPI.reject(id, reason),
+    onSuccess: () => {
+      toast({
+        title: "Banner rechazado",
+        description: "El banner ha sido rechazado"
+      });
+      queryClient.invalidateQueries({ queryKey: ['banners'] });
+      queryClient.invalidateQueries({ queryKey: ['banner-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}
+
+// Hook para desactivar un banner
+export function useDeactivateBanner() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => bannersAPI.deactivate(id),
+    onSuccess: () => {
+      toast({
+        title: "Banner desactivado",
+        description: "El banner ha sido desactivado"
+      });
+      queryClient.invalidateQueries({ queryKey: ['banners'] });
+      queryClient.invalidateQueries({ queryKey: ['banner-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}
+
+// Hook para eliminar un banner
+export function useDeleteBanner() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => bannersAPI.delete(id),
+    onSuccess: () => {
+      toast({
+        title: "Banner eliminado",
+        description: "El banner ha sido eliminado"
+      });
+      queryClient.invalidateQueries({ queryKey: ['banners'] });
+      queryClient.invalidateQueries({ queryKey: ['banner-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}

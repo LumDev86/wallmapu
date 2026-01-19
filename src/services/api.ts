@@ -122,6 +122,42 @@ export interface ShopRanking {
   };
 }
 
+export interface Shop {
+  id: string;
+  name: string;
+  address: string;
+  province?: string;
+  city?: string;
+  type: 'retailer' | 'wholesaler';
+  logo?: string;
+}
+
+export interface Banner {
+  id: string;
+  title: string;
+  description?: string;
+  imageUrl?: string;
+  status: 'pending_review' | 'active' | 'rejected' | 'inactive';
+  linkUrl?: string;
+  priority: number;
+  requestMessage?: string;
+  rejectedReason?: string;
+  userId: string;
+  shopId: string;
+  createdAt: string;
+  updatedAt: string;
+  user?: User;
+  shop?: Shop;
+}
+
+export interface BannerStats {
+  total: number;
+  pending: number;
+  active: number;
+  rejected: number;
+  inactive: number;
+}
+
 // Helper para obtener el token
 const getToken = (): string | null => {
   const adminData = localStorage.getItem('crm_admin');
@@ -442,5 +478,61 @@ export const reportsAPI = {
     a.click();
     window.URL.revokeObjectURL(url);
     document.body.removeChild(a);
+  },
+};
+
+// ============= BANNERS =============
+export const bannersAPI = {
+  getAll: async (filters?: {
+    status?: string;
+    search?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: Banner[]; pagination: any }> => {
+    const params = new URLSearchParams();
+    if (filters?.status) params.append('status', filters.status);
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.page) params.append('page', String(filters.page));
+    if (filters?.limit) params.append('limit', String(filters.limit));
+
+    return fetchAPI(`/banners?${params}`);
+  },
+
+  getById: async (id: string): Promise<Banner> => {
+    return fetchAPI(`/banners/${id}`);
+  },
+
+  getStats: async (): Promise<BannerStats> => {
+    return fetchAPI('/banners/stats');
+  },
+
+  approve: async (id: string, data: {
+    imageUrl: string;
+    linkUrl?: string;
+    priority?: number;
+  }): Promise<{ message: string; banner: Banner }> => {
+    return fetchAPI(`/banners/${id}/approve`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  reject: async (id: string, reason: string): Promise<{ message: string; banner: Banner }> => {
+    return fetchAPI(`/banners/${id}/reject`, {
+      method: 'PATCH',
+      body: JSON.stringify({ reason }),
+    });
+  },
+
+  deactivate: async (id: string): Promise<{ message: string; banner: Banner }> => {
+    return fetchAPI(`/banners/${id}/deactivate`, {
+      method: 'PATCH',
+    });
+  },
+
+  delete: async (id: string): Promise<{ message: string }> => {
+    return fetchAPI(`/banners/${id}`, {
+      method: 'DELETE',
+    });
   },
 };

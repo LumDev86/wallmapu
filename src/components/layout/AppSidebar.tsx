@@ -14,6 +14,7 @@ import {
   ChevronRight,
   LogOut,
   Shield,
+  Image,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -28,6 +29,7 @@ const navItems: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Usuarios", url: "/users", icon: Users },
   { title: "Suscripciones", url: "/subscriptions", icon: CreditCard },
+  { title: "Banners", url: "/banners", icon: Image },
   { title: "Mesa de Ayuda", url: "/tickets", icon: TicketCheck },
   { title: "Reportes", url: "/reports", icon: FileBarChart },
   { title: "Configuración", url: "/settings", icon: Settings },

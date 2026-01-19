@@ -1,0 +1,195 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Patch,
+  Delete,
+  Body,
+  Param,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+  ApiQuery,
+} from '@nestjs/swagger';
+import { BannersService } from '../services/banners.service';
+import {
+  RequestBannerDto,
+  ApproveBannerDto,
+  RejectBannerDto,
+  FilterBannersDto,
+} from '../dtos';
+import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../../common/guards/roles.guard';
+import { Roles } from '../../../common/decorators/roles.decorator';
+import { CurrentUser } from '../../../common/decorators/current-user.decorator';
+import { User, UserRole } from '../../users/entities/user.entity';
+
+@ApiTags('Banners')
+@Controller('banners')
+export class BannersController {
+  constructor(private readonly bannersService: BannersService) {}
+
+  /**
+   * Solicitar un banner publicitario (retailers/wholesalers con suscripción activa)
+   */
+  @Post('request')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Solicitar un banner publicitario' })
+  @ApiResponse({
+    status: 201,
+    description: 'Solicitud de banner creada exitosamente',
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Ya tienes una solicitud pendiente o activa',
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Necesitas suscripción activa',
+  })
+  async requestBanner(
+    @Body() requestBannerDto: RequestBannerDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.bannersService.requestBanner(requestBannerDto, user);
+  }
+
+  /**
+   * Obtener mi solicitud de banner actual
+   */
+  @Get('my-request')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Obtener mi solicitud de banner actual' })
+  @ApiResponse({ status: 200, description: 'Banner encontrado o null' })
+  async getMyBannerRequest(@CurrentUser() user: User) {
+    return this.bannersService.getMyBannerRequest(user);
+  }
+
+  /**
+   * Obtener banners activos para mostrar en Home (público)
+   */
+  @Get('active')
+  @ApiOperation({ summary: 'Obtener banners activos para el Home' })
+  @ApiResponse({ status: 200, description: 'Lista de banners activos' })
+  async getActiveBanners() {
+    return this.bannersService.getActiveBanners();
+  }
+
+  /**
+   * Obtener estadísticas de banners (solo admin)
+   */
+  @Get('stats')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Obtener estadísticas de banners' })
+  @ApiResponse({ status: 200, description: 'Estadísticas de banners' })
+  async getStats() {
+    return this.bannersService.getStats();
+  }
+
+  /**
+   * Listar todos los banners con filtros (solo admin)
+   */
+  @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Listar todos los banners con filtros' })
+  @ApiQuery({ name: 'status', required: false })
+  @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({ name: 'page', required: false })
+  @ApiQuery({ name: 'limit', required: false })
+  @ApiResponse({ status: 200, description: 'Lista de banners paginada' })
+  async findAll(@Query() filters: FilterBannersDto) {
+    return this.bannersService.findAll(filters);
+  }
+
+  /**
+   * Obtener detalle de un banner (solo admin)
+   */
+  @Get(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Obtener detalle de un banner' })
+  @ApiResponse({ status: 200, description: 'Detalle del banner' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  async findOne(@Param('id') id: string) {
+    return this.bannersService.findOne(id);
+  }
+
+  /**
+   * Aprobar un banner (solo admin)
+   */
+  @Patch(':id/approve')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Aprobar un banner' })
+  @ApiResponse({ status: 200, description: 'Banner aprobado exitosamente' })
+  @ApiResponse({ status: 400, description: 'El banner no está pendiente' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  async approveBanner(
+    @Param('id') id: string,
+    @Body() approveBannerDto: ApproveBannerDto,
+  ) {
+    return this.bannersService.approveBanner(id, approveBannerDto);
+  }
+
+  /**
+   * Rechazar un banner (solo admin)
+   */
+  @Patch(':id/reject')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Rechazar un banner' })
+  @ApiResponse({ status: 200, description: 'Banner rechazado' })
+  @ApiResponse({ status: 400, description: 'El banner no está pendiente' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  async rejectBanner(
+    @Param('id') id: string,
+    @Body() rejectBannerDto: RejectBannerDto,
+  ) {
+    return this.bannersService.rejectBanner(id, rejectBannerDto);
+  }
+
+  /**
+   * Desactivar un banner (solo admin)
+   */
+  @Patch(':id/deactivate')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Desactivar un banner activo' })
+  @ApiResponse({ status: 200, description: 'Banner desactivado' })
+  @ApiResponse({ status: 400, description: 'El banner no está activo' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  async deactivateBanner(@Param('id') id: string) {
+    return this.bannersService.deactivateBanner(id);
+  }
+
+  /**
+   * Eliminar un banner (solo admin)
+   */
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Eliminar un banner' })
+  @ApiResponse({ status: 200, description: 'Banner eliminado' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  async remove(@Param('id') id: string) {
+    return this.bannersService.remove(id);
+  }
+}

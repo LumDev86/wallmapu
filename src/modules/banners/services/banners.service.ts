@@ -101,7 +101,7 @@ export class BannersService {
 
     return {
       message: 'Solicitud de banner enviada exitosamente',
-      banner: bannerWithRelations,
+      banner: bannerWithRelations!,
     };
   }
 

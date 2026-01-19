@@ -26,10 +26,10 @@ export class Banner {
   title: string;
 
   @Column({ type: 'text', nullable: true })
-  description: string;
+  description: string | null;
 
   @Column({ nullable: true })
-  imageUrl: string;
+  imageUrl: string | null;
 
   @Column({
     type: 'enum',
@@ -39,16 +39,16 @@ export class Banner {
   status: BannerStatus;
 
   @Column({ nullable: true })
-  linkUrl: string;
+  linkUrl: string | null;
 
   @Column({ type: 'int', default: 0 })
   priority: number;
 
   @Column({ type: 'text', nullable: true })
-  requestMessage: string;
+  requestMessage: string | null;
 
   @Column({ type: 'text', nullable: true })
-  rejectedReason: string;
+  rejectedReason: string | null;
 
   @ManyToOne(() => User)
   @JoinColumn({ name: 'userId' })

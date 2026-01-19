@@ -52,6 +52,11 @@ import {
   TicketsResponse,
 } from '../types/ticket.types';
 import {
+  Banner,
+  RequestBannerData,
+  BannerRequestResponse,
+} from '../types/banner.types';
+import {
   uploadImage,
   uploadMultipleImages,
   generateTempId,
@@ -1059,6 +1064,47 @@ export const ticketService = {
   reply: async (id: string, data: ReplyToTicketRequest): Promise<{ message: string; reply: TicketMessage }> => {
     const response = await api.post(`/tickets/${id}/reply`, data);
     return response.data;
+  },
+};
+
+
+// =============================================================================
+// BANNER SERVICES
+// =============================================================================
+
+export const bannerService = {
+  /**
+   * Obtener banners activos para mostrar en Home
+   * GET /api/banners/active
+   */
+  getActiveBanners: async (): Promise<Banner[]> => {
+    const response = await api.get<Banner[]>('/banners/active');
+    return response.data;
+  },
+
+  /**
+   * Solicitar un banner publicitario (requiere suscripción activa)
+   * POST /api/banners/request
+   */
+  requestBanner: async (data: RequestBannerData): Promise<BannerRequestResponse> => {
+    const response = await api.post<BannerRequestResponse>('/banners/request', data);
+    return response.data;
+  },
+
+  /**
+   * Obtener mi solicitud de banner actual
+   * GET /api/banners/my-request
+   */
+  getMyRequest: async (): Promise<Banner | null> => {
+    try {
+      const response = await api.get<Banner>('/banners/my-request');
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
   },
 };
 

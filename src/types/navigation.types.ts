@@ -29,6 +29,7 @@ export type MainStackParamList = {
   EditProduct: { productId: string };
   ManagePromotionalBanner: { shop: any };
   Subscription: undefined;
+  RequestBanner: undefined;
   About: undefined;
   HelpSupport: undefined;
   Settings: undefined;

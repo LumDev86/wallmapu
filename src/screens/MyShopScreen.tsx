@@ -193,6 +193,30 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
     }
   };
 
+  const handleRequestBanner = () => {
+    if (!hasActiveSubscription) {
+      Alert.alert(
+        'Suscripción requerida',
+        subscription && subscription.status === 'expired'
+          ? 'Tu suscripción ha expirado. Renueva tu suscripción para solicitar un banner publicitario.'
+          : 'Necesitas una suscripción activa para solicitar un banner publicitario en el Home.',
+        [
+          {
+            text: 'Cancelar',
+            style: 'cancel',
+          },
+          {
+            text: 'Ver planes',
+            onPress: () => navigation.navigate('Subscription'),
+          },
+        ]
+      );
+      return;
+    }
+
+    navigation.navigate('RequestBanner');
+  };
+
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -358,6 +382,31 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                 !hasActiveSubscription && styles.actionButtonTextDisabled
               ]}>
                 Banner Promocional
+              </Text>
+              {!hasActiveSubscription && (
+                <View style={styles.subscriptionBadge}>
+                  <Ionicons name="lock-closed" size={10} color={COLORS.white} />
+                  <Text style={styles.subscriptionBadgeText}>Suscripción requerida</Text>
+                </View>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.actionButton,
+                !hasActiveSubscription && styles.actionButtonDisabled
+              ]}
+              onPress={handleRequestBanner}
+            >
+              <Ionicons
+                name="image-outline"
+                size={24}
+                color={hasActiveSubscription ? COLORS.primary : COLORS.gray}
+              />
+              <Text style={[
+                styles.actionButtonText,
+                !hasActiveSubscription && styles.actionButtonTextDisabled
+              ]}>
+                Banner en Home
               </Text>
               {!hasActiveSubscription && (
                 <View style={styles.subscriptionBadge}>

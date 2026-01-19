@@ -21,8 +21,9 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { COLORS } from '../constants/colors';
 import { NearbyShopCard } from '../components/NearbyShopCard';
-import { shopService, subscriptionService, productService } from '../services/api';
+import { shopService, subscriptionService, productService, bannerService } from '../services/api';
 import { Shop, Product } from '../types/product.types';
+import { Banner } from '../types/banner.types';
 import { Subscription } from '../types/subscription.types';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { moderateScale as ms, scale as s, verticalScale as vs, getStatusBarHeight } from '../utils/responsive';
@@ -120,6 +121,7 @@ const HomeScreen = () => {
 
   // Estados para el carrusel de banners
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+  const [dynamicBanners, setDynamicBanners] = useState<Banner[]>([]);
   const bannerScrollRef = React.useRef<ScrollView>(null);
 
   // Estado para la ubicación del dispositivo
@@ -128,33 +130,26 @@ const HomeScreen = () => {
 
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
 
-  // Configuración de banners (se pueden agregar más en el futuro)
-  const banners = [
-    {
-      id: '1',
-      title: 'Accede a miles de',
-      highlightText: 'productos',
-      subtitle: 'para tu peludito amigo.',
-      image: require('../../assets/images/mascotas.png'),
-    },
-    // Aquí se pueden agregar más banners en el futuro
-    // {
-    //   id: '2',
-    //   title: 'Ofertas especiales',
-    //   highlightText: 'esta semana',
-    //   subtitle: 'en alimentos y accesorios',
-    //   image: require('../../assets/images/mascotas.png'),
-    // },
-  ];
+  // Banner por defecto cuando no hay banners dinámicos
+  const defaultBanner = {
+    id: 'default',
+    title: 'Accede a miles de',
+    highlightText: 'productos',
+    subtitle: 'para tu peludito amigo.',
+    image: require('../../assets/images/mascotas.png'),
+  };
 
   const BANNER_WIDTH = Dimensions.get('window').width - 40; // 20px padding on each side
 
+  // Determinar qué banners mostrar (dinámicos o default)
+  const displayBanners = dynamicBanners.length > 0 ? dynamicBanners : [defaultBanner];
+
   // Auto-play del carrusel de banners
   useEffect(() => {
-    if (!isVendor && banners.length > 1) {
+    if (!isVendor && displayBanners.length > 1) {
       const interval = setInterval(() => {
         setCurrentBannerIndex((prevIndex) => {
-          const nextIndex = (prevIndex + 1) % banners.length;
+          const nextIndex = (prevIndex + 1) % displayBanners.length;
           bannerScrollRef.current?.scrollTo({
             x: nextIndex * BANNER_WIDTH,
             animated: true,
@@ -165,7 +160,7 @@ const HomeScreen = () => {
 
       return () => clearInterval(interval);
     }
-  }, [isVendor, banners.length]);
+  }, [isVendor, displayBanners.length]);
 
   // Solicitar permisos y obtener ubicación del dispositivo
   useEffect(() => {
@@ -249,6 +244,16 @@ const HomeScreen = () => {
 
       // Configuración de radio de búsqueda
       const SEARCH_RADIUS_KM = 20; // Radio de búsqueda: 20km
+
+      // Cargar banners activos
+      try {
+        const activeBanners = await bannerService.getActiveBanners();
+        setDynamicBanners(activeBanners);
+        console.log('🎨 Banners activos cargados:', activeBanners.length);
+      } catch (bannerError) {
+        console.log('⚠️ No se pudieron cargar banners:', bannerError);
+        setDynamicBanners([]);
+      }
 
       // Obtener tiendas SIN filtro de coordenadas (el backend solo devuelve todas las tiendas)
       const [nearbyRes, featuredRes] = await Promise.all([
@@ -389,6 +394,20 @@ const HomeScreen = () => {
     const scrollPosition = event.nativeEvent.contentOffset.x;
     const index = Math.round(scrollPosition / BANNER_WIDTH);
     setCurrentBannerIndex(index);
+  };
+
+  const handleBannerPress = (banner: any) => {
+    // Si es un banner dinámico con linkUrl, navegar a la tienda
+    if (banner.linkUrl) {
+      // Si el linkUrl contiene un shopId, navegar a ShopDetail
+      const shopIdMatch = banner.linkUrl.match(/shop\/([a-zA-Z0-9-]+)/);
+      if (shopIdMatch) {
+        navigation.navigate('ShopDetail', { shopId: shopIdMatch[1] });
+      }
+    } else if (banner.shopId) {
+      // Si tiene shopId, navegar directamente a la tienda
+      navigation.navigate('ShopDetail', { shopId: banner.shopId });
+    }
   };
 
   const navigateToMap = () => {
@@ -805,38 +824,79 @@ const HomeScreen = () => {
             snapToAlignment="center"
             contentContainerStyle={styles.bannerScrollContent}
           >
-            {banners.map((banner) => (
-              <LinearGradient
+            {displayBanners.map((banner: any) => (
+              <TouchableOpacity
                 key={banner.id}
-                colors={[COLORS.primary, '#FFFFFF']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.banner}
+                activeOpacity={banner.shopId || banner.linkUrl ? 0.8 : 1}
+                onPress={() => handleBannerPress(banner)}
               >
-                <View style={styles.bannerTextContent}>
-                  <Text style={styles.bannerTitle}>
-                    {banner.title}
-                  </Text>
-                  <Text style={styles.bannerProductsText}>
-                    {banner.highlightText}
-                  </Text>
-                  <Text style={styles.bannerSubtitle}>
-                    {banner.subtitle}
-                  </Text>
-                </View>
-                <Image
-                  source={banner.image}
-                  style={styles.bannerImage}
-                  resizeMode="contain"
-                />
-              </LinearGradient>
+                {/* Banner dinámico (con imagen del admin) */}
+                {banner.imageUrl ? (
+                  <View style={styles.banner}>
+                    <ImageBackground
+                      source={{ uri: banner.imageUrl }}
+                      style={styles.dynamicBannerImage}
+                      imageStyle={{ borderRadius: 16 }}
+                    >
+                      <LinearGradient
+                        colors={['rgba(0,0,0,0.4)', 'transparent', 'rgba(0,0,0,0.3)']}
+                        style={styles.dynamicBannerOverlay}
+                      >
+                        <View style={styles.dynamicBannerContent}>
+                          <Text style={styles.dynamicBannerTitle} numberOfLines={2}>
+                            {banner.title}
+                          </Text>
+                          {banner.description && (
+                            <Text style={styles.dynamicBannerSubtitle} numberOfLines={2}>
+                              {banner.description}
+                            </Text>
+                          )}
+                          {banner.shop?.name && (
+                            <View style={styles.dynamicBannerShop}>
+                              <Ionicons name="storefront" size={12} color="#fff" />
+                              <Text style={styles.dynamicBannerShopName}>
+                                {banner.shop.name}
+                              </Text>
+                            </View>
+                          )}
+                        </View>
+                      </LinearGradient>
+                    </ImageBackground>
+                  </View>
+                ) : (
+                  /* Banner por defecto (estático) */
+                  <LinearGradient
+                    colors={[COLORS.primary, '#FFFFFF']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 0 }}
+                    style={styles.banner}
+                  >
+                    <View style={styles.bannerTextContent}>
+                      <Text style={styles.bannerTitle}>
+                        {banner.title}
+                      </Text>
+                      <Text style={styles.bannerProductsText}>
+                        {banner.highlightText}
+                      </Text>
+                      <Text style={styles.bannerSubtitle}>
+                        {banner.subtitle}
+                      </Text>
+                    </View>
+                    <Image
+                      source={banner.image}
+                      style={styles.bannerImage}
+                      resizeMode="contain"
+                    />
+                  </LinearGradient>
+                )}
+              </TouchableOpacity>
             ))}
           </ScrollView>
 
           {/* Pagination Dots */}
-          {banners.length > 1 && (
+          {displayBanners.length > 1 && (
             <View style={styles.bannerPagination}>
-              {banners.map((_, index) => (
+              {displayBanners.map((_: any, index: number) => (
                 <View
                   key={index}
                   style={[
@@ -1805,6 +1865,50 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#388E3C',
     lineHeight: 20,
+  },
+  // ============ ESTILOS BANNERS DINÁMICOS ============
+  dynamicBannerImage: {
+    width: Dimensions.get('window').width - 40,
+    height: 160,
+    justifyContent: 'flex-end',
+  },
+  dynamicBannerOverlay: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    padding: 16,
+    borderRadius: 16,
+  },
+  dynamicBannerContent: {
+    gap: 4,
+  },
+  dynamicBannerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#fff',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  dynamicBannerSubtitle: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.9)',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
+  },
+  dynamicBannerShop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 8,
+  },
+  dynamicBannerShopName: {
+    fontSize: 12,
+    color: '#fff',
+    fontWeight: '600',
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
 });
 

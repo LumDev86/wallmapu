@@ -19,6 +19,7 @@ import CreateProductScreen from '../screens/CreateProductScreen';
 import EditProductScreen from '../screens/EditProductScreen';
 import ManagePromotionalBannerScreen from '../screens/ManagePromotionalBannerScreen';
 import SubscriptionScreen from '../screens/SubscriptionScreen';
+import RequestBannerScreen from '../screens/RequestBannerScreen';
 import TermsScreen from '../screens/TermsScreen';
 import PrivacyPolicyScreen from '../screens/PrivacyPolicyScreen';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
@@ -89,6 +90,7 @@ const RootNavigator = ({ initialRoute }: { initialRoute: keyof MainStackParamLis
       <MainStack.Screen name="EditProduct" component={EditProductScreen} />
       <MainStack.Screen name="ManagePromotionalBanner" component={ManagePromotionalBannerScreen} />
       <MainStack.Screen name="Subscription" component={SubscriptionScreen} />
+      <MainStack.Screen name="RequestBanner" component={RequestBannerScreen} />
       <MainStack.Screen name="Terms" component={TermsScreen} />
       <MainStack.Screen name="PrivacyPolicy" component={PrivacyPolicyScreen} />
       {/* <MainStack.Screen name="TicketsList" component={TicketsListScreen} />

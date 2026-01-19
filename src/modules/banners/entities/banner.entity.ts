@@ -28,7 +28,7 @@ export class Banner {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', nullable: true })
   imageUrl: string | null;
 
   @Column({
@@ -38,7 +38,7 @@ export class Banner {
   })
   status: BannerStatus;
 
-  @Column({ nullable: true })
+  @Column({ type: 'varchar', nullable: true })
   linkUrl: string | null;
 
   @Column({ type: 'int', default: 0 })

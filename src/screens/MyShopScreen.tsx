@@ -45,8 +45,14 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
   // Verificar si tiene suscripción activa
   const hasActiveSubscription = subscription?.status === 'active';
 
+  console.log('🎫 Subscription state:', {
+    subscription: subscription ? { id: subscription.id, status: subscription.status } : null,
+    hasActiveSubscription
+  });
+
   // Handler para solicitar banner
   const handleRequestBanner = () => {
+    console.log('🚀 handleRequestBanner called, hasActiveSubscription:', hasActiveSubscription);
     if (!hasActiveSubscription) {
       Alert.alert(
         'Suscripción requerida',
@@ -76,10 +82,14 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
   // Fetch suscripción
   const fetchSubscription = useCallback(async (shopId: string) => {
     try {
+      console.log('🔄 Fetching subscription for shop:', shopId);
       const response = await subscriptionService.getByShop(shopId);
+      console.log('✅ Subscription response:', response);
+      console.log('📋 Subscription status:', response?.status);
       setSubscription(response);
     } catch (error: any) {
       const status = error.response?.status;
+      console.log('❌ Error fetching subscription:', status, error.message);
       if (status !== 404 && status !== 500) {
         console.log('Error fetching subscription:', error);
       }

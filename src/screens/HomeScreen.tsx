@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -7,29 +7,24 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
-  Image,
   ImageBackground,
-  Alert,
+  Dimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation, useFocusEffect } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { MainStackParamList } from '../types/navigation.types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { COLORS } from '../constants/colors';
 import { NearbyShopCard } from '../components/NearbyShopCard';
-import { shopService, subscriptionService, productService, bannerService } from '../services/api';
-import { Shop, Product } from '../types/product.types';
+import { shopService, bannerService } from '../services/api';
+import { Shop } from '../types/product.types';
 import { Banner } from '../types/banner.types';
-import { Subscription } from '../types/subscription.types';
 import ImageWithFallback from '../components/ImageWithFallback';
 import HomeHeader from '../components/HomeHeader';
-import { moderateScale as ms, scale as s, verticalScale as vs, getStatusBarHeight } from '../utils/responsive';
 import { addDistanceAndSort } from '../utils/geolocation';
-import { Dimensions } from 'react-native';
 import * as Location from 'expo-location';
 
 // Importación condicional de react-native-maps
@@ -104,21 +99,17 @@ const HomeScreen = () => {
   const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
 
-  // Estados para cliente
+  // Estados para las tiendas
   const [nearbyShops, setNearbyShops] = useState<Shop[]>([]);
   const [featuredShops, setFeaturedShops] = useState<Shop[]>([]);
   const [totalShops, setTotalShops] = useState(0);
   const [totalShopsInRadius, setTotalShopsInRadius] = useState(0);
 
-  // Estados para vendedor (retailer/wholesaler)
-  const [myShop, setMyShop] = useState<Shop | null>(null);
-  const [mySubscription, setMySubscription] = useState<Subscription | null>(null);
-  const [myProducts, setMyProducts] = useState<Product[]>([]);
-  const [totalProducts, setTotalProducts] = useState(0);
-  const [hasShop, setHasShop] = useState<boolean | null>(null);
-
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Determinar si el usuario es minorista (para filtrar solo mayoristas)
+  const isRetailer = user?.role === 'retailer';
 
   // Estados para el carrusel de banners
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
@@ -128,8 +119,6 @@ const HomeScreen = () => {
   // Estado para la ubicación del dispositivo
   const [deviceLocation, setDeviceLocation] = useState<Location.LocationObject | null>(null);
   const mapRef = React.useRef<any>(null);
-
-  const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
 
   // Banner por defecto cuando no hay banners dinámicos
   const defaultBanner = {
@@ -147,7 +136,7 @@ const HomeScreen = () => {
 
   // Auto-play del carrusel de banners
   useEffect(() => {
-    if (!isVendor && displayBanners.length > 1) {
+    if (displayBanners.length > 1) {
       const interval = setInterval(() => {
         setCurrentBannerIndex((prevIndex) => {
           const nextIndex = (prevIndex + 1) % displayBanners.length;
@@ -161,7 +150,7 @@ const HomeScreen = () => {
 
       return () => clearInterval(interval);
     }
-  }, [isVendor, displayBanners.length]);
+  }, [displayBanners.length]);
 
   // Solicitar permisos y obtener ubicación del dispositivo
   useEffect(() => {
@@ -183,9 +172,9 @@ const HomeScreen = () => {
     getDeviceLocation();
   }, []);
 
-  // Centrar el mapa en la ubicación del usuario cuando se obtiene (solo para clientes)
+  // Centrar el mapa en la ubicación del usuario cuando se obtiene
   useEffect(() => {
-    if (!isVendor && deviceLocation && mapRef.current && MapView) {
+    if (deviceLocation && mapRef.current && MapView) {
       // Pequeño delay para asegurar que el mapa esté completamente montado
       setTimeout(() => {
         if (mapRef.current) {
@@ -196,49 +185,15 @@ const HomeScreen = () => {
             longitudeDelta: 0.05,
           }, 1000);
         }
-      }, 500); // Aumentar delay para asegurar que el mapa esté montado
+      }, 500);
     }
-  }, [deviceLocation, isVendor]);
+  }, [deviceLocation]);
 
   useEffect(() => {
-    if (isVendor) {
-      fetchVendorData();
-    } else {
-      fetchClientData();
-    }
+    fetchClientData();
   }, [user?.role]);
 
-  // Refrescar productos del vendedor cuando vuelve a la pantalla (después de editar/eliminar)
-  useFocusEffect(
-    useCallback(() => {
-      console.log('🔄 HomeScreen - useFocusEffect ejecutado');
-      console.log('👤 Es vendedor:', isVendor);
-      console.log('🏪 MyShop ID:', myShop?.id);
-
-      // Solo refrescar productos si es vendedor y ya tiene tienda cargada
-      if (isVendor && myShop?.id) {
-        console.log('📦 Refrescando productos del vendedor...');
-        const refreshProducts = async () => {
-          try {
-            const shopId = myShop.id;
-            const productsRes = await productService.getByShop(shopId, { page: 1, limit: 5 });
-            console.log('✅ Productos refrescados:', productsRes.data.length);
-            console.log('📦 IDs de productos refrescados:', productsRes.data.map((p: any) => p.id));
-            setMyProducts(productsRes.data);
-            setTotalProducts(productsRes.pagination?.total || productsRes.data.length);
-
-            // IMPORTANTE: Actualizar también myShop.products para mantener sincronización
-            setMyShop(prev => prev ? { ...prev, products: productsRes.data } : prev);
-          } catch (e) {
-            console.error('❌ Error refreshing products:', e);
-          }
-        };
-        refreshProducts();
-      }
-    }, [isVendor, myShop?.id])
-  );
-
-  // Fetch data para clientes
+  // Fetch data para home
   const fetchClientData = async () => {
     try {
       setLoading(true);
@@ -256,18 +211,22 @@ const HomeScreen = () => {
         setDynamicBanners([]);
       }
 
-      // Obtener tiendas SIN filtro de coordenadas (el backend solo devuelve todas las tiendas)
+      // Obtener tiendas - si es minorista, filtrar solo mayoristas
+      const shopParams: any = {
+        page: 1,
+        limit: 100,
+        status: 'active',
+      };
+
+      // Si el usuario es minorista, solo mostrar tiendas mayoristas
+      if (isRetailer) {
+        shopParams.type = 'wholesaler';
+        console.log('👤 Usuario minorista - mostrando solo tiendas mayoristas');
+      }
+
       const [nearbyRes, featuredRes] = await Promise.all([
-        shopService.getAll({
-          page: 1,
-          limit: 100, // Aumentar límite para obtener más tiendas y filtrar localmente
-          status: 'active',
-        }),
-        shopService.getAll({
-          page: 1,
-          limit: 100,
-          status: 'active',
-        }),
+        shopService.getAll(shopParams),
+        shopService.getAll(shopParams),
       ]);
 
       // Convertir coordenadas del usuario a números
@@ -279,6 +238,7 @@ const HomeScreen = () => {
         userLng,
         totalShops: nearbyRes.data.length,
         searchRadius: `${SEARCH_RADIUS_KM}km`,
+        userRole: user?.role,
       });
 
       // Calcular distancias, filtrar por radio y ordenar en el frontend
@@ -292,8 +252,8 @@ const HomeScreen = () => {
       });
 
       // Guardar estadísticas
-      setTotalShops(nearbyRes.pagination?.total || nearbyRes.data.length); // Total en la BD
-      setTotalShopsInRadius(shopsWithDistance.length); // Total dentro del radio
+      setTotalShops(nearbyRes.pagination?.total || nearbyRes.data.length);
+      setTotalShopsInRadius(shopsWithDistance.length);
 
       // Tomar solo las primeras para mostrar
       setNearbyShops(shopsWithDistance.slice(0, 10));
@@ -306,7 +266,7 @@ const HomeScreen = () => {
         }
       });
     } catch (error: any) {
-      console.error('❌ Error fetching client data:', error);
+      console.error('❌ Error fetching data:', error);
       console.error('Error details:', {
         message: error?.message,
         status: error?.response?.status,
@@ -317,78 +277,10 @@ const HomeScreen = () => {
     }
   };
 
-  // Fetch data para vendedores
-  const fetchVendorData = async () => {
-    try {
-      setLoading(true);
-
-      // Intentar obtener la tienda del usuario
-      try {
-        const shopData = await shopService.getMyShop();
-        setMyShop(shopData);
-        setHasShop(true);
-
-        // Obtener productos de la tienda
-        try {
-          const productsRes = await productService.getByShop(shopData.id, { page: 1, limit: 5 });
-          setMyProducts(productsRes.data);
-          setTotalProducts(productsRes.pagination?.total || productsRes.data.length);
-        } catch (e) {
-          console.log('No products yet');
-          setTotalProducts(0);
-        }
-
-        // Obtener suscripción
-        try {
-          const subData = await subscriptionService.getByShop(shopData.id);
-          setMySubscription(subData);
-        } catch (e: any) {
-          // Backend puede devolver 404 o 500 cuando no hay suscripción
-          const status = e.response?.status;
-          if (status !== 404 && status !== 500) {
-            console.log('Error fetching subscription:', e);
-          }
-          // Silenciar errores 404 y 500 (no hay suscripción)
-          setMySubscription(null);
-        }
-      } catch (error: any) {
-        const status = error.response?.status;
-        if (status === 404) {
-          // Solo 404 significa "no hay tienda"
-          setHasShop(false);
-        } else {
-          // Otros errores (incluido 500) son problemas del backend
-          // NO asumir que no hay tienda
-          console.error('Error fetching shop:', error);
-          console.error('⚠️ Error del backend al cargar tienda - la tienda podría existir pero el servidor falló');
-        }
-      }
-    } catch (error) {
-      console.error('Error fetching vendor data:', error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchData = async () => {
-    if (isVendor) {
-      await fetchVendorData();
-    } else {
-      await fetchClientData();
-    }
-  };
-
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchData();
+    await fetchClientData();
     setRefreshing(false);
-  };
-
-  const getGreeting = () => {
-    const hour = new Date().getHours();
-    if (hour < 12) return 'Buenos días';
-    if (hour < 20) return 'Buenas tardes';
-    return 'Buenas noches';
   };
 
   const handleBannerScroll = (event: any) => {
@@ -416,19 +308,6 @@ const HomeScreen = () => {
     navigation.navigate('HomeTabs', { screen: 'Mapa' } as any);
   };
 
-  const getShopStatusInfo = () => {
-    if (!myShop) return null;
-
-    const statusMap: Record<string, { label: string; color: string; icon: string }> = {
-      'active': { label: 'Activa', color: '#4CAF50', icon: 'checkmark-circle' },
-      'pending_payment': { label: 'Pendiente de pago', color: '#FF9800', icon: 'time' },
-      'expired': { label: 'Suscripción expirada', color: '#F44336', icon: 'alert-circle' },
-      'suspended': { label: 'Suspendida', color: '#F44336', icon: 'ban' },
-    };
-
-    return statusMap[myShop.status] || statusMap['pending_payment'];
-  };
-
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
@@ -437,284 +316,7 @@ const HomeScreen = () => {
     );
   }
 
-  // ============ DASHBOARD PARA VENDEDORES ============
-  if (isVendor) {
-    return (
-      <View style={styles.wrapper}>
-        <ScrollView
-          style={styles.container}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 100 }}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[COLORS.primary]}
-              tintColor={COLORS.primary}
-            />
-          }
-        >
-          {/* Header Vendedor */}
-          <HomeHeader
-            userType="vendor"
-            userName={user?.name?.split(' ')[0] || 'Usuario'}
-            userRole={user?.role as 'retailer' | 'wholesaler'}
-            cartItemCount={getTotalItems()}
-            onCartPress={() => navigation.navigate('Cart')}
-            navigation={navigation}
-          />
-
-          {/* Si no tiene tienda */}
-          {hasShop === false && (
-            <View style={styles.noShopCard}>
-              <View style={styles.noShopIcon}>
-                <Ionicons name="storefront-outline" size={48} color={COLORS.primary} />
-              </View>
-              <Text style={styles.noShopTitle}>Crea tu tienda</Text>
-              <Text style={styles.noShopText}>
-                Configura tu tienda para empezar a vender y aparecer en el mapa
-              </Text>
-              <TouchableOpacity
-                style={styles.createShopBtn}
-                onPress={() => navigation.navigate('CreateShop')}
-              >
-                <Ionicons name="add-circle" size={22} color="#fff" />
-                <Text style={styles.createShopBtnText}>Crear mi tienda</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Si tiene tienda */}
-          {hasShop === true && myShop && (
-            <>
-              {/* Card de estado de la tienda */}
-              <View style={styles.shopStatusCard}>
-                <View style={styles.shopStatusHeader}>
-                  <View style={styles.shopLogoContainer}>
-                    {myShop.logo ? (
-                      <Image source={{ uri: myShop.logo }} style={styles.shopLogo} />
-                    ) : (
-                      <View style={styles.shopLogoPlaceholder}>
-                        <Ionicons name="storefront" size={28} color={COLORS.primary} />
-                      </View>
-                    )}
-                  </View>
-                  <View style={styles.shopInfoContainer}>
-                    <Text style={styles.shopName} numberOfLines={1}>{myShop.name}</Text>
-                    <View style={[styles.statusBadge, { backgroundColor: getShopStatusInfo()?.color + '20' }]}>
-                      <Ionicons
-                        name={getShopStatusInfo()?.icon as any}
-                        size={14}
-                        color={getShopStatusInfo()?.color}
-                      />
-                      <Text style={[styles.statusBadgeText, { color: getShopStatusInfo()?.color }]}>
-                        {getShopStatusInfo()?.label}
-                      </Text>
-                    </View>
-                  </View>
-                  <TouchableOpacity
-                    style={styles.editShopBtn}
-                    onPress={() => navigation.navigate('ProductList', {
-                      shopId: myShop.id,
-                      title: 'Mis Productos',
-                      shopName: myShop.name,
-                    })}
-                  >
-                    <Ionicons name="chevron-forward" size={24} color={COLORS.gray} />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Alerta si necesita suscripción */}
-                {myShop.status !== 'active' && (
-                  <TouchableOpacity
-                    style={styles.subscriptionAlert}
-                    onPress={() => navigation.navigate('Subscription')}
-                  >
-                    <Ionicons name="warning" size={20} color="#FF9800" />
-                    <Text style={styles.subscriptionAlertText}>
-                      {myShop.status === 'pending_payment'
-                        ? 'Suscríbete para aparecer en el mapa'
-                        : 'Renueva tu suscripción para seguir visible'}
-                    </Text>
-                    <Ionicons name="chevron-forward" size={20} color="#FF9800" />
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {/* Estadísticas rápidas */}
-              <View style={styles.vendorStatsSection}>
-                <Text style={styles.sectionTitle}>Resumen</Text>
-                <View style={styles.statsRow}>
-                  <View style={styles.statCard}>
-                    <Ionicons name="cube-outline" size={28} color={COLORS.primary} />
-                    <Text style={styles.statNumber}>{`${totalProducts}`}</Text>
-                    <Text style={styles.statLabel}>Productos</Text>
-                  </View>
-                  <View style={styles.statCard}>
-                    <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
-                    <Text style={styles.statNumber}>{'0'}</Text>
-                    <Text style={styles.statLabel}>Visitas</Text>
-                  </View>
-                  <View style={styles.statCard}>
-                    <Ionicons name="star-outline" size={28} color={COLORS.primary} />
-                    <Text style={styles.statNumber}>{'5.0'}</Text>
-                    <Text style={styles.statLabel}>Rating</Text>
-                  </View>
-                </View>
-              </View>
-
-              {/* Acciones rápidas */}
-              <View style={styles.quickActionsSection}>
-                <Text style={styles.sectionTitle}>Acciones rápidas</Text>
-                <View style={styles.quickActionsGrid}>
-                  <TouchableOpacity
-                    style={styles.quickActionCard}
-                    onPress={() => navigation.navigate('CreateProduct', { shopId: myShop.id })}
-                  >
-                    <View style={[styles.quickActionIcon, { backgroundColor: '#E3F2FD' }]}>
-                      <Ionicons name="add-circle" size={28} color="#2196F3" />
-                    </View>
-                    <Text style={styles.quickActionText}>Agregar Producto</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.quickActionCard}
-                    onPress={() => navigation.navigate('ProductList', {
-                      shopId: myShop.id,
-                      title: 'Mis Productos',
-                      shopName: myShop.name,
-                    })}
-                  >
-                    <View style={[styles.quickActionIcon, { backgroundColor: '#E8F5E9' }]}>
-                      <Ionicons name="storefront" size={28} color="#4CAF50" />
-                    </View>
-                    <Text style={styles.quickActionText}>Mis Productos</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.quickActionCard}
-                    onPress={() => navigation.navigate('Subscription')}
-                  >
-                    <View style={[styles.quickActionIcon, { backgroundColor: '#FFF3E0' }]}>
-                      <Ionicons name="card" size={28} color="#FF9800" />
-                    </View>
-                    <Text style={styles.quickActionText}>Suscripción</Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={styles.quickActionCard}
-                    onPress={() => navigation.navigate('ShopDetail', { shopId: myShop.id })}
-                  >
-                    <View style={[styles.quickActionIcon, { backgroundColor: '#F3E5F5' }]}>
-                      <Ionicons name="eye" size={28} color="#9C27B0" />
-                    </View>
-                    <Text style={styles.quickActionText}>Ver como cliente</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              {/* Mis productos recientes */}
-              <View style={styles.section}>
-                <View style={styles.sectionHeader}>
-                  <Text style={styles.sectionTitle}>Mis productos</Text>
-                  <TouchableOpacity onPress={() => navigation.navigate('ProductList', {
-                    shopId: myShop.id,
-                    title: 'Mis Productos',
-                    shopName: myShop.name,
-                  })}>
-                    <Text style={styles.seeAllText}>Ver todos</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {myProducts.length > 0 ? (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.productsScrollContent}
-                  >
-                    {myProducts.map((product) => (
-                      <TouchableOpacity
-                        key={product.id}
-                        style={styles.productCard}
-                        onPress={() => navigation.navigate('EditProduct', { productId: product.id })}
-                      >
-                        <ImageWithFallback
-                          uri={product.images[0]}
-                          style={styles.productImage}
-                        />
-                        <View style={styles.productInfo}>
-                          <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
-                          <Text style={styles.productPrice}>
-                            {`$${parseFloat(product.priceRetail).toLocaleString('es-AR')}`}
-                          </Text>
-                          <View style={styles.productStock}>
-                            <Ionicons
-                              name={product.stock > 0 ? 'checkmark-circle' : 'close-circle'}
-                              size={14}
-                              color={product.stock > 0 ? '#4CAF50' : '#F44336'}
-                            />
-                            <Text style={[
-                              styles.productStockText,
-                              { color: product.stock > 0 ? '#4CAF50' : '#F44336' }
-                            ]}>
-                              {`${product.stock > 0 ? `Stock: ${product.stock}` : 'Sin stock'}`}
-                            </Text>
-                          </View>
-                        </View>
-                      </TouchableOpacity>
-                    ))}
-
-                    {/* Botón agregar producto */}
-                    <TouchableOpacity
-                      style={styles.addProductCard}
-                      onPress={() => navigation.navigate('CreateProduct', { shopId: myShop.id })}
-                    >
-                      <Ionicons name="add-circle-outline" size={40} color={COLORS.primary} />
-                      <Text style={styles.addProductText}>Agregar producto</Text>
-                    </TouchableOpacity>
-                  </ScrollView>
-                ) : (
-                  <View style={styles.noProductsCard}>
-                    <Ionicons name="cube-outline" size={48} color={COLORS.gray} />
-                    <Text style={styles.noProductsText}>Aún no tienes productos</Text>
-                    <TouchableOpacity
-                      style={styles.addFirstProductBtn}
-                      onPress={() => navigation.navigate('CreateProduct', { shopId: myShop.id })}
-                    >
-                      <Ionicons name="add" size={20} color="#fff" />
-                      <Text style={styles.addFirstProductBtnText}>Agregar primer producto</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
-
-              {/* Info de suscripción */}
-              {mySubscription && mySubscription.status === 'active' && (
-                <View style={styles.subscriptionInfoCard}>
-                  <View style={styles.subscriptionInfoHeader}>
-                    <Ionicons name="shield-checkmark" size={24} color="#4CAF50" />
-                    <Text style={styles.subscriptionInfoTitle}>Suscripción activa</Text>
-                  </View>
-                  <Text style={styles.subscriptionInfoText}>
-                    Tu tienda es visible en el mapa hasta el{' '}
-                    {new Date(mySubscription.endDate).toLocaleDateString('es-AR', {
-                      day: 'numeric',
-                      month: 'long',
-                      year: 'numeric'
-                    })}
-                  </Text>
-                </View>
-              )}
-            </>
-          )}
-
-          <View style={styles.bottomPadding} />
-        </ScrollView>
-      </View>
-    );
-  }
-
-  // ============ HOME PARA CLIENTES ============
+  // ============ HOME (CLIENTES Y MINORISTAS) ============
   return (
     <View style={styles.wrapper}>
       <ScrollView
@@ -732,8 +334,9 @@ const HomeScreen = () => {
       >
         {/* Header */}
         <HomeHeader
-          userType="client"
+          userType={isRetailer ? 'vendor' : 'client'}
           userName={user?.name?.split(' ')[0] || 'Usuario'}
+          userRole={isRetailer ? 'retailer' : undefined}
           userLocation={{ province: user?.province, city: user?.city }}
           cartItemCount={getTotalItems()}
           onCartPress={() => navigation.navigate('Cart')}

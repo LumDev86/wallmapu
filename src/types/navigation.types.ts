@@ -45,6 +45,7 @@ export type MainStackParamList = {
 export type BottomTabParamList = {
   Inicio: undefined;
   Mapa: undefined;
+  MiTienda: undefined;
   Perfil: undefined;
 };
 

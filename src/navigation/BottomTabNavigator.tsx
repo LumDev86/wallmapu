@@ -15,10 +15,12 @@ import SettingsScreen from '../screens/SettingsScreen';
 import AboutScreen from '../screens/AboutScreen';
 import HelpSupportScreen from '../screens/HelpSupportScreen';
 import { COLORS } from '../constants/colors';
+import { useAuth } from '../context/AuthContext';
 
 const Tab = createBottomTabNavigator<BottomTabParamList>();
 const HomeStack = createNativeStackNavigator();
 const MapStack = createNativeStackNavigator();
+const MyShopStack = createNativeStackNavigator();
 const ProfileStack = createNativeStackNavigator();
 
 type IoniconsName = React.ComponentProps<typeof Ionicons>['name'];
@@ -54,6 +56,15 @@ const MapStackScreen = () => {
   );
 };
 
+// Stack Navigator para el Tab de Mi Tienda (solo vendedores)
+const MyShopStackScreen = () => {
+  return (
+    <MyShopStack.Navigator screenOptions={{ headerShown: false }}>
+      <MyShopStack.Screen name="MyShopMain" component={MyShopScreen} />
+    </MyShopStack.Navigator>
+  );
+};
+
 // Stack Navigator para el Tab de Perfil (pantallas con tabs visibles)
 const ProfileStackScreen = () => {
   return (
@@ -71,6 +82,10 @@ const ProfileStackScreen = () => {
 
 const BottomTabNavigator = () => {
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+
+  // Determinar si el usuario es vendedor (retailer o wholesaler)
+  const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
 
   return (
     <Tab.Navigator
@@ -102,6 +117,17 @@ const BottomTabNavigator = () => {
           ),
         }}
       />
+      {isVendor && (
+        <Tab.Screen
+          name="MiTienda"
+          component={MyShopStackScreen}
+          options={{
+            tabBarIcon: ({ focused }) => (
+              <TabIcon focused={focused} iconName="storefront-outline" label="Mi Tienda" />
+            ),
+          }}
+        />
+      )}
       <Tab.Screen
         name="Perfil"
         component={ProfileStackScreen}

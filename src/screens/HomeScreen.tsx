@@ -96,7 +96,6 @@ const cleanMapStyle = [
 const HomeScreen = () => {
   const { user } = useAuth();
   const { getTotalItems } = useCart();
-  const insets = useSafeAreaInsets();
   const navigation = useNavigation<NavigationProp>();
 
   // Estados para las tiendas

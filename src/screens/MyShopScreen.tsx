@@ -42,6 +42,25 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
   const [hasShop, setHasShop] = useState<boolean | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
 
+  // Verificar si tiene suscripción activa
+  const hasActiveSubscription = subscription?.status === 'active';
+
+  // Handler para solicitar banner
+  const handleRequestBanner = () => {
+    if (!hasActiveSubscription) {
+      Alert.alert(
+        'Suscripción requerida',
+        'Necesitas una suscripción activa para solicitar un banner publicitario en el Home.',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Ver planes', onPress: () => navigation.navigate('Subscription') },
+        ]
+      );
+      return;
+    }
+    navigation.navigate('RequestBanner');
+  };
+
   // Fetch productos
   const fetchProducts = useCallback(async (shopId: string) => {
     try {
@@ -292,6 +311,24 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                     <Ionicons name="eye" size={28} color="#9C27B0" />
                   </View>
                   <Text style={styles.quickActionText}>Ver como cliente</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[
+                    styles.quickActionCard,
+                    !hasActiveSubscription && styles.quickActionCardDisabled
+                  ]}
+                  onPress={handleRequestBanner}
+                >
+                  <View style={[styles.quickActionIcon, { backgroundColor: '#E8EAF6' }]}>
+                    <Ionicons name="megaphone" size={28} color="#3F51B5" />
+                  </View>
+                  <Text style={styles.quickActionText}>Solicitar Banner</Text>
+                  {!hasActiveSubscription && (
+                    <View style={styles.lockBadge}>
+                      <Ionicons name="lock-closed" size={12} color={COLORS.white} />
+                    </View>
+                  )}
                 </TouchableOpacity>
               </View>
             </View>
@@ -602,6 +639,20 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.text,
     textAlign: 'center',
+  },
+  quickActionCardDisabled: {
+    opacity: 0.6,
+  },
+  lockBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: COLORS.gray,
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   // Section
   section: {

@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { useSubscriptions } from "@/hooks/useSubscriptions";
+import { useSubscriptions, useActivateSubscription } from "@/hooks/useSubscriptions";
 import { SubscriptionStats } from "@/components/subscriptions/SubscriptionStats";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Search, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Search, Loader2, ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -24,6 +24,8 @@ export default function SubscriptionsPage() {
     page: currentPage,
     limit: ITEMS_PER_PAGE,
   });
+
+  const activateMutation = useActivateSubscription();
 
   const subscriptions = data?.data || [];
   const totalPages = data?.meta?.totalPages || 1;
@@ -121,18 +123,19 @@ export default function SubscriptionsPage() {
                 <TableHead>Inicio</TableHead>
                 <TableHead>Próximo Pago</TableHead>
                 <TableHead>Auto-renovación</TableHead>
+                <TableHead className="text-right">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-12 text-center">
+                  <TableCell colSpan={8} className="py-12 text-center">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : subscriptions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="py-12 text-center">
+                  <TableCell colSpan={8} className="py-12 text-center">
                     <p className="text-muted-foreground">No se encontraron suscripciones</p>
                   </TableCell>
                 </TableRow>
@@ -155,6 +158,20 @@ export default function SubscriptionsPage() {
                         <Badge variant="outline" className="bg-green-500/10 text-green-700">Sí</Badge>
                       ) : (
                         <Badge variant="outline" className="bg-gray-500/10 text-gray-700">No</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {sub.status === "pending" && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => activateMutation.mutate(sub.id)}
+                          disabled={activateMutation.isPending}
+                          className="text-green-600 hover:text-green-700 hover:bg-green-100"
+                        >
+                          <CheckCircle className="h-4 w-4 mr-1" />
+                          Activar
+                        </Button>
                       )}
                     </TableCell>
                   </TableRow>

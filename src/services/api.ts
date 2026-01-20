@@ -335,6 +335,12 @@ export const subscriptionsAPI = {
   getStats: async (): Promise<SubscriptionStats> => {
     return fetchAPI('/subscriptions/stats');
   },
+
+  activate: async (id: string): Promise<{ message: string; subscriptionId: string }> => {
+    return fetchAPI(`/subscriptions/${id}/activate`, {
+      method: 'PATCH',
+    });
+  },
 };
 
 // ============= ANALYTICS =============

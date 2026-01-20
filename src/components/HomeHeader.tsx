@@ -18,6 +18,7 @@ interface HomeHeaderProps {
   cartItemCount?: number;
   onCartPress?: () => void;
   navigation: NavigationProp;
+  isHomeScreen?: boolean; // Para diferenciar entre Home y Mi Tienda
 }
 
 const HomeHeader: React.FC<HomeHeaderProps> = ({
@@ -28,6 +29,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
   cartItemCount,
   onCartPress,
   navigation,
+  isHomeScreen = false,
 }) => {
   const getGreeting = () => {
     const hour = new Date().getHours();
@@ -119,7 +121,9 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
           <Text style={styles.subtitle}>
             {userType === 'client'
               ? 'Tu marketplace de confianza para todo lo que tu mascota necesita'
-              : 'Gestiona tu tienda y productos desde tu panel de control'
+              : isHomeScreen && userRole === 'retailer'
+                ? 'Busca tiendas mayoristas para comprar productos para tu negocio'
+                : 'Gestiona tu tienda y productos desde tu panel de control'
             }
           </Text>
         </View>

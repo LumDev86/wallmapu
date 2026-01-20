@@ -341,6 +341,7 @@ const HomeScreen = () => {
           cartItemCount={getTotalItems()}
           onCartPress={() => navigation.navigate('Cart')}
           navigation={navigation}
+          isHomeScreen={true}
         />
 
         {/* Banner promocional con carrusel */}

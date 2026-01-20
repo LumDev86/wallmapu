@@ -3,6 +3,8 @@ import {
   Post,
   Get,
   Delete,
+  Patch,
+  Param,
   Body,
   UseGuards,
   HttpStatus,
@@ -233,5 +235,36 @@ export class SubscriptionsController {
   })
   async cancelMySubscription(@CurrentUser() user: User) {
     return this.service.cancelMySubscription(user.id);
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 ACTIVAR SUSCRIPCIÓN MANUALMENTE (ADMIN)
+  // -------------------------------------------------------------
+  @Patch(':id/activate')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Activar suscripción manualmente (solo admin)',
+    description: 'Permite al admin activar una suscripción sin pasar por el proceso de pago. Útil para testing o casos especiales.'
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Suscripción activada exitosamente',
+    schema: {
+      example: {
+        message: 'Suscripción activada exitosamente',
+        subscriptionId: 'uuid-123'
+      }
+    }
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Suscripción no encontrada'
+  })
+  async activateManually(@Param('id') id: string) {
+    await this.service.activate(id, { manual: true });
+    return {
+      message: 'Suscripción activada exitosamente',
+      subscriptionId: id
+    };
   }
 }

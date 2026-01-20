@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -11,8 +11,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Banner } from "@/services/api";
-import { Loader2, CheckCircle, Store, User } from "lucide-react";
+import { Loader2, CheckCircle, Store, User, Upload, X, Image } from "lucide-react";
 import { useApproveBanner } from "@/hooks/useBanners";
+import { uploadBannerImage } from "@/services/supabase";
 
 interface BannerApprovalModalProps {
   banner: Banner | null;
@@ -20,33 +21,80 @@ interface BannerApprovalModalProps {
 }
 
 export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProps) {
-  const [imageUrl, setImageUrl] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [linkUrl, setLinkUrl] = useState("");
   const [priority, setPriority] = useState("0");
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const approveMutation = useApproveBanner();
 
-  const handleSubmit = () => {
-    if (!banner || !imageUrl.trim()) return;
-
-    approveMutation.mutate(
-      {
-        id: banner.id,
-        data: {
-          imageUrl: imageUrl.trim(),
-          linkUrl: linkUrl.trim() || undefined,
-          priority: parseInt(priority) || 0,
-        },
-      },
-      {
-        onSuccess: () => {
-          setImageUrl("");
-          setLinkUrl("");
-          setPriority("0");
-          onClose();
-        },
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validar tipo de archivo
+      if (!file.type.startsWith('image/')) {
+        alert('Por favor selecciona un archivo de imagen');
+        return;
       }
-    );
+      // Validar tamaño (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        alert('La imagen no debe superar 5MB');
+        return;
+      }
+      setImageFile(file);
+      // Crear preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImageFile(null);
+    setImagePreview(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  const handleSubmit = async () => {
+    if (!banner || !imageFile) return;
+
+    try {
+      setUploading(true);
+
+      // Subir imagen a Supabase
+      const imageUrl = await uploadBannerImage(imageFile, banner.shopId);
+
+      // Aprobar banner con la URL de la imagen
+      approveMutation.mutate(
+        {
+          id: banner.id,
+          data: {
+            imageUrl,
+            linkUrl: linkUrl.trim() || undefined,
+            priority: parseInt(priority) || 0,
+          },
+        },
+        {
+          onSuccess: () => {
+            setImageFile(null);
+            setImagePreview(null);
+            setLinkUrl("");
+            setPriority("0");
+            onClose();
+          },
+        }
+      );
+    } catch (error: any) {
+      alert(error.message || 'Error al subir la imagen');
+    } finally {
+      setUploading(false);
+    }
   };
 
   const formatDate = (date: string) => {
@@ -58,6 +106,8 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
       minute: "2-digit",
     });
   };
+
+  const isSubmitting = uploading || approveMutation.isPending;
 
   return (
     <Dialog open={!!banner} onOpenChange={onClose}>
@@ -106,17 +156,48 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
 
             {/* Formulario de aprobación */}
             <div className="space-y-4">
+              {/* Upload de imagen */}
               <div className="space-y-2">
-                <Label htmlFor="imageUrl">URL de la imagen *</Label>
-                <Input
-                  id="imageUrl"
-                  value={imageUrl}
-                  onChange={(e) => setImageUrl(e.target.value)}
-                  placeholder="https://storage.supabase.com/banners/..."
+                <Label>Imagen del banner *</Label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleFileSelect}
+                  className="hidden"
                 />
-                <p className="text-xs text-muted-foreground">
-                  Sube la imagen a Supabase Storage y pega la URL aquí
-                </p>
+
+                {imagePreview ? (
+                  <div className="relative">
+                    <img
+                      src={imagePreview}
+                      alt="Preview"
+                      className="w-full h-40 object-cover rounded-lg border"
+                    />
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="icon"
+                      className="absolute top-2 right-2 h-8 w-8"
+                      onClick={handleRemoveImage}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ) : (
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    className="border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary hover:bg-secondary/50 transition-colors"
+                  >
+                    <Upload className="h-10 w-10 mx-auto text-muted-foreground mb-2" />
+                    <p className="text-sm text-muted-foreground">
+                      Haz clic para seleccionar una imagen
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      PNG, JPG o WEBP (máx. 5MB)
+                    </p>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
@@ -151,20 +232,20 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
         )}
 
         <DialogFooter>
-          <Button variant="outline" onClick={onClose}>
+          <Button variant="outline" onClick={onClose} disabled={isSubmitting}>
             Cancelar
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!imageUrl.trim() || approveMutation.isPending}
+            disabled={!imageFile || isSubmitting}
             className="bg-green-600 hover:bg-green-700"
           >
-            {approveMutation.isPending ? (
+            {isSubmitting ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" />
             ) : (
               <CheckCircle className="mr-2 h-4 w-4" />
             )}
-            Aprobar Banner
+            {uploading ? "Subiendo imagen..." : "Aprobar Banner"}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -48,13 +48,23 @@ export class BannersService {
       throw new NotFoundException('No tienes una tienda registrada');
     }
 
-    // Verificar que tenga suscripción activa
-    const activeSubscription = await this.subscriptionRepository.findOne({
+    // Verificar que tenga suscripción activa (por shopId o por userId)
+    let activeSubscription = await this.subscriptionRepository.findOne({
       where: {
         shopId: shop.id,
         status: SubscriptionStatus.ACTIVE,
       },
     });
+
+    // Si no encontró por shopId, buscar por userId
+    if (!activeSubscription) {
+      activeSubscription = await this.subscriptionRepository.findOne({
+        where: {
+          userId: user.id,
+          status: SubscriptionStatus.ACTIVE,
+        },
+      });
+    }
 
     if (!activeSubscription) {
       throw new ForbiddenException(

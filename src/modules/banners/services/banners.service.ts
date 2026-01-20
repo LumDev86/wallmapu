@@ -8,7 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
 import { Banner, BannerStatus } from '../entities/banner.entity';
 import { User } from '../../users/entities/user.entity';
-import { Shop } from '../../shops/entities/shop.entity';
+import { Shop, ShopType } from '../../shops/entities/shop.entity';
 import {
   Subscription,
   SubscriptionStatus,
@@ -137,21 +137,52 @@ export class BannersService {
   }
 
   /**
-   * Obtener banners activos para mostrar en Home (público)
-   * Solo banners de tiendas con suscripción activa
+   * Obtener banners activos para mostrar en Home
+   * Filtra según el rol del visualizador:
+   * - client/sin rol → banners de tiendas retailer
+   * - retailer → banners de tiendas wholesaler
+   * - wholesaler → no muestra banners
    */
-  async getActiveBanners(): Promise<Banner[]> {
-    // Obtener todas las tiendas con suscripción activa
-    const activeSubscriptions = await this.subscriptionRepository.find({
-      where: { status: SubscriptionStatus.ACTIVE },
-      select: ['shopId'],
-    });
+  async getActiveBanners(viewerRole?: string): Promise<Banner[]> {
+    console.log('🎯 getActiveBanners called with viewerRole:', viewerRole);
 
-    const activeShopIds = activeSubscriptions
-      .map((s) => s.shopId)
-      .filter((id) => id !== null);
+    // Determinar qué tipo de tienda mostrar según el rol del visualizador
+    let targetShopType: ShopType | null = null;
+
+    if (!viewerRole || viewerRole === 'client') {
+      // Clientes ven banners de minoristas
+      targetShopType = ShopType.RETAILER;
+    } else if (viewerRole === 'retailer') {
+      // Minoristas ven banners de mayoristas
+      targetShopType = ShopType.WHOLESALER;
+    } else if (viewerRole === 'wholesaler') {
+      // Mayoristas no ven banners
+      console.log('🚫 Wholesaler - no banners');
+      return [];
+    }
+
+    console.log('🏪 Target shop type:', targetShopType);
+
+    // Obtener tiendas del tipo objetivo con suscripción activa
+    const shopsWithActiveSubscription = await this.shopRepository
+      .createQueryBuilder('shop')
+      .innerJoin(
+        Subscription,
+        'subscription',
+        'subscription.shopId = shop.id OR subscription.userId = shop.ownerId',
+      )
+      .where('subscription.status = :status', {
+        status: SubscriptionStatus.ACTIVE,
+      })
+      .andWhere('shop.type = :shopType', { shopType: targetShopType })
+      .select('shop.id')
+      .getMany();
+
+    const activeShopIds = shopsWithActiveSubscription.map((s) => s.id);
+    console.log('🏪 Shops with active subscription:', activeShopIds);
 
     if (activeShopIds.length === 0) {
+      console.log('❌ No shops with active subscription found');
       return [];
     }
 
@@ -165,6 +196,7 @@ export class BannersService {
       order: { priority: 'DESC', createdAt: 'DESC' },
     });
 
+    console.log('✅ Active banners found:', banners.length);
     return banners;
   }
 

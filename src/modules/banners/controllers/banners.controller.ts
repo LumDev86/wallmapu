@@ -76,12 +76,21 @@ export class BannersController {
 
   /**
    * Obtener banners activos para mostrar en Home (público)
+   * Filtra según el rol del visualizador:
+   * - client/sin rol → banners de tiendas retailer
+   * - retailer → banners de tiendas wholesaler
+   * - wholesaler → no muestra banners (retorna vacío)
    */
   @Get('active')
   @ApiOperation({ summary: 'Obtener banners activos para el Home' })
+  @ApiQuery({
+    name: 'viewerRole',
+    required: false,
+    description: 'Rol del usuario que visualiza (client, retailer, wholesaler)',
+  })
   @ApiResponse({ status: 200, description: 'Lista de banners activos' })
-  async getActiveBanners() {
-    return this.bannersService.getActiveBanners();
+  async getActiveBanners(@Query('viewerRole') viewerRole?: string) {
+    return this.bannersService.getActiveBanners(viewerRole);
   }
 
   /**

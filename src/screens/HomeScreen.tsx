@@ -26,6 +26,7 @@ import { Shop, Product } from '../types/product.types';
 import { Banner } from '../types/banner.types';
 import { Subscription } from '../types/subscription.types';
 import ImageWithFallback from '../components/ImageWithFallback';
+import HomeHeader from '../components/HomeHeader';
 import { moderateScale as ms, scale as s, verticalScale as vs, getStatusBarHeight } from '../utils/responsive';
 import { addDistanceAndSort } from '../utils/geolocation';
 import { Dimensions } from 'react-native';
@@ -454,27 +455,14 @@ const HomeScreen = () => {
           }
         >
           {/* Header Vendedor */}
-          <View style={styles.header}>
-            <View style={styles.headerTop}>
-              <View style={styles.vendorBadge}>
-                <Ionicons name="storefront" size={16} color="#fff" />
-                <Text style={styles.vendorBadgeText}>
-                  {user?.role === 'retailer' ? 'Minorista' : 'Mayorista'}
-                </Text>
-              </View>
-              <TouchableOpacity
-                style={styles.cartButton}
-                onPress={() => navigation.navigate('Cart')}
-              >
-                <Ionicons name="notifications-outline" size={26} color="#fff" />
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.welcomeSection}>
-              <Text style={styles.greetingText}>{getGreeting()},</Text>
-              <Text style={styles.welcomeText}>{user?.name?.split(' ')[0] || 'Usuario'}!</Text>
-            </View>
-          </View>
+          <HomeHeader
+            userType="vendor"
+            userName={user?.name?.split(' ')[0] || 'Usuario'}
+            userRole={user?.role as 'retailer' | 'wholesaler'}
+            cartItemCount={getTotalItems()}
+            onCartPress={() => navigation.navigate('Cart')}
+            navigation={navigation}
+          />
 
           {/* Si no tiene tienda */}
           {hasShop === false && (
@@ -743,72 +731,14 @@ const HomeScreen = () => {
         }
       >
         {/* Header */}
-        <View style={styles.header}>
-          <View style={styles.headerPatternContainer}>
-            <Image
-              source={require('../../assets/images/fondoPatitas.png')}
-              style={styles.headerPattern}
-              tintColor="#1FB19C"
-            />
-          </View>
-          <View style={styles.headerContent}>
-            <View style={styles.headerTop}>
-              <TouchableOpacity
-                style={styles.locationButton}
-                onPress={() => {
-                  if (!user?.province || !user?.city) {
-                    Alert.alert(
-                      'Configurar ubicación',
-                      'Por favor, configura tu ubicación para ver tiendas cercanas',
-                      [
-                        { text: 'Cancelar', style: 'cancel' },
-                        { text: 'Configurar', onPress: () => navigation.navigate('EditProfile') }
-                      ]
-                    );
-                  }
-                }}
-              >
-                <Image
-                  source={require('../../assets/images/icon-ubicacion.png')}
-                  style={styles.locationIcon}
-                  resizeMode="contain"
-                />
-                <Text style={styles.locationText}>
-                  {user?.province && user?.city
-                    ? `${user.province}, ${user.city}`
-                    : 'Configurar ubicación'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.cartButton}
-                onPress={() => navigation.navigate('Cart')}
-              >
-                <Ionicons name="cart-outline" size={28} color="#fff" />
-                {getTotalItems() > 0 && (
-                  <View style={styles.cartBadge}>
-                    <Text style={styles.cartBadgeText}>{`${getTotalItems()}`}</Text>
-                  </View>
-                )}
-              </TouchableOpacity>
-            </View>
-
-            <View style={styles.welcomeSection}>
-              <View style={styles.welcomeRow}>
-                <Image
-                  source={require('../../assets/images/patita.png')}
-                  style={styles.pawIcon}
-                  resizeMode="contain"
-                />
-                <Text style={styles.welcomeText}>
-                  ¡Bienvenido, {user?.name?.split(' ')[0] || 'Usuario'}!
-                </Text>
-              </View>
-              <Text style={styles.subtitle}>
-                Tu marketplace de confianza para todo lo que tu mascota necesita
-              </Text>
-            </View>
-          </View>
-        </View>
+        <HomeHeader
+          userType="client"
+          userName={user?.name?.split(' ')[0] || 'Usuario'}
+          userLocation={{ province: user?.province, city: user?.city }}
+          cartItemCount={getTotalItems()}
+          onCartPress={() => navigation.navigate('Cart')}
+          navigation={navigation}
+        />
 
         {/* Banner promocional con carrusel */}
         <View style={styles.bannerSection}>

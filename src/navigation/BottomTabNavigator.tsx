@@ -33,7 +33,7 @@ const TabIcon = ({ focused, iconName, label }: { focused: boolean; iconName: Ion
         size={24}
         color={focused ? COLORS.primary : '#666'}
       />
-      <Text style={[styles.label, focused && styles.labelActive]}>{label}</Text>
+      <Text style={[styles.label, focused && styles.labelActive]} numberOfLines={1}>{label}</Text>
     </View>
   );
 };

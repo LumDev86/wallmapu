@@ -11,9 +11,6 @@ import {
   ActivityIndicator,
   Alert,
   RefreshControl,
-  Linking,
-  SafeAreaView,
-  Platform,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { shopService, productService, subscriptionService } from '../services/api';
@@ -21,7 +18,9 @@ import { Shop, Product } from '../types/product.types';
 import { Subscription } from '../types/subscription.types';
 import { COLORS } from '../constants/colors';
 import ImageWithFallback from '../components/ImageWithFallback';
-import { moderateScale as ms, scale as s, getGridItemWidth } from '../utils/responsive';
+import HomeHeader from '../components/HomeHeader';
+import { useAuth } from '../context/AuthContext';
+import { useCart } from '../context/CartContext';
 
 interface MyShopScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -33,91 +32,66 @@ interface MyShopScreenProps {
 }
 
 const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
+  const { user } = useAuth();
+  const { getTotalItems } = useCart();
   const [shop, setShop] = useState<Shop | null>(null);
   const [products, setProducts] = useState<Product[]>([]);
   const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [productsLoading, setProductsLoading] = useState(false);
   const [hasShop, setHasShop] = useState<boolean | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
-  const [hasActiveSubscription, setHasActiveSubscription] = useState(false);
 
-  // Definir fetchProducts primero
+  // Fetch productos
   const fetchProducts = useCallback(async (shopId: string) => {
     try {
-      console.log('🔍 fetchProducts - Iniciando para shopId:', shopId);
-      setProductsLoading(true);
-      const response = await productService.getByShop(shopId, { page: 1, limit: 10 });
-      console.log('✅ fetchProducts - Respuesta recibida');
-      console.log('📊 Total de productos:', response.pagination.total);
-      console.log('📋 Productos cargados:', response.data.length);
-      console.log('📦 IDs de productos:', response.data.map((p: any) => p.id));
+      const response = await productService.getByShop(shopId, { page: 1, limit: 5 });
       setProducts(response.data);
-      setTotalProducts(response.pagination.total);
-
-      // IMPORTANTE: Actualizar también shop.products para mantener sincronización
-      setShop(prev => prev ? { ...prev, products: response.data } : prev);
+      setTotalProducts(response.pagination?.total || response.data.length);
     } catch (error) {
-      console.error('❌ Error fetching products:', error);
-    } finally {
-      setProductsLoading(false);
+      console.error('Error fetching products:', error);
+      setTotalProducts(0);
     }
   }, []);
 
-  // Definir fetchSubscription antes de fetchMyShop
-  const fetchSubscription = useCallback(async () => {
+  // Fetch suscripción
+  const fetchSubscription = useCallback(async (shopId: string) => {
     try {
-      const response = await subscriptionService.getMySubscription();
+      const response = await subscriptionService.getByShop(shopId);
       setSubscription(response);
-      setHasActiveSubscription(response.status === 'active');
-      console.log('📋 Suscripción:', response.status);
     } catch (error: any) {
-      console.log('⚠️ No hay suscripción activa');
+      const status = error.response?.status;
+      if (status !== 404 && status !== 500) {
+        console.log('Error fetching subscription:', error);
+      }
       setSubscription(null);
-      setHasActiveSubscription(false);
     }
   }, []);
 
-  // Ahora sí definir fetchMyShop usando fetchProducts y fetchSubscription
+  // Fetch tienda
   const fetchMyShop = useCallback(async () => {
     try {
       setLoading(true);
       const response = await shopService.getMyShop();
-      console.log('🏪 MI TIENDA DATA:', JSON.stringify(response, null, 2));
-      console.log('🏪 Tipo de tienda:', response.type);
-      console.log('🏪 Logo URL:', response.logo);
       setShop(response);
       setHasShop(true);
       fetchProducts(response.id);
-      fetchSubscription();
+      fetchSubscription(response.id);
     } catch (error: any) {
       console.error('Error fetching my shop:', error);
-      if (error.response?.status === 404) {
+      const status = error.response?.status;
+      if (status === 404) {
         setHasShop(false);
-      } else {
-        Alert.alert(
-          'Error',
-          'No se pudo cargar tu tienda. Por favor intenta de nuevo.',
-          [
-            { text: 'Reintentar', onPress: () => fetchMyShop() },
-            { text: 'Volver', onPress: () => navigation.goBack() },
-          ]
-        );
       }
     } finally {
       setLoading(false);
     }
-  }, [fetchProducts, fetchSubscription, navigation]);
+  }, [fetchProducts, fetchSubscription]);
 
-  // Refrescar tienda y productos cuando la pantalla vuelve al foco
+  // Refrescar cuando la pantalla vuelve al foco
   useFocusEffect(
     useCallback(() => {
-      console.log('🔄 MyShopScreen - useFocusEffect ejecutado');
       fetchMyShop();
-      return () => {
-        console.log('🔄 MyShopScreen - useFocusEffect cleanup');
-      };
     }, [fetchMyShop])
   );
 
@@ -127,94 +101,17 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
     setRefreshing(false);
   }, [fetchMyShop]);
 
-  const handleCall = () => {
-    if (shop?.phone) {
-      Linking.openURL(`tel:${shop.phone}`);
-    }
-  };
+  const getShopStatusInfo = () => {
+    if (!shop) return null;
 
-  const handleEmail = () => {
-    if (shop?.email) {
-      Linking.openURL(`mailto:${shop.email}`);
-    }
-  };
+    const statusMap: Record<string, { label: string; color: string; icon: string }> = {
+      'active': { label: 'Activa', color: '#4CAF50', icon: 'checkmark-circle' },
+      'pending_payment': { label: 'Pendiente de pago', color: '#FF9800', icon: 'time' },
+      'expired': { label: 'Suscripción expirada', color: '#F44336', icon: 'alert-circle' },
+      'suspended': { label: 'Suspendida', color: '#F44336', icon: 'ban' },
+    };
 
-  const handleDirections = () => {
-    if (shop?.latitude && shop?.longitude) {
-      const url = `https://www.google.com/maps/dir/?api=1&destination=${shop.latitude},${shop.longitude}`;
-      Linking.openURL(url);
-    }
-  };
-
-  const handleEditShop = () => {
-    if (shop) {
-      navigation.navigate('EditShop', { shopId: shop.id });
-    }
-  };
-
-  const handleAddProduct = () => {
-    if (shop) {
-      navigation.navigate('CreateProduct', { shopId: shop.id });
-    }
-  };
-
-  const handleViewProducts = () => {
-    if (shop) {
-      navigation.navigate('ProductList', {
-        shopId: shop.id,
-        title: `Productos de ${shop.name}`,
-      });
-    }
-  };
-
-  const handleManageBanner = () => {
-    if (!hasActiveSubscription) {
-      Alert.alert(
-        'Suscripción requerida',
-        subscription && subscription.status === 'expired'
-          ? 'Tu suscripción ha expirado. Renueva tu suscripción para poder gestionar banners promocionales.'
-          : 'Necesitas una suscripción activa para gestionar banners promocionales.',
-        [
-          {
-            text: 'Cancelar',
-            style: 'cancel',
-          },
-          {
-            text: 'Ver planes',
-            onPress: () => navigation.navigate('Subscription'),
-          },
-        ]
-      );
-      return;
-    }
-
-    if (shop) {
-      navigation.navigate('ManagePromotionalBanner', { shop });
-    }
-  };
-
-  const handleRequestBanner = () => {
-    if (!hasActiveSubscription) {
-      Alert.alert(
-        'Suscripción requerida',
-        subscription && subscription.status === 'expired'
-          ? 'Tu suscripción ha expirado. Renueva tu suscripción para solicitar un banner publicitario.'
-          : 'Necesitas una suscripción activa para solicitar un banner publicitario en el Home.',
-        [
-          {
-            text: 'Cancelar',
-            style: 'cancel',
-          },
-          {
-            text: 'Ver planes',
-            onPress: () => navigation.navigate('Subscription'),
-          },
-        ]
-      );
-      return;
-    }
-
-    navigation.navigate('RequestBanner');
+    return statusMap[shop.status] || statusMap['pending_payment'];
   };
 
   if (loading) {
@@ -225,45 +122,12 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
     );
   }
 
-  if (hasShop === false) {
-    return (
-      <View style={styles.emptyContainer}>
-        <Ionicons name="storefront-outline" size={100} color={COLORS.gray} />
-        <Text style={styles.emptyTitle}>No tienes una tienda</Text>
-        <Text style={styles.emptyDescription}>
-          Crea tu tienda para empezar a vender productos en Wallmapu
-        </Text>
-        <TouchableOpacity
-          style={styles.createShopButton}
-          onPress={() => navigation.navigate('CreateShop')}
-        >
-          <Ionicons name="add-circle-outline" size={24} color={COLORS.white} />
-          <Text style={styles.createShopButtonText}>Crear Tienda</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
-
-  if (!shop) {
-    return (
-      <View style={styles.loadingContainer}>
-        <Text>Tienda no encontrada</Text>
-      </View>
-    );
-  }
-
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={COLORS.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Mi Tienda</Text>
-        <View style={styles.headerPlaceholder} />
-      </View>
-
+    <View style={styles.wrapper}>
       <ScrollView
+        style={styles.container}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: 100 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -273,618 +137,613 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
           />
         }
       >
-        {/* Banner */}
-        <View style={styles.bannerContainer}>
-          {shop.banner ? (
-            <Image source={{ uri: shop.banner }} style={styles.banner} />
-          ) : (
-            <View style={[styles.banner, { backgroundColor: COLORS.primary }]} />
-          )}
-          <View style={styles.logoContainer}>
-            <ImageWithFallback
-              uri={shop.logo}
-              style={styles.logo}
-            />
-          </View>
-        </View>
+        {/* Header */}
+        <HomeHeader
+          userType="vendor"
+          userName={user?.name?.split(' ')[0] || 'Usuario'}
+          userRole={user?.role as 'retailer' | 'wholesaler'}
+          cartItemCount={getTotalItems()}
+          onCartPress={() => navigation.navigate('Cart')}
+          navigation={navigation}
+        />
 
-        {/* Información básica */}
-        <View style={styles.infoContainer}>
-          <Text style={styles.shopName}>{shop.name}</Text>
-          <View style={styles.badgesRow}>
-            <View style={styles.typeBadge}>
-              <Text style={styles.typeText}>
-                {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
-              </Text>
+        {/* Si no tiene tienda */}
+        {hasShop === false && (
+          <View style={styles.noShopCard}>
+            <View style={styles.noShopIcon}>
+              <Ionicons name="storefront-outline" size={48} color={COLORS.primary} />
             </View>
-            {shop.isOpenNow && (
-              <View style={styles.openBadge}>
-                <Ionicons name="time" size={16} color="#4CAF50" />
-                <Text style={styles.openText}>Abierto ahora</Text>
-              </View>
-            )}
-          </View>
-          {shop.description && (
-            <Text style={styles.description}>{shop.description}</Text>
-          )}
-        </View>
-
-        {/* Información de contacto */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Información de Contacto</Text>
-          <View style={styles.card}>
-            <TouchableOpacity style={styles.contactRow} onPress={handleDirections}>
-              <Ionicons name="location" size={20} color={COLORS.primary} />
-              <Text style={styles.contactText}>
-                {shop.address}, {shop.city}, {shop.province}
-              </Text>
+            <Text style={styles.noShopTitle}>Crea tu tienda</Text>
+            <Text style={styles.noShopText}>
+              Configura tu tienda para empezar a vender y aparecer en el mapa
+            </Text>
+            <TouchableOpacity
+              style={styles.createShopBtn}
+              onPress={() => navigation.navigate('CreateShop')}
+            >
+              <Ionicons name="add-circle" size={22} color="#fff" />
+              <Text style={styles.createShopBtnText}>Crear mi tienda</Text>
             </TouchableOpacity>
-
-            {shop.phone && (
-              <TouchableOpacity style={styles.contactRow} onPress={handleCall}>
-                <Ionicons name="call" size={20} color={COLORS.primary} />
-                <Text style={styles.contactText}>{shop.phone}</Text>
-              </TouchableOpacity>
-            )}
-
-            {shop.email && (
-              <TouchableOpacity style={styles.contactRow} onPress={handleEmail}>
-                <Ionicons name="mail" size={20} color={COLORS.primary} />
-                <Text style={styles.contactText}>{shop.email}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        </View>
-
-        {/* Horarios */}
-        {shop.schedule && Object.keys(shop.schedule).length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Horarios de Atención</Text>
-            <View style={styles.card}>
-              {Object.entries(shop.schedule).map(([day, hours]: [string, any]) => (
-                <View key={day} style={styles.scheduleRow}>
-                  <Text style={styles.scheduleDay}>{getDayName(day)}</Text>
-                  <Text style={styles.scheduleHours}>
-                    {hours.open} - {hours.close}
-                  </Text>
-                </View>
-              ))}
-            </View>
           </View>
         )}
 
-        {/* Acciones rápidas */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Acciones</Text>
-          <View style={styles.actionsContainer}>
-            <TouchableOpacity style={styles.actionButton} onPress={handleEditShop}>
-              <Ionicons name="create-outline" size={24} color={COLORS.primary} />
-              <Text style={styles.actionButtonText}>Editar Tienda</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.actionButton} onPress={handleViewProducts}>
-              <Ionicons name="grid-outline" size={24} color={COLORS.primary} />
-              <Text style={styles.actionButtonText}>Ver Productos</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.actionButton,
-                !hasActiveSubscription && styles.actionButtonDisabled
-              ]}
-              onPress={handleManageBanner}
-            >
-              <Ionicons
-                name="megaphone-outline"
-                size={24}
-                color={hasActiveSubscription ? COLORS.primary : COLORS.gray}
-              />
-              <Text style={[
-                styles.actionButtonText,
-                !hasActiveSubscription && styles.actionButtonTextDisabled
-              ]}>
-                Banner Promocional
-              </Text>
-              {!hasActiveSubscription && (
-                <View style={styles.subscriptionBadge}>
-                  <Ionicons name="lock-closed" size={10} color={COLORS.white} />
-                  <Text style={styles.subscriptionBadgeText}>Suscripción requerida</Text>
+        {/* Si tiene tienda */}
+        {hasShop === true && shop && (
+          <>
+            {/* Card de estado de la tienda */}
+            <View style={styles.shopStatusCard}>
+              <View style={styles.shopStatusHeader}>
+                <View style={styles.shopLogoContainer}>
+                  {shop.logo ? (
+                    <Image source={{ uri: shop.logo }} style={styles.shopLogo} />
+                  ) : (
+                    <View style={styles.shopLogoPlaceholder}>
+                      <Ionicons name="storefront" size={28} color={COLORS.primary} />
+                    </View>
+                  )}
                 </View>
-              )}
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[
-                styles.actionButton,
-                !hasActiveSubscription && styles.actionButtonDisabled
-              ]}
-              onPress={handleRequestBanner}
-            >
-              <Ionicons
-                name="image-outline"
-                size={24}
-                color={hasActiveSubscription ? COLORS.primary : COLORS.gray}
-              />
-              <Text style={[
-                styles.actionButtonText,
-                !hasActiveSubscription && styles.actionButtonTextDisabled
-              ]}>
-                Banner en Home
-              </Text>
-              {!hasActiveSubscription && (
-                <View style={styles.subscriptionBadge}>
-                  <Ionicons name="lock-closed" size={10} color={COLORS.white} />
-                  <Text style={styles.subscriptionBadgeText}>Suscripción requerida</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        {/* Productos */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Mis Productos</Text>
-            <TouchableOpacity onPress={handleViewProducts}>
-              <Text style={styles.seeAllText}>Ver todos</Text>
-            </TouchableOpacity>
-          </View>
-
-          {productsLoading ? (
-            <ActivityIndicator size="small" color={COLORS.primary} />
-          ) : products.length > 0 ? (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-              {products.map((product) => (
-                <TouchableOpacity
-                  key={product.id}
-                  style={styles.productCard}
-                  onPress={() => {
-                    if (!product.id) {
-                      Alert.alert('Error', 'Este producto no tiene un identificador válido');
-                      return;
-                    }
-                    navigation.navigate('ProductDetail', { productId: product.id });
-                  }}
-                >
-                  <ImageWithFallback
-                    uri={product.images?.[0]}
-                    style={styles.productImage}
-                  />
-                  <TouchableOpacity
-                    style={styles.editProductButton}
-                    onPress={(e) => {
-                      e.stopPropagation();
-                      navigation.navigate('EditProduct', { productId: product.id });
-                    }}
-                  >
-                    <Ionicons name="create-outline" size={18} color={COLORS.white} />
-                  </TouchableOpacity>
-                  <Text style={styles.productName} numberOfLines={2}>
-                    {product.name}
-                  </Text>
-                  <Text style={styles.productPrice}>
-                    ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
-                  </Text>
-                  <View style={styles.productStock}>
+                <View style={styles.shopInfoContainer}>
+                  <Text style={styles.shopName} numberOfLines={1}>{shop.name}</Text>
+                  <View style={[styles.statusBadge, { backgroundColor: getShopStatusInfo()?.color + '20' }]}>
                     <Ionicons
-                      name={product.stock > 0 ? 'checkmark-circle' : 'close-circle'}
-                      size={16}
-                      color={product.stock > 0 ? '#4CAF50' : COLORS.error}
+                      name={getShopStatusInfo()?.icon as any}
+                      size={14}
+                      color={getShopStatusInfo()?.color}
                     />
-                    <Text
-                      style={[
-                        styles.productStockText,
-                        { color: product.stock > 0 ? '#4CAF50' : COLORS.error },
-                      ]}
-                    >
-                      {product.stock > 0 ? `Stock: ${product.stock}` : 'Sin stock'}
+                    <Text style={[styles.statusBadgeText, { color: getShopStatusInfo()?.color }]}>
+                      {getShopStatusInfo()?.label}
                     </Text>
                   </View>
+                </View>
+                <TouchableOpacity
+                  style={styles.editShopBtn}
+                  onPress={() => navigation.navigate('ProductList', {
+                    shopId: shop.id,
+                    title: 'Mis Productos',
+                    shopName: shop.name,
+                  })}
+                >
+                  <Ionicons name="chevron-forward" size={24} color={COLORS.gray} />
                 </TouchableOpacity>
-              ))}
-            </ScrollView>
-          ) : (
-            <View style={styles.noProductsContainer}>
-              <Ionicons name="cube-outline" size={48} color={COLORS.gray} />
-              <Text style={styles.noProducts}>No tienes productos aún</Text>
-              <Text style={styles.noProductsSubtext}>
-                Agrega productos para empezar a vender
-              </Text>
-            </View>
-          )}
-        </View>
+              </View>
 
-        {/* Estadísticas */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Estadísticas</Text>
-          <View style={styles.statsContainer}>
-            <View style={styles.statCard}>
-              <Ionicons name="cube-outline" size={32} color={COLORS.primary} />
-              <Text style={styles.statNumber}>{totalProducts}</Text>
-              <Text style={styles.statLabel}>Productos</Text>
+              {/* Alerta si necesita suscripción */}
+              {shop.status !== 'active' && (
+                <TouchableOpacity
+                  style={styles.subscriptionAlert}
+                  onPress={() => navigation.navigate('Subscription')}
+                >
+                  <Ionicons name="warning" size={20} color="#FF9800" />
+                  <Text style={styles.subscriptionAlertText}>
+                    {shop.status === 'pending_payment'
+                      ? 'Suscríbete para aparecer en el mapa'
+                      : 'Renueva tu suscripción para seguir visible'}
+                  </Text>
+                  <Ionicons name="chevron-forward" size={20} color="#FF9800" />
+                </TouchableOpacity>
+              )}
             </View>
-            <View style={styles.statCard}>
-              <Ionicons name="eye-outline" size={32} color={COLORS.primary} />
-              <Text style={styles.statNumber}>0</Text>
-              <Text style={styles.statLabel}>Visitas</Text>
+
+            {/* Estadísticas rápidas */}
+            <View style={styles.vendorStatsSection}>
+              <Text style={styles.sectionTitle}>Resumen</Text>
+              <View style={styles.statsRow}>
+                <View style={styles.statCard}>
+                  <Ionicons name="cube-outline" size={28} color={COLORS.primary} />
+                  <Text style={styles.statNumber}>{totalProducts}</Text>
+                  <Text style={styles.statLabel}>Productos</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
+                  <Text style={styles.statNumber}>0</Text>
+                  <Text style={styles.statLabel}>Visitas</Text>
+                </View>
+                <View style={styles.statCard}>
+                  <Ionicons name="star-outline" size={28} color={COLORS.primary} />
+                  <Text style={styles.statNumber}>5.0</Text>
+                  <Text style={styles.statLabel}>Rating</Text>
+                </View>
+              </View>
             </View>
-            <View style={styles.statCard}>
-              <Ionicons name="star-outline" size={32} color={COLORS.primary} />
-              <Text style={styles.statNumber}>5.0</Text>
-              <Text style={styles.statLabel}>Rating</Text>
+
+            {/* Acciones rápidas */}
+            <View style={styles.quickActionsSection}>
+              <Text style={styles.sectionTitle}>Acciones rápidas</Text>
+              <View style={styles.quickActionsGrid}>
+                <TouchableOpacity
+                  style={styles.quickActionCard}
+                  onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                >
+                  <View style={[styles.quickActionIcon, { backgroundColor: '#E3F2FD' }]}>
+                    <Ionicons name="add-circle" size={28} color="#2196F3" />
+                  </View>
+                  <Text style={styles.quickActionText}>Agregar Producto</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.quickActionCard}
+                  onPress={() => navigation.navigate('ProductList', {
+                    shopId: shop.id,
+                    title: 'Mis Productos',
+                    shopName: shop.name,
+                  })}
+                >
+                  <View style={[styles.quickActionIcon, { backgroundColor: '#E8F5E9' }]}>
+                    <Ionicons name="storefront" size={28} color="#4CAF50" />
+                  </View>
+                  <Text style={styles.quickActionText}>Mis Productos</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.quickActionCard}
+                  onPress={() => navigation.navigate('Subscription')}
+                >
+                  <View style={[styles.quickActionIcon, { backgroundColor: '#FFF3E0' }]}>
+                    <Ionicons name="card" size={28} color="#FF9800" />
+                  </View>
+                  <Text style={styles.quickActionText}>Suscripción</Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.quickActionCard}
+                  onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
+                >
+                  <View style={[styles.quickActionIcon, { backgroundColor: '#F3E5F5' }]}>
+                    <Ionicons name="eye" size={28} color="#9C27B0" />
+                  </View>
+                  <Text style={styles.quickActionText}>Ver como cliente</Text>
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
-        </View>
+
+            {/* Mis productos recientes */}
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Mis productos</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('ProductList', {
+                  shopId: shop.id,
+                  title: 'Mis Productos',
+                  shopName: shop.name,
+                })}>
+                  <Text style={styles.seeAllText}>Ver todos</Text>
+                </TouchableOpacity>
+              </View>
+
+              {products.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.productsScrollContent}
+                >
+                  {products.map((product) => (
+                    <TouchableOpacity
+                      key={product.id}
+                      style={styles.productCard}
+                      onPress={() => navigation.navigate('EditProduct', { productId: product.id })}
+                    >
+                      <ImageWithFallback
+                        uri={product.images?.[0]}
+                        style={styles.productImage}
+                      />
+                      <View style={styles.productInfo}>
+                        <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
+                        <Text style={styles.productPrice}>
+                          ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
+                        </Text>
+                        <View style={styles.productStock}>
+                          <Ionicons
+                            name={product.stock > 0 ? 'checkmark-circle' : 'close-circle'}
+                            size={14}
+                            color={product.stock > 0 ? '#4CAF50' : '#F44336'}
+                          />
+                          <Text style={[
+                            styles.productStockText,
+                            { color: product.stock > 0 ? '#4CAF50' : '#F44336' }
+                          ]}>
+                            {product.stock > 0 ? `Stock: ${product.stock}` : 'Sin stock'}
+                          </Text>
+                        </View>
+                      </View>
+                    </TouchableOpacity>
+                  ))}
+
+                  {/* Botón agregar producto */}
+                  <TouchableOpacity
+                    style={styles.addProductCard}
+                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                  >
+                    <Ionicons name="add-circle-outline" size={40} color={COLORS.primary} />
+                    <Text style={styles.addProductText}>Agregar producto</Text>
+                  </TouchableOpacity>
+                </ScrollView>
+              ) : (
+                <View style={styles.noProductsCard}>
+                  <Ionicons name="cube-outline" size={48} color={COLORS.gray} />
+                  <Text style={styles.noProductsText}>Aún no tienes productos</Text>
+                  <TouchableOpacity
+                    style={styles.addFirstProductBtn}
+                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                  >
+                    <Ionicons name="add" size={20} color="#fff" />
+                    <Text style={styles.addFirstProductBtnText}>Agregar primer producto</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+
+            {/* Info de suscripción */}
+            {subscription && subscription.status === 'active' && (
+              <View style={styles.subscriptionInfoCard}>
+                <View style={styles.subscriptionInfoHeader}>
+                  <Ionicons name="shield-checkmark" size={24} color="#4CAF50" />
+                  <Text style={styles.subscriptionInfoTitle}>Suscripción activa</Text>
+                </View>
+                <Text style={styles.subscriptionInfoText}>
+                  Tu tienda es visible en el mapa hasta el{' '}
+                  {new Date(subscription.endDate).toLocaleDateString('es-AR', {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                  })}
+                </Text>
+              </View>
+            )}
+          </>
+        )}
 
         <View style={styles.bottomPadding} />
       </ScrollView>
-
-      {/* Floating Action Button */}
-      <TouchableOpacity style={styles.fab} onPress={handleAddProduct}>
-        <Ionicons name="add" size={28} color={COLORS.white} />
-      </TouchableOpacity>
-    </SafeAreaView>
+    </View>
   );
 };
 
-const getDayName = (day: string): string => {
-  const days: { [key: string]: string } = {
-    monday: 'Lunes',
-    tuesday: 'Martes',
-    wednesday: 'Miércoles',
-    thursday: 'Jueves',
-    friday: 'Viernes',
-    saturday: 'Sábado',
-    sunday: 'Domingo',
-  };
-  return days[day] || day;
-};
-
 const styles = StyleSheet.create({
+  wrapper: {
+    flex: 1,
+    backgroundColor: '#F5F7FA',
+  },
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: '#F5F7FA',
   },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
+  // No Shop Card
+  noShopCard: {
+    margin: 20,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 32,
     alignItems: 'center',
-    paddingHorizontal: 40,
-    backgroundColor: COLORS.white,
-  },
-  emptyTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    marginTop: 24,
-    marginBottom: 12,
-  },
-  emptyDescription: {
-    fontSize: 16,
-    color: COLORS.gray,
-    textAlign: 'center',
-    lineHeight: 24,
-    marginBottom: 32,
-  },
-  createShopButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
-  },
-  createShopButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: COLORS.white,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 50,
-    paddingBottom: 16,
-    backgroundColor: COLORS.primary,
-  },
-  backButton: {
-    padding: 8,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.white,
-  },
-  headerPlaceholder: {
-    width: 40,
-  },
-  bannerContainer: {
-    position: 'relative',
-  },
-  banner: {
-    width: '100%',
-    height: 200,
-    backgroundColor: COLORS.lightGray,
-  },
-  logoContainer: {
-    position: 'absolute',
-    bottom: -50,
-    left: 20,
-    backgroundColor: COLORS.white,
-    borderRadius: 50,
-    padding: 5,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    shadowRadius: 8,
+    elevation: 4,
   },
-  logo: {
-    width: 90,
-    height: 90,
-    borderRadius: 45,
+  noShopIcon: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#F0F9F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 16,
   },
-  infoContainer: {
-    paddingTop: 60,
-    paddingHorizontal: 20,
-  },
-  shopName: {
-    fontSize: 24,
+  noShopTitle: {
+    fontSize: 22,
     fontWeight: 'bold',
     color: COLORS.text,
     marginBottom: 8,
   },
-  badgesRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 12,
-  },
-  typeBadge: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  typeText: {
-    fontSize: 12,
-    color: COLORS.white,
-    fontWeight: '600',
-  },
-  openBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  openText: {
-    fontSize: 14,
-    color: '#4CAF50',
-    fontWeight: '600',
-  },
-  description: {
+  noShopText: {
     fontSize: 14,
     color: COLORS.gray,
+    textAlign: 'center',
     lineHeight: 20,
-    marginTop: 8,
+    marginBottom: 24,
   },
-  section: {
-    paddingHorizontal: 20,
-    marginTop: 24,
+  createShopBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    gap: 8,
   },
-  sectionTitle: {
+  createShopBtnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  // Shop Status Card
+  shopStatusCard: {
+    margin: 20,
+    marginBottom: 0,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  shopStatusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  shopLogoContainer: {
+    marginRight: 12,
+  },
+  shopLogo: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+  },
+  shopLogoPlaceholder: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#F0F9F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  shopInfoContainer: {
+    flex: 1,
+  },
+  shopName: {
     fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.text,
+    marginBottom: 4,
+  },
+  statusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    gap: 4,
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  editShopBtn: {
+    padding: 8,
+  },
+  subscriptionAlert: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF8E1',
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 12,
+    gap: 8,
+  },
+  subscriptionAlertText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#F57C00',
+    fontWeight: '500',
+  },
+  // Stats Section
+  vendorStatsSection: {
+    marginHorizontal: 20,
+    marginTop: 20,
+  },
+  statsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 12,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  statNumber: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginTop: 8,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: COLORS.gray,
+    marginTop: 4,
+  },
+  // Quick Actions Section
+  quickActionsSection: {
+    marginHorizontal: 20,
+    marginTop: 24,
+  },
+  quickActionsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+    marginTop: 12,
+  },
+  quickActionCard: {
+    width: '47%',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  quickActionIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    justifyContent: 'center',
+    alignItems: 'center',
     marginBottom: 12,
+  },
+  quickActionText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+  },
+  // Section
+  section: {
+    marginTop: 24,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginHorizontal: 20,
     marginBottom: 12,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text,
   },
   seeAllText: {
     fontSize: 14,
     color: COLORS.primary,
     fontWeight: '600',
   },
-  card: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    padding: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  contactRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 12,
+  // Products
+  productsScrollContent: {
+    paddingHorizontal: 20,
     gap: 12,
-  },
-  contactText: {
-    fontSize: 14,
-    color: COLORS.text,
-    flex: 1,
-  },
-  scheduleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-  },
-  scheduleDay: {
-    fontSize: 14,
-    color: COLORS.text,
-    fontWeight: '500',
-  },
-  scheduleHours: {
-    fontSize: 14,
-    color: COLORS.gray,
-  },
-  actionsContainer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  actionButton: {
-    flex: 1,
-    minWidth: '30%',
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    padding: 16,
-    alignItems: 'center',
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  actionButtonDisabled: {
-    opacity: 0.5,
-    backgroundColor: '#F5F5F5',
-  },
-  actionButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.text,
-  },
-  actionButtonTextDisabled: {
-    color: COLORS.gray,
-  },
-  subscriptionBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 12,
-    gap: 4,
-    marginTop: 4,
-  },
-  subscriptionBadgeText: {
-    fontSize: 10,
-    color: COLORS.white,
-    fontWeight: '600',
   },
   productCard: {
-    width: 150,
-    marginRight: 12,
-    backgroundColor: '#F8F8F8',
+    width: 140,
+    backgroundColor: '#fff',
     borderRadius: 12,
     overflow: 'hidden',
-    position: 'relative',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
   },
   productImage: {
     width: '100%',
-    height: 120,
+    height: 100,
+    backgroundColor: '#f5f5f5',
   },
-  editProductButton: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    width: 32,
-    height: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
-    elevation: 5,
+  productInfo: {
+    padding: 10,
   },
   productName: {
-    fontSize: 14,
-    fontWeight: '500',
+    fontSize: 13,
+    fontWeight: '600',
     color: COLORS.text,
-    padding: 8,
+    marginBottom: 4,
   },
   productPrice: {
-    fontSize: 16,
+    fontSize: 15,
     fontWeight: 'bold',
     color: COLORS.primary,
-    paddingHorizontal: 8,
+    marginBottom: 4,
   },
   productStock: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 8,
-    paddingBottom: 8,
     gap: 4,
   },
   productStockText: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '500',
   },
-  noProductsContainer: {
+  addProductCard: {
+    width: 140,
+    backgroundColor: '#F0F9F6',
+    borderRadius: 12,
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 40,
+    padding: 20,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    borderStyle: 'dashed',
   },
-  noProducts: {
+  addProductText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginTop: 8,
+    textAlign: 'center',
+  },
+  noProductsCard: {
+    marginHorizontal: 20,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 32,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  noProductsText: {
     fontSize: 16,
     color: COLORS.gray,
     marginTop: 12,
-    fontWeight: '500',
+    marginBottom: 16,
   },
-  noProductsSubtext: {
-    fontSize: 14,
-    color: COLORS.placeholder,
-    marginTop: 4,
-  },
-  statsContainer: {
+  addFirstProductBtn: {
     flexDirection: 'row',
-    gap: 12,
+    alignItems: 'center',
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    gap: 8,
   },
-  statCard: {
-    flex: 1,
-    backgroundColor: COLORS.white,
+  addFirstProductBtnText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  // Subscription Info
+  subscriptionInfoCard: {
+    margin: 20,
+    backgroundColor: '#E8F5E9',
     borderRadius: 16,
     padding: 16,
+  },
+  subscriptionInfoHeader: {
+    flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    marginBottom: 8,
   },
-  statNumber: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: COLORS.text,
+  subscriptionInfoTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#2E7D32',
   },
-  statLabel: {
-    fontSize: 12,
-    color: COLORS.gray,
+  subscriptionInfoText: {
+    fontSize: 14,
+    color: '#388E3C',
+    lineHeight: 20,
   },
   bottomPadding: {
     height: 100,
-  },
-  fab: {
-    position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 40 : 80,
-    right: 24,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 8,
   },
 });
 

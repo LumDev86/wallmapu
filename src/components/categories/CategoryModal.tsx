@@ -182,14 +182,14 @@ export function CategoryModal({
             <div className="space-y-2">
               <Label>Categoría padre (opcional)</Label>
               <Select
-                value={selectedParentId}
-                onValueChange={setSelectedParentId}
+                value={selectedParentId || "none"}
+                onValueChange={(value) => setSelectedParentId(value === "none" ? "" : value)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Ninguna (categoría principal)" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">Ninguna (categoría principal)</SelectItem>
+                  <SelectItem value="none">Ninguna (categoría principal)</SelectItem>
                   {categories
                     .filter((c) => c.id !== category?.id)
                     .map((cat) => (

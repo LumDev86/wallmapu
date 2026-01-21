@@ -542,3 +542,65 @@ export const bannersAPI = {
     });
   },
 };
+
+// ============= CATEGORIES =============
+export interface Category {
+  id: string;
+  name: string;
+  description?: string;
+  icon?: string;
+  order: number;
+  isActive: boolean;
+  parentId?: string | null;
+  parent?: Category;
+  subcategories?: Category[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateCategoryData {
+  name: string;
+  description?: string;
+  icon?: string;
+  order?: number;
+  parentId?: string;
+}
+
+export interface UpdateCategoryData {
+  name?: string;
+  description?: string;
+  icon?: string;
+  order?: number;
+  isActive?: boolean;
+  parentId?: string | null;
+}
+
+export const categoriesAPI = {
+  getAll: async (): Promise<{ total: number; categories: Category[] }> => {
+    return fetchAPI('/categories');
+  },
+
+  getById: async (id: string): Promise<Category> => {
+    return fetchAPI(`/categories/${id}`);
+  },
+
+  create: async (data: CreateCategoryData): Promise<{ message: string; category: Category }> => {
+    return fetchAPI('/categories', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  update: async (id: string, data: UpdateCategoryData): Promise<{ message: string; category: Category }> => {
+    return fetchAPI(`/categories/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
+  },
+
+  delete: async (id: string): Promise<{ message: string }> => {
+    return fetchAPI(`/categories/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};

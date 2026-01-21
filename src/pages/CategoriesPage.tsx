@@ -5,14 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
   AlertDialog,
   AlertDialogAction,
   AlertDialogCancel,
@@ -28,9 +20,11 @@ import {
   Loader2,
   Edit,
   Trash2,
+  ChevronDown,
   ChevronRight,
   FolderTree,
   Layers,
+  ImageIcon,
 } from "lucide-react";
 import { Category } from "@/services/api";
 import { CategoryModal } from "@/components/categories/CategoryModal";
@@ -41,6 +35,7 @@ export default function CategoriesPage() {
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [parentCategory, setParentCategory] = useState<Category | null>(null);
   const [deleteCategory, setDeleteCategory] = useState<Category | null>(null);
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
 
   const { data, isLoading } = useCategories();
   const deleteMutation = useDeleteCategory();
@@ -56,6 +51,16 @@ export default function CategoriesPage() {
       );
     return matchesSearch;
   });
+
+  const toggleExpand = (categoryId: string) => {
+    const newExpanded = new Set(expandedCategories);
+    if (newExpanded.has(categoryId)) {
+      newExpanded.delete(categoryId);
+    } else {
+      newExpanded.add(categoryId);
+    }
+    setExpandedCategories(newExpanded);
+  };
 
   const handleEdit = (category: Category) => {
     setEditingCategory(category);
@@ -89,6 +94,31 @@ export default function CategoriesPage() {
     setParentCategory(null);
   };
 
+  // Renderizar imagen o placeholder
+  const renderCategoryImage = (icon: string | undefined, size: "sm" | "md" = "md") => {
+    const sizeClasses = size === "sm" ? "h-8 w-8" : "h-12 w-12";
+
+    if (icon && (icon.startsWith("http") || icon.startsWith("/"))) {
+      return (
+        <img
+          src={icon}
+          alt="Categoría"
+          className={`${sizeClasses} rounded-lg object-cover`}
+        />
+      );
+    }
+
+    if (icon) {
+      return <span className="text-2xl">{icon}</span>;
+    }
+
+    return (
+      <div className={`${sizeClasses} rounded-lg bg-muted flex items-center justify-center`}>
+        <ImageIcon className="h-5 w-5 text-muted-foreground" />
+      </div>
+    );
+  };
+
   return (
     <DashboardLayout>
       <div className="space-y-6">
@@ -110,18 +140,18 @@ export default function CategoriesPage() {
         <div className="grid gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-primary/10 p-2">
+              <div className="rounded-lg bg-primary/10 p-2.5">
                 <FolderTree className="h-5 w-5 text-primary" />
               </div>
               <div>
                 <p className="text-2xl font-bold">{categories.length}</p>
-                <p className="text-sm text-muted-foreground">Categorías</p>
+                <p className="text-sm text-muted-foreground">Categorías principales</p>
               </div>
             </div>
           </div>
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-blue-500/10 p-2">
+              <div className="rounded-lg bg-blue-500/10 p-2.5">
                 <Layers className="h-5 w-5 text-blue-500" />
               </div>
               <div>
@@ -137,7 +167,7 @@ export default function CategoriesPage() {
           </div>
           <div className="rounded-xl border border-border bg-card p-4">
             <div className="flex items-center gap-3">
-              <div className="rounded-lg bg-green-500/10 p-2">
+              <div className="rounded-lg bg-green-500/10 p-2.5">
                 <FolderTree className="h-5 w-5 text-green-500" />
               </div>
               <div>
@@ -167,155 +197,157 @@ export default function CategoriesPage() {
           </div>
         </div>
 
-        {/* Table */}
+        {/* Categories List */}
         <div className="rounded-xl border border-border bg-card">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[50px]">Orden</TableHead>
-                <TableHead>Nombre</TableHead>
-                <TableHead>Descripción</TableHead>
-                <TableHead>Subcategorías</TableHead>
-                <TableHead>Estado</TableHead>
-                <TableHead className="text-right">Acciones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-12 text-center">
-                    <Loader2 className="mx-auto h-6 w-6 animate-spin" />
-                  </TableCell>
-                </TableRow>
-              ) : filteredCategories.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="py-12 text-center">
-                    <p className="text-muted-foreground">
-                      No se encontraron categorías
-                    </p>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                filteredCategories.map((category) => (
-                  <>
-                    {/* Categoría padre */}
-                    <TableRow key={category.id} className="bg-muted/30">
-                      <TableCell className="font-medium">
-                        {category.order}
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          {category.icon && (
-                            <span className="text-xl">{category.icon}</span>
-                          )}
-                          <span className="font-semibold">{category.name}</span>
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-muted-foreground">
-                        {category.description || "-"}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="secondary">
-                          {category.subcategories?.length || 0} subcategorías
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {category.isActive ? (
-                          <Badge className="bg-green-500/10 text-green-700">
-                            Activa
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-gray-500/10 text-gray-700">
-                            Inactiva
-                          </Badge>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleAddSubcategory(category)}
-                          >
-                            <Plus className="h-4 w-4 mr-1" />
-                            Sub
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleEdit(category)}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => setDeleteCategory(category)}
-                            disabled={
-                              (category.subcategories?.length || 0) > 0
-                            }
-                          >
-                            <Trash2 className="h-4 w-4 text-destructive" />
-                          </Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
+          {isLoading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
+          ) : filteredCategories.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12">
+              <FolderTree className="h-12 w-12 text-muted-foreground mb-4" />
+              <p className="text-muted-foreground">No se encontraron categorías</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {filteredCategories.map((category) => {
+                const isExpanded = expandedCategories.has(category.id);
+                const hasSubcategories = (category.subcategories?.length || 0) > 0;
 
-                    {/* Subcategorías */}
-                    {category.subcategories?.map((sub) => (
-                      <TableRow key={sub.id}>
-                        <TableCell className="text-muted-foreground pl-8">
-                          {sub.order}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex items-center gap-2 pl-6">
-                            <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                            {sub.icon && (
-                              <span className="text-lg">{sub.icon}</span>
-                            )}
-                            <span>{sub.name}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground">
-                          {sub.description || "-"}
-                        </TableCell>
-                        <TableCell>-</TableCell>
-                        <TableCell>
-                          {sub.isActive ? (
-                            <Badge className="bg-green-500/10 text-green-700">
-                              Activa
-                            </Badge>
-                          ) : (
-                            <Badge className="bg-gray-500/10 text-gray-700">
+                return (
+                  <div key={category.id}>
+                    {/* Categoría principal */}
+                    <div className="flex items-center gap-4 p-4 hover:bg-muted/50 transition-colors">
+                      {/* Expand button */}
+                      <button
+                        onClick={() => hasSubcategories && toggleExpand(category.id)}
+                        className={`p-1 rounded hover:bg-muted ${!hasSubcategories && "invisible"}`}
+                      >
+                        {isExpanded ? (
+                          <ChevronDown className="h-4 w-4 text-muted-foreground" />
+                        ) : (
+                          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                        )}
+                      </button>
+
+                      {/* Image */}
+                      {renderCategoryImage(category.icon)}
+
+                      {/* Info */}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-semibold text-foreground truncate">
+                            {category.name}
+                          </h3>
+                          <Badge variant="outline" className="text-xs">
+                            Orden: {category.order}
+                          </Badge>
+                          {!category.isActive && (
+                            <Badge variant="secondary" className="text-xs">
                               Inactiva
                             </Badge>
                           )}
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleEdit(sub)}
-                            >
-                              <Edit className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setDeleteCategory(sub)}
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
+                        </div>
+                        {category.description && (
+                          <p className="text-sm text-muted-foreground truncate mt-0.5">
+                            {category.description}
+                          </p>
+                        )}
+                        {hasSubcategories && (
+                          <p className="text-xs text-muted-foreground mt-1">
+                            {category.subcategories?.length} subcategorías
+                          </p>
+                        )}
+                      </div>
+
+                      {/* Actions */}
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => handleAddSubcategory(category)}
+                        >
+                          <Plus className="h-4 w-4 mr-1" />
+                          Subcategoría
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(category)}
+                        >
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setDeleteCategory(category)}
+                          disabled={hasSubcategories}
+                          title={hasSubcategories ? "Elimina las subcategorías primero" : "Eliminar"}
+                        >
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Subcategorías */}
+                    {isExpanded && category.subcategories && category.subcategories.length > 0 && (
+                      <div className="bg-muted/30">
+                        {category.subcategories.map((sub) => (
+                          <div
+                            key={sub.id}
+                            className="flex items-center gap-4 p-4 pl-14 hover:bg-muted/50 transition-colors border-t border-border/50"
+                          >
+                            {/* Image */}
+                            {renderCategoryImage(sub.icon, "sm")}
+
+                            {/* Info */}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <h4 className="font-medium text-foreground truncate">
+                                  {sub.name}
+                                </h4>
+                                <Badge variant="outline" className="text-xs">
+                                  Orden: {sub.order}
+                                </Badge>
+                                {!sub.isActive && (
+                                  <Badge variant="secondary" className="text-xs">
+                                    Inactiva
+                                  </Badge>
+                                )}
+                              </div>
+                              {sub.description && (
+                                <p className="text-sm text-muted-foreground truncate mt-0.5">
+                                  {sub.description}
+                                </p>
+                              )}
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-1">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleEdit(sub)}
+                              >
+                                <Edit className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => setDeleteCategory(sub)}
+                              >
+                                <Trash2 className="h-4 w-4 text-destructive" />
+                              </Button>
+                            </div>
                           </div>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </>
-                ))
-              )}
-            </TableBody>
-          </Table>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

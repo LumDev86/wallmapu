@@ -120,14 +120,22 @@ const HomeScreen = () => {
   const [deviceLocation, setDeviceLocation] = useState<Location.LocationObject | null>(null);
   const mapRef = React.useRef<any>(null);
 
-  // Banner por defecto cuando no hay banners dinámicos
-  const defaultBanner = {
-    id: 'default',
-    title: 'Accede a miles de',
-    highlightText: 'productos',
-    subtitle: 'para tu peludito amigo.',
-    image: require('../../assets/images/mascotas.png'),
-  };
+  // Banner por defecto cuando no hay banners dinámicos (personalizado según rol)
+  const defaultBanner = isRetailer
+    ? {
+        id: 'default',
+        title: 'Encuentra',
+        highlightText: 'mayoristas',
+        subtitle: 'y abastece tu negocio.',
+        image: require('../../assets/images/mascotas.png'),
+      }
+    : {
+        id: 'default',
+        title: 'Accede a miles de',
+        highlightText: 'productos',
+        subtitle: 'para tu peludito amigo.',
+        image: require('../../assets/images/mascotas.png'),
+      };
 
   const BANNER_WIDTH = Dimensions.get('window').width - 40; // 20px padding on each side
 
@@ -201,11 +209,14 @@ const HomeScreen = () => {
       // Configuración de radio de búsqueda
       const SEARCH_RADIUS_KM = 20; // Radio de búsqueda: 20km
 
-      // Cargar banners activos
+      // Cargar banners activos según el rol del usuario
+      // - Clientes ven banners de minoristas
+      // - Minoristas ven banners de mayoristas
       try {
-        const activeBanners = await bannerService.getActiveBanners();
+        const viewerRole = user?.role || 'client';
+        const activeBanners = await bannerService.getActiveBanners(viewerRole);
         setDynamicBanners(activeBanners);
-        console.log('🎨 Banners activos cargados:', activeBanners.length);
+        console.log('🎨 Banners activos cargados:', activeBanners.length, 'para rol:', viewerRole);
       } catch (bannerError) {
         console.log('⚠️ No se pudieron cargar banners:', bannerError);
         setDynamicBanners([]);

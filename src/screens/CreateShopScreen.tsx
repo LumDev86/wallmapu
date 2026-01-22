@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shopService } from '../services/api';
 import { CreateShopRequest, ImageFile, Schedule, TaxType } from '../types/product.types';
 import { COLORS } from '../constants/colors';
@@ -62,6 +63,8 @@ const DAYS_OF_WEEK: { key: DayOfWeek; label: string }[] = [
 ];
 
 const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
+
   // Form state - Información básica
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -954,7 +957,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
         </ScrollView>
 
         {/* Submit Button */}
-        <View style={styles.buttonContainer}>
+        <View style={[styles.buttonContainer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
           <TouchableOpacity
             style={[styles.submitButton, loading && styles.submitButtonDisabled]}
             onPress={handleSubmit}
@@ -1214,7 +1217,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.white,
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 16,
     borderTopWidth: 1,
     borderTopColor: '#E0E0E0',
     shadowColor: '#000',

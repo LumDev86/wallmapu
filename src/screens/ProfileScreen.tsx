@@ -12,9 +12,10 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../context/AuthContext';
-import { shopService, subscriptionService } from '../services/api';
+import { shopService, subscriptionService, bannerService } from '../services/api';
 import { Shop } from '../types/product.types';
 import { Subscription } from '../types/subscription.types';
+import { Banner, BannerStatus } from '../types/banner.types';
 import { COLORS } from '../constants/colors';
 
 interface ProfileScreenProps {
@@ -27,16 +28,19 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
   // Estados para datos de vendedor
   const [shop, setShop] = useState<Shop | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [banner, setBanner] = useState<Banner | null>(null);
   const [loadingShop, setLoadingShop] = useState(false);
   const [loadingSubscription, setLoadingSubscription] = useState(false);
+  const [loadingBanner, setLoadingBanner] = useState(false);
 
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
 
-  // Cargar datos de tienda y suscripción al montar
+  // Cargar datos de tienda, suscripción y banner al montar
   useEffect(() => {
     if (isVendor) {
       fetchShopData();
       fetchSubscriptionData();
+      fetchBannerData();
     }
   }, [isVendor]);
 
@@ -69,6 +73,21 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
       setSubscription(null);
     } finally {
       setLoadingSubscription(false);
+    }
+  };
+
+  const fetchBannerData = async () => {
+    try {
+      setLoadingBanner(true);
+      const bannerData = await bannerService.getMyRequest();
+      setBanner(bannerData);
+    } catch (error: any) {
+      if (error.response?.status !== 404) {
+        console.error('Error fetching banner:', error);
+      }
+      setBanner(null);
+    } finally {
+      setLoadingBanner(false);
     }
   };
 
@@ -252,10 +271,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
         {isVendor && (
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Publicidad</Text>
-            {loadingSubscription ? (
+            {loadingSubscription || loadingBanner ? (
               <View style={[styles.card, styles.loadingCard]}>
                 <ActivityIndicator size="small" color={COLORS.primary} />
-                <Text style={styles.loadingText}>Cargando suscripción...</Text>
+                <Text style={styles.loadingText}>Cargando...</Text>
               </View>
             ) : subscription && subscription.status === 'active' ? (
               <View style={styles.card}>
@@ -264,34 +283,76 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                   <Text style={styles.subscriptionActiveText}>Suscripción Activa</Text>
                 </View>
 
-                {shop?.promotionalBanner?.isActive ? (
+                {banner ? (
                   <View style={styles.bannerPreview}>
-                    <Text style={styles.bannerPreviewLabel}>Tu banner actual:</Text>
-                    <View style={styles.bannerImageContainer}>
-                      <Text style={styles.bannerPreviewTitle}>{shop.promotionalBanner.title}</Text>
-                      <Text style={styles.bannerPreviewSubtitle}>{shop.promotionalBanner.subtitle}</Text>
-                    </View>
-                    <TouchableOpacity
-                      style={styles.editButton}
-                      onPress={() => shop && navigation.navigate('ManagePromotionalBanner', { shop })}
-                    >
-                      <Ionicons name="images-outline" size={20} color={COLORS.primary} />
-                      <Text style={styles.editButtonText}>Cambiar banner</Text>
-                    </TouchableOpacity>
+                    {banner.status === BannerStatus.ACTIVE ? (
+                      <>
+                        <View style={styles.bannerStatusBadge}>
+                          <Ionicons name="checkmark-circle" size={16} color="#4CAF50" />
+                          <Text style={[styles.bannerStatusText, { color: '#4CAF50' }]}>Banner Activo</Text>
+                        </View>
+                        {banner.imageUrl && (
+                          <Image source={{ uri: banner.imageUrl }} style={styles.bannerImage} />
+                        )}
+                        <Text style={styles.bannerPreviewTitle}>{banner.title}</Text>
+                        {banner.description && (
+                          <Text style={styles.bannerPreviewSubtitle}>{banner.description}</Text>
+                        )}
+                      </>
+                    ) : banner.status === BannerStatus.PENDING_REVIEW ? (
+                      <>
+                        <View style={styles.bannerStatusBadge}>
+                          <Ionicons name="time" size={16} color="#F59E0B" />
+                          <Text style={[styles.bannerStatusText, { color: '#F59E0B' }]}>Pendiente de revisión</Text>
+                        </View>
+                        <Text style={styles.bannerPreviewTitle}>{banner.title}</Text>
+                        <Text style={styles.noBannerSubtext}>
+                          Tu solicitud está siendo revisada por un administrador
+                        </Text>
+                      </>
+                    ) : banner.status === BannerStatus.REJECTED ? (
+                      <>
+                        <View style={styles.bannerStatusBadge}>
+                          <Ionicons name="close-circle" size={16} color="#EF4444" />
+                          <Text style={[styles.bannerStatusText, { color: '#EF4444' }]}>Rechazado</Text>
+                        </View>
+                        <Text style={styles.bannerPreviewTitle}>{banner.title}</Text>
+                        {banner.rejectedReason && (
+                          <Text style={[styles.noBannerSubtext, { color: '#EF4444' }]}>
+                            Motivo: {banner.rejectedReason}
+                          </Text>
+                        )}
+                        <TouchableOpacity
+                          style={styles.primaryButton}
+                          onPress={() => navigation.navigate('RequestBanner')}
+                        >
+                          <Ionicons name="refresh" size={20} color="#fff" />
+                          <Text style={styles.primaryButtonText}>Solicitar de nuevo</Text>
+                        </TouchableOpacity>
+                      </>
+                    ) : (
+                      <>
+                        <View style={styles.bannerStatusBadge}>
+                          <Ionicons name="pause-circle" size={16} color="#6B7280" />
+                          <Text style={[styles.bannerStatusText, { color: '#6B7280' }]}>Inactivo</Text>
+                        </View>
+                        <Text style={styles.bannerPreviewTitle}>{banner.title}</Text>
+                      </>
+                    )}
                   </View>
                 ) : (
                   <View style={styles.noBanner}>
                     <Ionicons name="images-outline" size={48} color="#ccc" />
-                    <Text style={styles.noBannerText}>Aún no has agregado un banner</Text>
+                    <Text style={styles.noBannerText}>Aún no has solicitado un banner</Text>
                     <Text style={styles.noBannerSubtext}>
-                      Agrega un banner para promocionar tu tienda en la app
+                      Solicita un banner para promocionar tu tienda en el Home de la app
                     </Text>
                     <TouchableOpacity
                       style={styles.primaryButton}
-                      onPress={() => shop && navigation.navigate('ManagePromotionalBanner', { shop })}
+                      onPress={() => navigation.navigate('RequestBanner')}
                     >
                       <Ionicons name="add-circle-outline" size={20} color="#fff" />
-                      <Text style={styles.primaryButtonText}>Agregar banner</Text>
+                      <Text style={styles.primaryButtonText}>Solicitar banner</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -611,6 +672,27 @@ const styles = StyleSheet.create({
   },
   bannerPreview: {
     marginTop: 8,
+  },
+  bannerStatusBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    backgroundColor: '#f5f5f5',
+    borderRadius: 20,
+    alignSelf: 'flex-start',
+  },
+  bannerStatusText: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  bannerImage: {
+    width: '100%',
+    height: 120,
+    borderRadius: 12,
+    marginBottom: 12,
   },
   bannerPreviewLabel: {
     fontSize: 14,

@@ -13,14 +13,13 @@ import {
   RefreshControl,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { shopService, productService } from '../services/api';
-import { Shop } from '../types/product.types';
+import { shopService, productService, categoryService } from '../services/api';
+import { Shop, Category } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ImageWithFallback from '../components/ImageWithFallback';
-import CategoryBanner from '../components/CategoryBanner';
-import { CATEGORY_IDS } from '../constants/categories';
+import { LinearGradient } from 'expo-linear-gradient';
 
 interface ShopDetailScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -32,6 +31,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   const { user } = useAuth();
   const { getTotalItems } = useCart();
   const [shop, setShop] = useState<Shop | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
 
   // Solo los mayoristas NO deben ver el carrito (solo venden)
   // Los minoristas SÍ pueden comprar (de mayoristas)
@@ -39,6 +39,10 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   const [totalProducts, setTotalProducts] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Estados para secciones colapsables
+  const [scheduleExpanded, setScheduleExpanded] = useState(false);
+  const [fiscalExpanded, setFiscalExpanded] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -69,6 +73,19 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
       const shopRes = await shopService.getById(shopId);
       setShop(shopRes);
 
+      // Obtener categorías del backend
+      try {
+        const categoriesRes = await categoryService.getAll();
+        // Solo categorías principales (sin parentId) y activas
+        const mainCategories = categoriesRes.categories
+          .filter(cat => !cat.parentId && cat.isActive)
+          .sort((a, b) => a.order - b.order);
+        setCategories(mainCategories);
+      } catch (e) {
+        console.log('Error loading categories:', e);
+        setCategories([]);
+      }
+
       // Obtener solo el conteo de productos
       try {
         const productsRes = await productService.getByShop(shopId, { page: 1, limit: 1 });
@@ -86,7 +103,6 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     }
   };
 
-
   const onRefresh = async () => {
     setRefreshing(true);
     await fetchData();
@@ -99,11 +115,35 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     }
   };
 
+  const handleWhatsApp = () => {
+    if (shop?.phone) {
+      Linking.openURL(`https://wa.me/${shop.phone.replace(/\D/g, '')}`);
+    }
+  };
+
   const handleDirections = () => {
     if (shop?.latitude && shop?.longitude) {
       const url = `https://www.google.com/maps/dir/?api=1&destination=${shop.latitude},${shop.longitude}`;
       Linking.openURL(url);
     }
+  };
+
+  const handleEmail = () => {
+    if (shop?.email) {
+      Linking.openURL(`mailto:${shop.email}`);
+    }
+  };
+
+  // Función para obtener el día actual
+  const getCurrentDay = (): string => {
+    const days = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+    return days[new Date().getDay()];
+  };
+
+  // Función para obtener el horario de hoy
+  const getTodaySchedule = () => {
+    const today = getCurrentDay();
+    return shop?.schedule?.[today];
   };
 
   if (loading) {
@@ -122,6 +162,9 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     );
   }
 
+  const todaySchedule = getTodaySchedule();
+  const currentDay = getCurrentDay();
+
   return (
     <View style={styles.container}>
       <ScrollView
@@ -133,246 +176,340 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
           />
         }
       >
-        {/* Header con banner */}
-        <View style={styles.bannerContainer}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-          >
-            <Ionicons name="arrow-back" size={24} color="#fff" />
-          </TouchableOpacity>
-          {canAddToCart && (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Cart')}
-              style={styles.cartButton}
-            >
-              <Ionicons name="cart-outline" size={24} color="#fff" />
-              {getTotalItems() > 0 && (
-                <View style={styles.cartBadge}>
-                  <Text style={styles.cartBadgeText}>{`${getTotalItems()}`}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          )}
-          {shop.banner ? (
-            <Image source={{ uri: shop.banner }} style={styles.banner} />
-          ) : (
-            <View style={[styles.banner, { backgroundColor: COLORS.primary }]}>
-              <Ionicons name="storefront" size={60} color="rgba(255,255,255,0.3)" />
-            </View>
-          )}
-          <View style={styles.logoContainer}>
-            <ImageWithFallback
-              uri={shop.logo}
-              style={styles.logo}
-              resizeMode="contain"
+        {/* Header con banner mejorado */}
+        <View style={styles.bannerSection}>
+          <View style={styles.bannerContainer}>
+            {shop.banner ? (
+              <Image source={{ uri: shop.banner }} style={styles.banner} />
+            ) : (
+              <View style={[styles.banner, { backgroundColor: COLORS.primary }]}>
+                <Ionicons name="storefront" size={60} color="rgba(255,255,255,0.3)" />
+              </View>
+            )}
+
+            {/* Gradient overlay */}
+            <LinearGradient
+              colors={['rgba(0,0,0,0.4)', 'transparent', 'rgba(0,0,0,0.6)']}
+              style={styles.gradientOverlay}
             />
+
+            {/* Botón atrás */}
+            <TouchableOpacity
+              onPress={() => navigation.goBack()}
+              style={styles.backButton}
+            >
+              <Ionicons name="arrow-back" size={24} color="#fff" />
+            </TouchableOpacity>
+
+            {/* Botón carrito */}
+            {canAddToCart && (
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Cart')}
+                style={styles.cartButton}
+              >
+                <Ionicons name="cart-outline" size={24} color="#fff" />
+                {getTotalItems() > 0 && (
+                  <View style={styles.cartBadge}>
+                    <Text style={styles.cartBadgeText}>{`${getTotalItems()}`}</Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            )}
+          </View>
+
+          {/* Logo centrado - posicionado sobre el banner */}
+          <View style={styles.centeredLogoWrapper}>
+            <View style={styles.centeredLogoContainer}>
+              <ImageWithFallback
+                uri={shop.logo}
+                style={styles.centeredLogo}
+                resizeMode="contain"
+              />
+            </View>
           </View>
         </View>
 
-        {/* Información de la tienda */}
-        <View style={styles.infoContainer}>
-          <View style={styles.infoHeader}>
-            <View style={styles.infoLeft}>
-              <Text style={styles.shopName}>{shop.name}</Text>
-              <View style={styles.badgesRow}>
-                <View style={styles.typeBadge}>
-                  <Text style={styles.typeText}>
-                    {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
-                  </Text>
-                </View>
-                {shop.isOpenNow && (
-                  <View style={styles.openBadge}>
-                    <View style={styles.openDot} />
-                    <Text style={styles.openText}>Abierto</Text>
-                  </View>
-                )}
-              </View>
+        {/* Header centrado con nombre y badges */}
+        <View style={styles.headerContainer}>
+
+          {/* Nombre de la tienda centrado */}
+          <Text style={styles.shopNameCentered}>{shop.name}</Text>
+
+          {/* Badges centrados */}
+          <View style={styles.badgesCentered}>
+            <View style={styles.typeBadge}>
+              <Text style={styles.typeText}>
+                {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
+              </Text>
             </View>
+            {shop.isOpenNow && (
+              <View style={styles.openBadge}>
+                <View style={styles.openDot} />
+                <Text style={styles.openText}>Abierto</Text>
+              </View>
+            )}
+            {!shop.isOpenNow && (
+              <View style={styles.closedBadge}>
+                <View style={styles.closedDot} />
+                <Text style={styles.closedText}>Cerrado</Text>
+              </View>
+            )}
           </View>
-          {shop.description && (
-            <Text style={styles.description}>{shop.description}</Text>
+        </View>
+
+        {/* Descripción */}
+        {shop.description && (
+          <View style={styles.descriptionCard}>
+            <Text style={styles.descriptionText}>{shop.description}</Text>
+          </View>
+        )}
+
+        {/* Botones de contacto destacados */}
+        <View style={styles.contactButtonsRow}>
+          <TouchableOpacity style={styles.contactButton} onPress={handleCall}>
+            <View style={styles.contactButtonCircle}>
+              <Ionicons name="call" size={24} color={COLORS.primary} />
+            </View>
+            <Text style={styles.contactButtonText}>Llamar</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.contactButton} onPress={handleWhatsApp}>
+            <View style={styles.contactButtonCircle}>
+              <Ionicons name="logo-whatsapp" size={24} color={COLORS.primary} />
+            </View>
+            <Text style={styles.contactButtonText}>WhatsApp</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity style={styles.contactButton} onPress={handleDirections}>
+            <View style={styles.contactButtonCircle}>
+              <Ionicons name="navigate" size={24} color={COLORS.primary} />
+            </View>
+            <Text style={styles.contactButtonText}>Cómo llegar</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Sección de Categorías mejorada */}
+        <View style={styles.sectionContainer}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="pricetags-outline" size={20} color={COLORS.primary} />
+            <Text style={styles.sectionTitle}>Categorías</Text>
+          </View>
+
+          {categories.length > 0 ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.categoriesScroll}
+              contentContainerStyle={styles.categoriesScrollContent}
+            >
+              {categories.map((category) => (
+                <TouchableOpacity
+                  key={category.id}
+                  style={styles.categoryChip}
+                  onPress={() => {
+                    navigation.navigate('ProductList', {
+                      shopId: shop.id,
+                      title: category.name,
+                      shopName: shop.name,
+                      categoryId: category.id,
+                    });
+                  }}
+                >
+                  <Text style={styles.categoryChipText}>{category.name}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          ) : (
+            <View style={styles.noCategoriesContainer}>
+              <Ionicons name="folder-open-outline" size={40} color="#ccc" />
+              <Text style={styles.noCategoriesText}>No hay categorías disponibles</Text>
+            </View>
           )}
 
-          {/* Botones de acción rápida */}
-          <View style={styles.quickActions}>
-            <TouchableOpacity style={styles.quickActionButton} onPress={handleCall}>
-              <Ionicons name="call" size={20} color={COLORS.primary} />
-              <Text style={styles.quickActionText}>Llamar</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.quickActionButton} onPress={handleDirections}>
-              <Ionicons name="navigate" size={20} color={COLORS.primary} />
-              <Text style={styles.quickActionText}>Cómo llegar</Text>
-            </TouchableOpacity>
+          {/* Botón Ver Catálogo Completo */}
+          {totalProducts > 0 && (
             <TouchableOpacity
-              style={styles.quickActionButton}
-              onPress={() => {
-                if (shop.phone) Linking.openURL(`https://wa.me/${shop.phone.replace(/\D/g, '')}`);
-              }}
+              style={styles.catalogButton}
+              onPress={() =>
+                navigation.navigate('ProductList', {
+                  shopId: shop.id,
+                  title: `Catálogo de ${shop.name}`,
+                  shopName: shop.name,
+                })
+              }
             >
-              <Ionicons name="logo-whatsapp" size={20} color={COLORS.primary} />
-              <Text style={styles.quickActionText}>WhatsApp</Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Categorías */}
-          <View style={styles.categoriesSection}>
-            <Text style={styles.categoriesSectionTitle}>Categorías</Text>
-            <CategoryBanner
-              title="Alimentos"
-              colors={[COLORS.primary, '#FFFFFF']}
-              image={require('../../assets/images/alimento.png')}
-              onPress={() => {
-                navigation.navigate('ProductList', {
-                  shopId: shop.id,
-                  title: 'Alimentos',
-                  shopName: shop.name,
-                  categoryId: CATEGORY_IDS.ALIMENTOS,
-                });
-              }}
-            />
-            <CategoryBanner
-              title="Juguetes"
-              colors={[COLORS.primary, '#FFFFFF']}
-              image={require('../../assets/images/juguetes.png')}
-              onPress={() => {
-                navigation.navigate('ProductList', {
-                  shopId: shop.id,
-                  title: 'Juguetes',
-                  shopName: shop.name,
-                  categoryId: CATEGORY_IDS.JUGUETES,
-                });
-              }}
-            />
-            <CategoryBanner
-              title="Higiene y Cuidado"
-              colors={[COLORS.primary, '#FFFFFF']}
-              image={require('../../assets/images/Higiene.png')}
-              onPress={() => {
-                navigation.navigate('ProductList', {
-                  shopId: shop.id,
-                  title: 'Higiene y Cuidado',
-                  shopName: shop.name,
-                  categoryId: CATEGORY_IDS.HIGIENE_Y_CUIDADO,
-                });
-              }}
-            />
-            <CategoryBanner
-              title="Salud y Medicamentos"
-              colors={[COLORS.primary, '#FFFFFF']}
-              image={require('../../assets/images/salud.png')}
-              onPress={() => {
-                navigation.navigate('ProductList', {
-                  shopId: shop.id,
-                  title: 'Salud y Medicamentos',
-                  shopName: shop.name,
-                  categoryId: CATEGORY_IDS.SALUD_Y_MEDICAMENTOS,
-                });
-              }}
-            />
-
-            {/* Botón Ver Catálogo Completo */}
-            {totalProducts > 0 && (
-              <TouchableOpacity
-                style={styles.catalogButton}
-                onPress={() =>
-                  navigation.navigate('ProductList', {
-                    shopId: shop.id,
-                    title: `Catálogo de ${shop.name}`,
-                    shopName: shop.name,
-                  })
-                }
-              >
-                <View style={styles.catalogButtonContent}>
-                  <Ionicons name="grid-outline" size={22} color="#fff" />
-                  <Text style={styles.catalogButtonText} numberOfLines={1}>Ver Catálogo Completo</Text>
+              <View style={styles.catalogButtonLeft}>
+                <Ionicons name="grid-outline" size={22} color={COLORS.primary} />
+                <View style={styles.catalogButtonTextContainer}>
+                  <Text style={styles.catalogButtonText}>Ver Catálogo Completo</Text>
                   <Text style={styles.catalogButtonCount}>
                     {totalProducts} producto{totalProducts !== 1 ? 's' : ''}
                   </Text>
                 </View>
-                <Ionicons name="chevron-forward" size={24} color="#fff" />
-              </TouchableOpacity>
-            )}
-          </View>
+              </View>
+              <Ionicons name="chevron-forward" size={24} color={COLORS.primary} />
+            </TouchableOpacity>
+          )}
         </View>
 
-        {/* Información adicional */}
-        <View style={styles.additionalInfo}>
-          {/* Horarios */}
-          {shop.schedule && Object.keys(shop.schedule).length > 0 && (
-            <View style={styles.infoCard}>
-              <View style={styles.infoCardHeader}>
+        {/* Sección de Horarios colapsable */}
+        {shop.schedule && Object.keys(shop.schedule).length > 0 && (
+          <View style={styles.sectionContainer}>
+            <TouchableOpacity
+              style={styles.scheduleHeader}
+              onPress={() => setScheduleExpanded(!scheduleExpanded)}
+            >
+              <View style={styles.scheduleHeaderLeft}>
                 <Ionicons name="time-outline" size={20} color={COLORS.primary} />
-                <Text style={styles.infoCardTitle}>Horarios</Text>
-              </View>
-              {Object.entries(shop.schedule).map(([day, hours]: [string, any]) => (
-                <View key={day} style={styles.scheduleRow}>
-                  <Text style={styles.scheduleDay}>{getDayName(day)}</Text>
-                  <Text style={styles.scheduleHours}>
-                    {hours.closed ? 'Cerrado' : `${hours.open} - ${hours.close}`}
-                  </Text>
+                <View style={styles.scheduleHeaderInfo}>
+                  <Text style={styles.sectionTitle}>Horarios</Text>
+                  {todaySchedule && (
+                    <Text style={styles.todaySchedulePreview}>
+                      Hoy: {todaySchedule.closed ? 'Cerrado' : `${todaySchedule.open} - ${todaySchedule.close}`}
+                    </Text>
+                  )}
                 </View>
-              ))}
-            </View>
-          )}
+              </View>
+              <View style={styles.scheduleHeaderRight}>
+                {shop.isOpenNow ? (
+                  <View style={styles.openBadgeSmall}>
+                    <Text style={styles.openTextSmall}>Abierto</Text>
+                  </View>
+                ) : (
+                  <View style={styles.closedBadgeSmall}>
+                    <Text style={styles.closedTextSmall}>Cerrado</Text>
+                  </View>
+                )}
+                <Ionicons
+                  name={scheduleExpanded ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color="#666"
+                />
+              </View>
+            </TouchableOpacity>
 
-          {/* Contacto */}
-          <View style={styles.infoCard}>
-            <View style={styles.infoCardHeader}>
-              <Ionicons name="information-circle-outline" size={20} color={COLORS.primary} />
-              <Text style={styles.infoCardTitle}>Información de contacto</Text>
-            </View>
-            <TouchableOpacity style={styles.contactRow} onPress={handleDirections}>
-              <Ionicons name="location-outline" size={18} color="#666" />
-              <Text style={styles.contactText}>
+            {scheduleExpanded && (
+              <View style={styles.scheduleContent}>
+                {Object.entries(shop.schedule).map(([day, hours]: [string, any]) => (
+                  <View
+                    key={day}
+                    style={[
+                      styles.scheduleRow,
+                      currentDay === day && styles.todayHighlight,
+                    ]}
+                  >
+                    <View style={styles.scheduleDayContainer}>
+                      <Text style={[
+                        styles.scheduleDay,
+                        currentDay === day && styles.scheduleDayToday,
+                      ]}>
+                        {getDayName(day)}
+                      </Text>
+                      {currentDay === day && (
+                        <View style={styles.todayBadge}>
+                          <Text style={styles.todayBadgeText}>HOY</Text>
+                        </View>
+                      )}
+                    </View>
+                    <Text style={[
+                      styles.scheduleHours,
+                      currentDay === day && styles.scheduleHoursToday,
+                    ]}>
+                      {hours.closed ? 'Cerrado' : `${hours.open} - ${hours.close}`}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            )}
+          </View>
+        )}
+
+        {/* Información de Contacto */}
+        <View style={styles.sectionContainer}>
+          <View style={styles.sectionHeader}>
+            <Ionicons name="information-circle-outline" size={20} color={COLORS.primary} />
+            <Text style={styles.sectionTitle}>Información de contacto</Text>
+          </View>
+
+          <TouchableOpacity style={styles.contactInfoRow} onPress={handleDirections}>
+            <View style={styles.contactInfoLeft}>
+              <Ionicons name="location-outline" size={20} color={COLORS.primary} />
+              <Text style={styles.contactInfoText} numberOfLines={2}>
                 {shop.address}, {shop.city}, {shop.province}
               </Text>
-            </TouchableOpacity>
-            {shop.phone && (
-              <TouchableOpacity style={styles.contactRow} onPress={handleCall}>
-                <Ionicons name="call-outline" size={18} color="#666" />
-                <Text style={styles.contactText}>{shop.phone}</Text>
-              </TouchableOpacity>
-            )}
-            {shop.email && (
-              <TouchableOpacity
-                style={styles.contactRow}
-                onPress={() => Linking.openURL(`mailto:${shop.email}`)}
-              >
-                <Ionicons name="mail-outline" size={18} color="#666" />
-                <Text style={styles.contactText}>{shop.email}</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Información Fiscal */}
-          {(shop.businessName || shop.cuit || shop.taxType) && (
-            <View style={styles.infoCard}>
-              <View style={styles.infoCardHeader}>
-                <Ionicons name="document-text-outline" size={20} color={COLORS.primary} />
-                <Text style={styles.infoCardTitle}>Información Fiscal</Text>
-              </View>
-              {shop.businessName && (
-                <View style={styles.fiscalRow}>
-                  <Text style={styles.fiscalLabel}>Razón Social:</Text>
-                  <Text style={styles.fiscalValue}>{shop.businessName}</Text>
-                </View>
-              )}
-              {shop.cuit && (
-                <View style={styles.fiscalRow}>
-                  <Text style={styles.fiscalLabel}>CUIT:</Text>
-                  <Text style={styles.fiscalValue}>{formatCuit(shop.cuit)}</Text>
-                </View>
-              )}
-              {shop.taxType && (
-                <View style={styles.fiscalRow}>
-                  <Text style={styles.fiscalLabel}>Condición Fiscal:</Text>
-                  <Text style={styles.fiscalValue}>{getTaxTypeName(shop.taxType)}</Text>
-                </View>
-              )}
             </View>
+            <Ionicons name="chevron-forward" size={20} color="#999" />
+          </TouchableOpacity>
+
+          {shop.phone && (
+            <>
+              <View style={styles.contactSeparator} />
+              <TouchableOpacity style={styles.contactInfoRow} onPress={handleCall}>
+                <View style={styles.contactInfoLeft}>
+                  <Ionicons name="call-outline" size={20} color={COLORS.primary} />
+                  <Text style={styles.contactInfoText}>{shop.phone}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#999" />
+              </TouchableOpacity>
+            </>
+          )}
+
+          {shop.email && (
+            <>
+              <View style={styles.contactSeparator} />
+              <TouchableOpacity style={styles.contactInfoRow} onPress={handleEmail}>
+                <View style={styles.contactInfoLeft}>
+                  <Ionicons name="mail-outline" size={20} color={COLORS.primary} />
+                  <Text style={styles.contactInfoText}>{shop.email}</Text>
+                </View>
+                <Ionicons name="chevron-forward" size={20} color="#999" />
+              </TouchableOpacity>
+            </>
           )}
         </View>
+
+        {/* Información Fiscal (colapsable) */}
+        {(shop.businessName || shop.cuit || shop.taxType) && (
+          <View style={styles.sectionContainer}>
+            <TouchableOpacity
+              style={styles.fiscalHeader}
+              onPress={() => setFiscalExpanded(!fiscalExpanded)}
+            >
+              <View style={styles.fiscalHeaderLeft}>
+                <Ionicons name="document-text-outline" size={20} color={COLORS.primary} />
+                <Text style={styles.sectionTitle}>Información Fiscal</Text>
+              </View>
+              <Ionicons
+                name={fiscalExpanded ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color="#666"
+              />
+            </TouchableOpacity>
+
+            {fiscalExpanded && (
+              <View style={styles.fiscalContent}>
+                {shop.businessName && (
+                  <View style={styles.fiscalRow}>
+                    <Text style={styles.fiscalLabel}>Razón Social</Text>
+                    <Text style={styles.fiscalValue}>{shop.businessName}</Text>
+                  </View>
+                )}
+                {shop.cuit && (
+                  <View style={styles.fiscalRow}>
+                    <Text style={styles.fiscalLabel}>CUIT</Text>
+                    <Text style={styles.fiscalValue}>{formatCuit(shop.cuit)}</Text>
+                  </View>
+                )}
+                {shop.taxType && (
+                  <View style={styles.fiscalRow}>
+                    <Text style={styles.fiscalLabel}>Condición Fiscal</Text>
+                    <Text style={styles.fiscalValue}>{getTaxTypeName(shop.taxType)}</Text>
+                  </View>
+                )}
+              </View>
+            )}
+          </View>
+        )}
 
         <View style={{ height: 100 }} />
       </ScrollView>
@@ -394,7 +531,6 @@ const getDayName = (day: string): string => {
 };
 
 const formatCuit = (cuit: string): string => {
-  // Remover guiones existentes y agregar formato XX-XXXXXXXX-X
   const cleanCuit = cuit.replace(/\D/g, '');
   if (cleanCuit.length === 11) {
     return `${cleanCuit.slice(0, 2)}-${cleanCuit.slice(2, 10)}-${cleanCuit.slice(10)}`;
@@ -422,9 +558,36 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: '#F5F5F5',
   },
+
+  // Banner mejorado
+  bannerSection: {
+    position: 'relative',
+    marginBottom: 50, // Espacio para el logo que sobresale
+  },
   bannerContainer: {
     position: 'relative',
-    height: 200,
+    height: 220,
+  },
+  banner: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  gradientOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  centeredLogoWrapper: {
+    position: 'absolute',
+    bottom: -50,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 10,
   },
   backButton: {
     position: 'absolute',
@@ -460,60 +623,49 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
   },
-  banner: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
+
+  // Header centrado
+  headerContainer: {
     alignItems: 'center',
+    paddingTop: 8,
+    paddingBottom: 20,
+    backgroundColor: '#fff',
   },
-  logoContainer: {
-    position: 'absolute',
-    bottom: -40,
-    left: 20,
+  centeredLogoContainer: {
     backgroundColor: '#fff',
     borderRadius: 50,
     padding: 4,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
+    shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowRadius: 12,
+    elevation: 8,
   },
-  logo: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+  centeredLogo: {
+    width: 90,
+    height: 90,
+    borderRadius: 45,
   },
-  infoContainer: {
-    backgroundColor: '#fff',
-    paddingTop: 50,
-    paddingHorizontal: 20,
-    paddingBottom: 20,
-  },
-  infoHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  infoLeft: {
-    flex: 1,
-  },
-  shopName: {
-    fontSize: 24,
+  shopNameCentered: {
+    fontSize: 22,
     fontWeight: 'bold',
     color: COLORS.text,
-    marginBottom: 8,
+    textAlign: 'center',
+    marginTop: 12,
+    paddingHorizontal: 20,
   },
-  badgesRow: {
+  badgesCentered: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
+    marginTop: 10,
   },
   typeBadge: {
     backgroundColor: COLORS.primary,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 14,
   },
   typeText: {
     fontSize: 12,
@@ -525,9 +677,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     backgroundColor: '#E8F5E9',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
   },
   openDot: {
     width: 8,
@@ -540,133 +692,319 @@ const styles = StyleSheet.create({
     color: '#4CAF50',
     fontWeight: '600',
   },
-  description: {
-    fontSize: 14,
-    color: '#666',
-    lineHeight: 20,
-    marginTop: 12,
-  },
-  quickActions: {
-    flexDirection: 'row',
-    marginTop: 16,
-    gap: 12,
-  },
-  quickActionButton: {
-    flex: 1,
+  closedBadge: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#F0F9F6',
-    paddingVertical: 12,
-    borderRadius: 12,
     gap: 6,
+    backgroundColor: '#FFEBEE',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 14,
   },
-  quickActionText: {
-    fontSize: 13,
-    color: COLORS.primary,
+  closedDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#F44336',
+  },
+  closedText: {
+    fontSize: 12,
+    color: '#F44336',
     fontWeight: '600',
   },
-  categoriesSection: {
-    marginTop: 20,
-  },
-  categoriesSectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text,
-    marginBottom: 16,
-  },
-  catalogButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.primary,
-    marginTop: 16,
-    paddingVertical: 16,
-    paddingHorizontal: 20,
-    borderRadius: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
-  },
-  catalogButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    flex: 1,
-  },
-  catalogButtonText: {
-    fontSize: 16,
-    color: '#fff',
-    fontWeight: '700',
-    flexShrink: 1,
-  },
-  catalogButtonCount: {
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.9)',
-    fontWeight: '600',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  additionalInfo: {
-    paddingHorizontal: 20,
-    gap: 16,
-  },
-  infoCard: {
+
+  // Descripción
+  descriptionCard: {
     backgroundColor: '#fff',
-    borderRadius: 12,
+    marginHorizontal: 16,
+    marginTop: 12,
     padding: 16,
+    borderRadius: 12,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
     elevation: 2,
   },
-  infoCardHeader: {
+  descriptionText: {
+    fontSize: 14,
+    color: '#666',
+    lineHeight: 22,
+  },
+
+  // Botones de contacto circulares
+  contactButtonsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingVertical: 20,
+    paddingHorizontal: 40,
+    backgroundColor: '#F0F9F6',
+    marginTop: 12,
+  },
+  contactButton: {
+    alignItems: 'center',
+  },
+  contactButtonCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: '#fff',
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  contactButtonText: {
+    fontSize: 12,
+    color: COLORS.primary,
+    fontWeight: '600',
+  },
+
+  // Secciones
+  sectionContainer: {
+    backgroundColor: '#fff',
+    marginHorizontal: 16,
+    marginTop: 12,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+    overflow: 'hidden',
+  },
+  sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 12,
-    paddingBottom: 12,
+    padding: 16,
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
   },
-  infoCardTitle: {
+  sectionTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: COLORS.text,
   },
+
+  // Categorías horizontales
+  categoriesScroll: {
+    paddingVertical: 12,
+  },
+  categoriesScrollContent: {
+    paddingHorizontal: 16,
+    gap: 10,
+  },
+  categoryChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    marginRight: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+  },
+  categoryChipText: {
+    color: COLORS.primary,
+    fontWeight: '600',
+    fontSize: 14,
+  },
+  noCategoriesContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 30,
+  },
+  noCategoriesText: {
+    marginTop: 10,
+    fontSize: 14,
+    color: '#999',
+  },
+
+  // Botón catálogo
+  catalogButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F0F9F6',
+    margin: 16,
+    marginTop: 4,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+  },
+  catalogButtonLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  catalogButtonTextContainer: {
+    flex: 1,
+  },
+  catalogButtonText: {
+    fontSize: 15,
+    color: COLORS.primary,
+    fontWeight: '700',
+  },
+  catalogButtonCount: {
+    fontSize: 12,
+    color: '#666',
+    marginTop: 2,
+  },
+
+  // Horarios colapsables
+  scheduleHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+  },
+  scheduleHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flex: 1,
+  },
+  scheduleHeaderInfo: {
+    flex: 1,
+  },
+  todaySchedulePreview: {
+    fontSize: 13,
+    color: '#666',
+    marginTop: 2,
+  },
+  scheduleHeaderRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  openBadgeSmall: {
+    backgroundColor: '#E8F5E9',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  openTextSmall: {
+    fontSize: 11,
+    color: '#4CAF50',
+    fontWeight: '600',
+  },
+  closedBadgeSmall: {
+    backgroundColor: '#FFEBEE',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  closedTextSmall: {
+    fontSize: 11,
+    color: '#F44336',
+    fontWeight: '600',
+  },
+  scheduleContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+  },
   scheduleRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    borderRadius: 8,
+    marginTop: 4,
+  },
+  todayHighlight: {
+    backgroundColor: '#F0F9F6',
+  },
+  scheduleDayContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   scheduleDay: {
     fontSize: 14,
     color: COLORS.text,
   },
+  scheduleDayToday: {
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  todayBadge: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  todayBadgeText: {
+    fontSize: 10,
+    color: '#fff',
+    fontWeight: '700',
+  },
   scheduleHours: {
     fontSize: 14,
     color: '#666',
   },
-  contactRow: {
+  scheduleHoursToday: {
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+
+  // Información de contacto
+  contactInfoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 8,
+    justifyContent: 'space-between',
+    padding: 16,
   },
-  contactText: {
+  contactInfoLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  contactInfoText: {
     fontSize: 14,
     color: '#666',
     flex: 1,
   },
+  contactSeparator: {
+    height: 1,
+    backgroundColor: '#F0F0F0',
+    marginHorizontal: 16,
+  },
+
+  // Información fiscal colapsable
+  fiscalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 16,
+  },
+  fiscalHeaderLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  fiscalContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+  },
   fiscalRow: {
-    paddingVertical: 8,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    borderBottomColor: '#F5F5F5',
   },
   fiscalLabel: {
     fontSize: 12,

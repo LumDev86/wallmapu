@@ -45,14 +45,8 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
   // Verificar si tiene suscripción activa
   const hasActiveSubscription = subscription?.status === 'active';
 
-  console.log('🎫 Subscription state:', {
-    subscription: subscription ? { id: subscription.id, status: subscription.status } : null,
-    hasActiveSubscription
-  });
-
   // Handler para solicitar banner
   const handleRequestBanner = () => {
-    console.log('🚀 handleRequestBanner called, hasActiveSubscription:', hasActiveSubscription);
     if (!hasActiveSubscription) {
       Alert.alert(
         'Suscripción requerida',
@@ -82,17 +76,9 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
   // Fetch suscripción
   const fetchSubscription = useCallback(async (shopId: string) => {
     try {
-      console.log('🔄 Fetching subscription for shop:', shopId);
       const response = await subscriptionService.getByShop(shopId);
-      console.log('✅ Subscription response:', response);
-      console.log('📋 Subscription status:', response?.status);
       setSubscription(response);
     } catch (error: any) {
-      const status = error.response?.status;
-      console.log('❌ Error fetching subscription:', status, error.message);
-      if (status !== 404 && status !== 500) {
-        console.log('Error fetching subscription:', error);
-      }
       setSubscription(null);
     }
   }, []);
@@ -323,24 +309,29 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Text style={styles.quickActionText}>Ver como cliente</Text>
                 </TouchableOpacity>
 
-                <TouchableOpacity
-                  style={[
-                    styles.quickActionCard,
-                    !hasActiveSubscription && styles.quickActionCardDisabled
-                  ]}
-                  onPress={handleRequestBanner}
-                >
-                  <View style={[styles.quickActionIcon, { backgroundColor: '#E8EAF6' }]}>
-                    <Ionicons name="megaphone" size={28} color="#3F51B5" />
-                  </View>
-                  <Text style={styles.quickActionText}>Solicitar Banner</Text>
-                  {!hasActiveSubscription && (
-                    <View style={styles.lockBadge}>
-                      <Ionicons name="lock-closed" size={12} color={COLORS.white} />
-                    </View>
-                  )}
-                </TouchableOpacity>
               </View>
+
+              {/* Botón Solicitar Banner - ancho completo */}
+              <TouchableOpacity
+                style={[
+                  styles.quickActionCardFull,
+                  !hasActiveSubscription && styles.quickActionCardDisabled
+                ]}
+                onPress={handleRequestBanner}
+              >
+                <View style={[styles.quickActionIcon, { backgroundColor: '#E8EAF6', marginBottom: 0 }]}>
+                  <Ionicons name="megaphone" size={28} color="#3F51B5" />
+                </View>
+                <View style={styles.quickActionFullTextContainer}>
+                  <Text style={styles.quickActionText}>Solicitar Banner</Text>
+                  <Text style={styles.quickActionSubtext}>Promociona tu tienda en el Home</Text>
+                </View>
+                {!hasActiveSubscription && (
+                  <View style={styles.lockBadge}>
+                    <Ionicons name="lock-closed" size={12} color={COLORS.white} />
+                  </View>
+                )}
+              </TouchableOpacity>
             </View>
 
             {/* Mis productos recientes */}
@@ -663,6 +654,30 @@ const styles = StyleSheet.create({
     height: 20,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  quickActionCardFull: {
+    width: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  quickActionFullTextContainer: {
+    marginLeft: 12,
+    alignItems: 'center',
+  },
+  quickActionSubtext: {
+    fontSize: 12,
+    color: COLORS.gray,
+    marginTop: 2,
   },
   // Section
   section: {

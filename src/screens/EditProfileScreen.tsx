@@ -11,24 +11,24 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  Keyboard,
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { authService } from '../services/api';
 import { COLORS } from '../constants/colors';
-import { AddressAutocompleteInput } from '../components/AddressAutocompleteInput';
+import LocationPicker, { LocationData } from '../components/LocationPicker';
 
 interface EditProfileScreenProps {
   navigation: MainStackNavigationProp<any>;
 }
 
 const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => {
+  const insets = useSafeAreaInsets();
   const { user, refreshUser } = useAuth();
   const scrollViewRef = useRef<ScrollView>(null);
-  const addressFieldRef = useRef<View>(null);
 
   // Form state
   const [name, setName] = useState(user?.name || '');
@@ -82,23 +82,15 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
     return isValid;
   };
 
-  // Manejador cuando se selecciona un lugar del autocompletado
-  const handleSelectPlace = (placeDetails: {
-    address: string;
-    city: string;
-    province: string;
-    latitude: number;
-    longitude: number;
-    formattedAddress: string;
-  }) => {
-    console.log('📍 Lugar seleccionado:', placeDetails);
+  // Manejador cuando se selecciona una ubicación del LocationPicker
+  const handleLocationSelected = (location: LocationData) => {
+    console.log('📍 Ubicación seleccionada:', location);
 
-    // Autocompletar todos los campos
-    setAddress(placeDetails.address || placeDetails.formattedAddress);
-    setCity(placeDetails.city);
-    setProvince(placeDetails.province);
-    setLatitude(placeDetails.latitude);
-    setLongitude(placeDetails.longitude);
+    setProvince(location.province);
+    setCity(location.city);
+    setAddress(location.address);
+    setLatitude(location.latitude);
+    setLongitude(location.longitude);
 
     // Limpiar errores
     setErrors({
@@ -139,24 +131,6 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
       console.error('Error picking profile image:', error);
       Alert.alert('Error', 'No se pudo seleccionar la imagen');
     }
-  };
-
-  // Manejador para hacer scroll cuando se muestran sugerencias en el campo de dirección
-  const handleAddressSuggestionsShow = () => {
-    setTimeout(() => {
-      addressFieldRef.current?.measureLayout(
-        scrollViewRef.current as any,
-        (x, y) => {
-          scrollViewRef.current?.scrollTo({
-            y: y - 100, // Scroll un poco antes del campo para dar espacio a las sugerencias
-            animated: true,
-          });
-        },
-        () => {
-          console.log('Error measuring address field layout');
-        }
-      );
-    }, 100);
   };
 
   const geocodeAddress = async (): Promise<{ lat: number; lng: number } | null> => {
@@ -381,70 +355,59 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
               <Text style={styles.sectionTitle}>Ubicación</Text>
             </View>
 
-            {/* Province Field with Autocomplete */}
-            <View style={[styles.inputGroup, { zIndex: 3000 }]}>
+            {/* LocationPicker - abre modal con mapa */}
+            <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                Provincia <Text style={styles.required}>*</Text>
+                Seleccionar ubicación <Text style={styles.required}>*</Text>
               </Text>
-              <AddressAutocompleteInput
-                value={province}
-                onChangeText={setProvince}
-                onSelectPlace={handleSelectPlace}
-                placeholder="Ej: Buenos Aires, Córdoba..."
-                icon="map-outline"
-                types={['(regions)']}
-                editable={!loading}
-                error={!!errors.province}
+              <LocationPicker
+                onLocationSelected={handleLocationSelected}
+                initialLocation={
+                  typeof latitude === 'number' && typeof longitude === 'number'
+                    ? { address, latitude, longitude, province, city }
+                    : undefined
+                }
               />
-              {errors.province ? <Text style={styles.errorText}>{errors.province}</Text> : null}
+              {(errors.province || errors.city || errors.address) && (
+                <Text style={styles.errorText}>
+                  {errors.province || errors.city || errors.address}
+                </Text>
+              )}
             </View>
 
-            {/* City Field with Autocomplete */}
-            <View style={[styles.inputGroup, { zIndex: 2000 }]}>
-              <Text style={styles.label}>
-                Ciudad <Text style={styles.required}>*</Text>
-              </Text>
-              <AddressAutocompleteInput
-                value={city}
-                onChangeText={setCity}
-                onSelectPlace={handleSelectPlace}
-                placeholder="Ej: Mar del Plata, Rosario..."
-                icon="business-outline"
-                types={['(cities)']}
-                editable={!loading}
-                error={!!errors.city}
-              />
-              {errors.city ? <Text style={styles.errorText}>{errors.city}</Text> : null}
-            </View>
-
-            {/* Address Field with Autocomplete */}
-            <View ref={addressFieldRef} style={[styles.inputGroup, { zIndex: 1000 }]}>
-              <Text style={styles.label}>
-                Dirección completa <Text style={styles.required}>*</Text>
-              </Text>
-              <Text style={styles.helperText}>
-                Escribe y selecciona de las sugerencias para autocompletar
-              </Text>
-              <AddressAutocompleteInput
-                value={address}
-                onChangeText={setAddress}
-                onSelectPlace={handleSelectPlace}
-                onSuggestionsShow={handleAddressSuggestionsShow}
-                placeholder="Calle, Número, Ciudad, Provincia"
-                icon="home-outline"
-                types={['address']}
-                editable={!loading}
-                error={!!errors.address}
-              />
-              {errors.address ? <Text style={styles.errorText}>{errors.address}</Text> : null}
-            </View>
+            {/* Campos de solo lectura mostrando la ubicación seleccionada */}
+            {(province || city || address) && (
+              <View style={styles.locationPreview}>
+                {province ? (
+                  <View style={styles.locationPreviewRow}>
+                    <Ionicons name="map-outline" size={18} color={COLORS.primary} />
+                    <Text style={styles.locationPreviewLabel}>Provincia:</Text>
+                    <Text style={styles.locationPreviewValue}>{province}</Text>
+                  </View>
+                ) : null}
+                {city ? (
+                  <View style={styles.locationPreviewRow}>
+                    <Ionicons name="business-outline" size={18} color={COLORS.primary} />
+                    <Text style={styles.locationPreviewLabel}>Ciudad:</Text>
+                    <Text style={styles.locationPreviewValue}>{city}</Text>
+                  </View>
+                ) : null}
+                {address ? (
+                  <View style={styles.locationPreviewRow}>
+                    <Ionicons name="home-outline" size={18} color={COLORS.primary} />
+                    <Text style={styles.locationPreviewLabel}>Dirección:</Text>
+                    <Text style={styles.locationPreviewValue} numberOfLines={2}>{address}</Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
           </View>
 
           <View style={styles.bottomPadding} />
         </ScrollView>
 
         {/* Save Button */}
-        <View style={styles.buttonContainer}>
+        <View style={[styles.buttonContainer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
           <TouchableOpacity
             style={[styles.saveButton, loading && styles.saveButtonDisabled]}
             onPress={handleSave}
@@ -623,7 +586,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 16,
     borderTopWidth: 1,
     borderTopColor: '#E0E0E0',
     shadowColor: '#000',
@@ -653,6 +615,30 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: 'bold',
     color: '#fff',
+  },
+  locationPreview: {
+    backgroundColor: COLORS.inputBackground,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  locationPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    gap: 8,
+  },
+  locationPreviewLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  locationPreviewValue: {
+    flex: 1,
+    fontSize: 14,
+    color: '#666',
   },
 });
 

@@ -351,7 +351,7 @@ const CartScreen = () => {
         style={styles.shopButton}
         onPress={() => navigation.navigate('HomeTabs', undefined)}
       >
-        <Text style={styles.shopButtonText}>Explorar Productos</Text>
+        <Text style={styles.shopButtonText}>Explorar Tiendas</Text>
       </TouchableOpacity>
     </View>
   );

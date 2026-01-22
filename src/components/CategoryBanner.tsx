@@ -1,15 +1,17 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, ImageSourcePropType } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 
 interface CategoryBannerProps {
   title: string;
   colors: [string, string];
-  image: ImageSourcePropType;
+  image?: ImageSourcePropType;
+  imageUrl?: string;
   onPress?: () => void;
 }
 
-const CategoryBanner: React.FC<CategoryBannerProps> = ({ title, colors, image, onPress }) => {
+const CategoryBanner: React.FC<CategoryBannerProps> = ({ title, colors, image, imageUrl, onPress }) => {
   const Component = onPress ? TouchableOpacity : View;
 
   return (
@@ -21,7 +23,15 @@ const CategoryBanner: React.FC<CategoryBannerProps> = ({ title, colors, image, o
         style={styles.gradient}
       >
         <Text style={styles.title}>{title}</Text>
-        <Image source={image} style={styles.image} resizeMode="contain" />
+        {imageUrl ? (
+          <Image source={{ uri: imageUrl }} style={styles.image} resizeMode="contain" />
+        ) : image ? (
+          <Image source={image} style={styles.image} resizeMode="contain" />
+        ) : (
+          <View style={styles.iconPlaceholder}>
+            <Ionicons name="paw" size={40} color="rgba(255,255,255,0.5)" />
+          </View>
+        )}
       </LinearGradient>
     </Component>
   );
@@ -49,6 +59,12 @@ const styles = StyleSheet.create({
   image: {
     width: 80,
     height: '100%',
+  },
+  iconPlaceholder: {
+    width: 80,
+    height: 70,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });
 

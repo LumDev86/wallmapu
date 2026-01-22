@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { productService, categoryService } from '../services/api';
 import { Category, ImageFile } from '../types/product.types';
 import { COLORS } from '../constants/colors';
@@ -46,6 +47,7 @@ interface FormErrors {
 }
 
 const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, route }) => {
+  const insets = useSafeAreaInsets();
   const { shopId } = route.params;
 
   // Form state
@@ -492,7 +494,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
       </ScrollView>
 
       {/* Submit Button */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
         <TouchableOpacity
           style={[styles.submitButton, loading && styles.submitButtonDisabled]}
           onPress={handleSubmit}
@@ -679,7 +681,8 @@ const styles = StyleSheet.create({
     color: COLORS.text,
   },
   footer: {
-    padding: 16,
+    paddingHorizontal: 16,
+    paddingTop: 16,
     backgroundColor: COLORS.white,
     borderTopWidth: 1,
     borderTopColor: '#E0E0E0',

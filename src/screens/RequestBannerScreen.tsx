@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,10 @@ import {
   TouchableOpacity,
   Alert,
   ActivityIndicator,
-  SafeAreaView,
+  RefreshControl,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../constants/colors';
 import { bannerService } from '../services/api';
@@ -56,9 +57,12 @@ export default function RequestBannerScreen() {
     }
   }, []);
 
-  useEffect(() => {
-    fetchExistingBanner();
-  }, [fetchExistingBanner]);
+  // Cargar banner existente cada vez que la pantalla gana foco
+  useFocusEffect(
+    useCallback(() => {
+      fetchExistingBanner();
+    }, [fetchExistingBanner])
+  );
 
   const validateForm = (): boolean => {
     const newErrors: { title?: string } = {};
@@ -257,7 +261,7 @@ export default function RequestBannerScreen() {
 
   if (loading) {
     return (
-      <SafeAreaView style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
             <Ionicons name="arrow-back" size={24} color={COLORS.text} />
@@ -279,7 +283,7 @@ export default function RequestBannerScreen() {
       existingBanner.status === BannerStatus.ACTIVE);
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={COLORS.text} />

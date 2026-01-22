@@ -1076,9 +1076,11 @@ export const bannerService = {
   /**
    * Obtener banners activos para mostrar en Home
    * GET /api/banners/active
+   * @param viewerRole - Rol del usuario que visualiza (client, retailer, wholesaler)
    */
-  getActiveBanners: async (): Promise<Banner[]> => {
-    const response = await api.get<Banner[]>('/banners/active');
+  getActiveBanners: async (viewerRole?: string): Promise<Banner[]> => {
+    const params = viewerRole ? { viewerRole } : {};
+    const response = await api.get<Banner[]>('/banners/active', { params });
     return response.data;
   },
 

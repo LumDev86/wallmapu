@@ -88,10 +88,12 @@ interface PlacePrediction {
   };
 }
 
-interface LocationData {
+export interface LocationData {
   address: string;
   latitude: number;
   longitude: number;
+  province: string;
+  city: string;
 }
 
 interface LocationPickerProps {
@@ -190,10 +192,28 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
 
       if (data.status === 'OK' && data.result?.geometry?.location) {
         const { lat, lng } = data.result.geometry.location;
+
+        // Extraer province y city de los address_components
+        let province = '';
+        let city = '';
+        const addressComponents = data.result.address_components || [];
+
+        for (const component of addressComponents) {
+          const types = component.types || [];
+          if (types.includes('administrative_area_level_1')) {
+            province = component.long_name;
+          }
+          if (types.includes('locality') || types.includes('administrative_area_level_2')) {
+            if (!city) city = component.long_name;
+          }
+        }
+
         const newLocation = {
           address: description,
           latitude: lat,
           longitude: lng,
+          province,
+          city,
         };
 
         setMarkerPosition({ latitude: lat, longitude: lng });
@@ -243,6 +263,8 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
         address: formattedAddress,
         latitude,
         longitude,
+        province: address.region || '',
+        city: address.city || '',
       };
 
       setMarkerPosition({ latitude, longitude });
@@ -291,6 +313,8 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
         address: formattedAddress,
         latitude,
         longitude,
+        province: address.region || '',
+        city: address.city || '',
       };
 
       setSelectedLocation(newLocation);
@@ -335,9 +359,11 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                 <Text style={styles.inputText} numberOfLines={1}>
                   {selectedLocation.address}
                 </Text>
-                <Text style={styles.inputSubtext}>
-                  {selectedLocation.latitude.toFixed(6)}, {selectedLocation.longitude.toFixed(6)}
-                </Text>
+                {typeof selectedLocation.latitude === 'number' && typeof selectedLocation.longitude === 'number' && (
+                  <Text style={styles.inputSubtext}>
+                    {selectedLocation.latitude.toFixed(6)}, {selectedLocation.longitude.toFixed(6)}
+                  </Text>
+                )}
               </>
             ) : (
               <Text style={styles.inputPlaceholder}>Seleccionar ubicación en el mapa</Text>

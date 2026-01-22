@@ -212,7 +212,14 @@ export default function BannersPage() {
                     </TableCell>
                     <TableCell>
                       <div>
-                        <p className="font-medium">{banner.shop?.name || "-"}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-medium">{banner.shop?.name || "-"}</p>
+                          {banner.shop?.shopCode && (
+                            <span className="text-xs px-1.5 py-0.5 rounded bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 font-mono">
+                              {banner.shop.shopCode}
+                            </span>
+                          )}
+                        </div>
                         <p className="text-xs text-muted-foreground">
                           {banner.user?.name || "-"}
                         </p>

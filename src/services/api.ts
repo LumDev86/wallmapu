@@ -111,6 +111,7 @@ export interface SubscriptionStats {
 export interface ShopRanking {
   id: string;
   name: string;
+  shopCode?: string;
   type: 'retailer' | 'wholesaler';
   clickCount: number;
   province?: string;
@@ -125,6 +126,7 @@ export interface ShopRanking {
 export interface Shop {
   id: string;
   name: string;
+  shopCode?: string;
   address: string;
   province?: string;
   city?: string;

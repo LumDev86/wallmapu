@@ -85,6 +85,11 @@ export function ShopsRankingCard() {
                   <div className="flex items-center gap-2">
                     <Store className="h-4 w-4 text-muted-foreground" />
                     <span className="font-medium">{shop.name}</span>
+                    {shop.shopCode && (
+                      <span className="text-xs px-2 py-0.5 rounded-full bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 font-mono">
+                        {shop.shopCode}
+                      </span>
+                    )}
                     <span className={`text-xs px-2 py-0.5 rounded-full ${
                       shop.type === 'wholesaler'
                         ? 'bg-purple-100 text-purple-700 dark:bg-purple-900 dark:text-purple-300'

@@ -237,6 +237,19 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Ionicons name="chevron-forward" size={20} color="#FF9800" />
                 </TouchableOpacity>
               )}
+
+              {/* Código único de tienda */}
+              {shop.shopCode && hasActiveSubscription && (
+                <View style={styles.shopCodeBanner}>
+                  <View style={styles.shopCodeBannerLeft}>
+                    <Ionicons name="qr-code" size={24} color={COLORS.primary} />
+                    <View style={styles.shopCodeBannerText}>
+                      <Text style={styles.shopCodeBannerLabel}>Código de Tienda</Text>
+                      <Text style={styles.shopCodeBannerValue}>{shop.shopCode}</Text>
+                    </View>
+                  </View>
+                </View>
+              )}
             </View>
 
             {/* Estadísticas rápidas */}
@@ -570,6 +583,36 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#F57C00',
     fontWeight: '500',
+  },
+  // Código único de tienda
+  shopCodeBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: '#F0F9F6',
+    borderRadius: 12,
+    padding: 14,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30',
+  },
+  shopCodeBannerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  shopCodeBannerText: {
+    gap: 2,
+  },
+  shopCodeBannerLabel: {
+    fontSize: 12,
+    color: COLORS.gray,
+  },
+  shopCodeBannerValue: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+    letterSpacing: 2,
   },
   // Stats Section
   vendorStatsSection: {

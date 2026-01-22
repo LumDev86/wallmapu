@@ -403,8 +403,8 @@ const MapScreen = () => {
             mapRef.current.animateToRegion({
               latitude: deviceLocation.coords.latitude,
               longitude: deviceLocation.coords.longitude,
-              latitudeDelta: 0.05,
-              longitudeDelta: 0.05,
+              latitudeDelta: 0.015, // Radio cercano (~1.5km)
+              longitudeDelta: 0.015,
             }, 500);
           }
         }, 100); // Delay muy corto solo para asegurar que el mapa esté listo
@@ -421,8 +421,8 @@ const MapScreen = () => {
           mapRef.current.animateToRegion({
             latitude: deviceLocation.coords.latitude,
             longitude: deviceLocation.coords.longitude,
-            latitudeDelta: 0.05, // Radio más cercano (~5km)
-            longitudeDelta: 0.05,
+            latitudeDelta: 0.015, // Radio cercano (~1.5km)
+            longitudeDelta: 0.015,
           }, 800);
         }
       }, 200); // Reducido de 500ms a 200ms
@@ -697,8 +697,8 @@ const MapScreen = () => {
             initialRegion={{
               latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || -32.4827)),
               longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || -58.2363)),
-              latitudeDelta: 0.05, // Radio más cercano (~5km)
-              longitudeDelta: 0.05,
+              latitudeDelta: 0.015, // Radio cercano (~1.5km)
+              longitudeDelta: 0.015,
             }}
             showsUserLocation={false}
             showsMyLocationButton={false}

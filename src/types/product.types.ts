@@ -77,6 +77,9 @@ export interface Shop {
   distance?: number;
   productCount?: number;
   categories?: Category[];
+  // Código único de tienda (generado al pagar suscripción)
+  shopCode?: string;
+  shopCodeGeneratedAt?: string;
 }
 
 export interface Schedule {

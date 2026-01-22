@@ -511,6 +511,22 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                 )}
               </View>
 
+              {/* Código Único de Tienda */}
+              {subscription.status === 'active' && shop?.shopCode && (
+                <View style={styles.shopCodeSection}>
+                  <View style={styles.shopCodeHeader}>
+                    <Ionicons name="qr-code" size={24} color={COLORS.primary} />
+                    <Text style={styles.shopCodeTitle}>Código de Tienda</Text>
+                  </View>
+                  <View style={styles.shopCodeContainer}>
+                    <Text style={styles.shopCodeValue}>{shop.shopCode}</Text>
+                  </View>
+                  <Text style={styles.shopCodeHint}>
+                    Este código único identifica tu tienda en la plataforma
+                  </Text>
+                </View>
+              )}
+
               {/* Action Buttons */}
               <View style={styles.actionButtons}>
                 {subscription.status === 'pending' && (
@@ -1116,6 +1132,48 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.primary,
     fontWeight: '600',
+  },
+  // Código único de tienda
+  shopCodeSection: {
+    backgroundColor: '#F0F9F6',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30',
+  },
+  shopCodeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 12,
+  },
+  shopCodeTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  shopCodeContainer: {
+    backgroundColor: COLORS.white,
+    borderRadius: 8,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    borderStyle: 'dashed',
+  },
+  shopCodeValue: {
+    fontSize: 28,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+    letterSpacing: 4,
+  },
+  shopCodeHint: {
+    fontSize: 12,
+    color: COLORS.gray,
+    textAlign: 'center',
+    marginTop: 10,
   },
 });
 

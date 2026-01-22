@@ -360,4 +360,35 @@ export class SubscriptionsService {
       activeWithAutoRenew: withAutoRenew,
     };
   }
+
+  // -------------------------------------------------------------
+  // 🔵 GENERAR CÓDIGOS PARA TIENDAS EXISTENTES
+  // -------------------------------------------------------------
+  async generateCodesForExistingShops() {
+    // Buscar tiendas activas sin código
+    const shopsWithoutCode = await this.shopRepo.find({
+      where: {
+        status: ShopStatus.ACTIVE,
+        shopCode: null as any,
+      },
+    });
+
+    const generatedShops: { id: string; name: string; shopCode: string }[] = [];
+
+    for (const shop of shopsWithoutCode) {
+      shop.shopCode = await this.generateUniqueShopCode();
+      await this.shopRepo.save(shop);
+      generatedShops.push({
+        id: shop.id,
+        name: shop.name,
+        shopCode: shop.shopCode,
+      });
+    }
+
+    return {
+      message: 'Códigos generados exitosamente',
+      generated: generatedShops.length,
+      shops: generatedShops,
+    };
+  }
 }

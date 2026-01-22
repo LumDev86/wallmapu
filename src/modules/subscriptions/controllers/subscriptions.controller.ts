@@ -267,4 +267,32 @@ export class SubscriptionsController {
       subscriptionId: id
     };
   }
+
+  // -------------------------------------------------------------
+  // 🔵 GENERAR CÓDIGOS PARA TIENDAS EXISTENTES (ADMIN)
+  // -------------------------------------------------------------
+  @Post('generate-shop-codes')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Generar códigos para tiendas existentes (solo admin)',
+    description: 'Genera códigos únicos para todas las tiendas con suscripción activa que no tienen código asignado.'
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Códigos generados exitosamente',
+    schema: {
+      example: {
+        message: 'Códigos generados exitosamente',
+        generated: 5,
+        shops: [
+          { id: 'uuid-1', name: 'Tienda 1', shopCode: 'AAA001' },
+          { id: 'uuid-2', name: 'Tienda 2', shopCode: 'AAA002' }
+        ]
+      }
+    }
+  })
+  async generateShopCodes() {
+    const result = await this.service.generateCodesForExistingShops();
+    return result;
+  }
 }

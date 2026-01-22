@@ -79,12 +79,64 @@ export class SubscriptionsService {
 
     await this.subsRepo.save(sub);
 
-    // Si el usuario tiene shops → activarlos
+    // Si el usuario tiene shops → activarlos y generar código único
     const shops = await this.shopRepo.find({ where: { owner: { id: sub.userId } } });
     for (const shop of shops) {
       shop.status = ShopStatus.ACTIVE;
+
+      // Generar código único si no tiene uno
+      if (!shop.shopCode) {
+        shop.shopCode = await this.generateUniqueShopCode();
+      }
+
       await this.shopRepo.save(shop);
     }
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 GENERAR CÓDIGO ÚNICO DE TIENDA (Formato: AAA001)
+  // -------------------------------------------------------------
+  private async generateUniqueShopCode(): Promise<string> {
+    // Obtener el último código generado
+    const lastShop = await this.shopRepo
+      .createQueryBuilder('shop')
+      .where('shop.shopCode IS NOT NULL')
+      .orderBy('shop.shopCode', 'DESC')
+      .getOne();
+
+    if (!lastShop || !lastShop.shopCode) {
+      // Primer código
+      return 'AAA001';
+    }
+
+    const lastCode = lastShop.shopCode;
+    const letters = lastCode.substring(0, 3); // AAA
+    const number = parseInt(lastCode.substring(3), 10); // 001 -> 1
+
+    if (number < 999) {
+      // Incrementar número: AAA001 -> AAA002
+      return `${letters}${String(number + 1).padStart(3, '0')}`;
+    }
+
+    // Incrementar letras: AAZ999 -> ABA001
+    const newLetters = this.incrementLetters(letters);
+    return `${newLetters}001`;
+  }
+
+  // Incrementar las letras del código (AAA -> AAB -> ... -> AAZ -> ABA)
+  private incrementLetters(letters: string): string {
+    const chars = letters.split('');
+
+    for (let i = 2; i >= 0; i--) {
+      if (chars[i] < 'Z') {
+        chars[i] = String.fromCharCode(chars[i].charCodeAt(0) + 1);
+        return chars.join('');
+      }
+      chars[i] = 'A';
+    }
+
+    // Si llegamos aquí, pasamos de ZZZ -> AAA (reiniciar)
+    return 'AAA';
   }
 
   // -------------------------------------------------------------

@@ -160,6 +160,10 @@ export class Shop {
   @Column({ type: 'int', default: 0 })
   clickCount: number;
 
+  // Código único de tienda (generado al pagar suscripción)
+  @Column({ type: 'varchar', length: 10, nullable: true, unique: true })
+  shopCode: string;
+
   // Relaciones
   @ManyToOne(() => User, (user) => user.shops)
   owner: User;

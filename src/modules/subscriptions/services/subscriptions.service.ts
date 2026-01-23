@@ -197,7 +197,9 @@ export class SubscriptionsService {
 
     const query = this.subsRepo
       .createQueryBuilder('subscription')
-      .leftJoinAndSelect('subscription.user', 'user');
+      .leftJoinAndSelect('subscription.user', 'user')
+      .leftJoin('user.shops', 'shop')
+      .addSelect(['shop.id', 'shop.name', 'shop.shopCode']);
 
     // Filtro de búsqueda por nombre o email
     if (filters.search) {

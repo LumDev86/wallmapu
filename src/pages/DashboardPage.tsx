@@ -1,5 +1,7 @@
+import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useDashboardMetrics } from "@/hooks/useAnalytics";
 import { useTicketStats } from "@/hooks/useTickets";
 import { useSubscriptionStats } from "@/hooks/useSubscriptions";
@@ -7,14 +9,39 @@ import { UserRegistrationChart } from "@/components/dashboard/UserRegistrationCh
 import { SubscriptionTrendChart } from "@/components/dashboard/SubscriptionTrendChart";
 import { ProvinceDistributionChart } from "@/components/dashboard/ProvinceDistributionChart";
 import { ShopsRankingCard } from "@/components/dashboard/ShopsRankingCard";
-import { Users, UserCheck, UserPlus, CreditCard, MessageCircle, TrendingUp, Loader2 } from "lucide-react";
+import { subscriptionsAPI } from "@/services/api";
+import { Users, UserCheck, UserPlus, CreditCard, MessageCircle, TrendingUp, Loader2, QrCode } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 
 export default function DashboardPage() {
   const { data: metrics, isLoading: metricsLoading } = useDashboardMetrics();
   const { data: ticketStats, isLoading: ticketsLoading } = useTicketStats();
   const { data: subStats, isLoading: subsLoading } = useSubscriptionStats();
+  const [generatingCodes, setGeneratingCodes] = useState(false);
+  const { toast } = useToast();
 
   const isLoading = metricsLoading || ticketsLoading || subsLoading;
+
+  const handleGenerateShopCodes = async () => {
+    try {
+      setGeneratingCodes(true);
+      const result = await subscriptionsAPI.generateShopCodes();
+      toast({
+        title: "Códigos generados",
+        description: `Se generaron ${result.generated} códigos de tienda.`,
+      });
+      // Recargar la página para ver los nuevos códigos
+      window.location.reload();
+    } catch (error: any) {
+      toast({
+        title: "Error",
+        description: error.message || "No se pudieron generar los códigos",
+        variant: "destructive",
+      });
+    } finally {
+      setGeneratingCodes(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -194,7 +221,22 @@ export default function DashboardPage() {
         </div>
 
         <div>
-          <h3 className="text-lg font-semibold mb-4">Ranking de Tiendas</h3>
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="text-lg font-semibold">Ranking de Tiendas</h3>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleGenerateShopCodes}
+              disabled={generatingCodes}
+            >
+              {generatingCodes ? (
+                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              ) : (
+                <QrCode className="h-4 w-4 mr-2" />
+              )}
+              Generar códigos
+            </Button>
+          </div>
           <ShopsRankingCard />
         </div>
       </div>

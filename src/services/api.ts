@@ -343,6 +343,16 @@ export const subscriptionsAPI = {
       method: 'PATCH',
     });
   },
+
+  generateShopCodes: async (): Promise<{
+    message: string;
+    generated: number;
+    shops: { id: string; name: string; shopCode: string }[];
+  }> => {
+    return fetchAPI('/subscriptions/generate-shop-codes', {
+      method: 'POST',
+    });
+  },
 };
 
 // ============= ANALYTICS =============

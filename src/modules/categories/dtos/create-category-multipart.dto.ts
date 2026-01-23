@@ -1,4 +1,4 @@
-import { IsString, IsOptional, MinLength } from 'class-validator';
+import { IsString, IsOptional, MinLength, IsBoolean } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
@@ -20,12 +20,33 @@ export class CreateCategoryMultipartDto {
   description?: string;
 
   @ApiPropertyOptional({
+    example: '🐕',
+    description: 'Ícono de la categoría (emoji)',
+  })
+  @IsOptional()
+  @IsString()
+  icon?: string;
+
+  @ApiPropertyOptional({
     example: 1,
     description: 'Orden de visualización',
   })
   @IsOptional()
   @Transform(({ value }) => value ? parseInt(value, 10) : undefined)
   order?: number;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Estado de la categoría',
+  })
+  @IsOptional()
+  @IsBoolean()
+  @Transform(({ value }) => {
+    if (value === 'true' || value === true) return true;
+    if (value === 'false' || value === false) return false;
+    return undefined;
+  })
+  isActive?: boolean;
 
   @ApiPropertyOptional({
     example: 'uuid-de-categoria-padre',

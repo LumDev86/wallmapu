@@ -71,7 +71,46 @@ export const deleteBannerImage = async (publicUrl: string): Promise<void> => {
   }
 };
 
+/**
+ * Sube una imagen de categoría a Supabase Storage
+ * @param file - Archivo de imagen
+ * @param categoryName - Nombre de la categoría (para generar el path)
+ * @returns URL pública de la imagen
+ */
+export const uploadCategoryImage = async (file: File, categoryName: string): Promise<string> => {
+  const timestamp = Date.now();
+  const extension = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+  const safeName = categoryName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+  const storagePath = `categories/${safeName}_${timestamp}.${extension}`;
+
+  // Build Supabase Storage API URL
+  const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${storagePath}`;
+
+  // Upload to Supabase
+  const response = await fetch(uploadUrl, {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${SUPABASE_ANON_KEY}`,
+      'apikey': SUPABASE_ANON_KEY,
+      'Content-Type': file.type,
+      'x-upsert': 'true',
+    },
+    body: file,
+  });
+
+  if (!response.ok) {
+    const errorText = await response.text();
+    console.error('Error uploading to Supabase:', errorText);
+    throw new Error(`Error al subir imagen: ${response.status}`);
+  }
+
+  // Build public URL
+  const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${storagePath}`;
+  return publicUrl;
+};
+
 export default {
   uploadBannerImage,
   deleteBannerImage,
+  uploadCategoryImage,
 };

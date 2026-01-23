@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,9 +19,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Loader2 } from "lucide-react";
+import { Loader2, Upload, X, ImageIcon } from "lucide-react";
 import { Category } from "@/services/api";
 import { useCreateCategory, useUpdateCategory } from "@/hooks/useCategories";
+import { uploadCategoryImage } from "@/services/supabase";
 
 interface CategoryModalProps {
   open: boolean;
@@ -44,12 +45,17 @@ export function CategoryModal({
   const [order, setOrder] = useState("0");
   const [isActive, setIsActive] = useState(true);
   const [selectedParentId, setSelectedParentId] = useState<string>("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [existingImage, setExistingImage] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const createMutation = useCreateCategory();
   const updateMutation = useUpdateCategory();
 
   const isEditing = !!category;
-  const isSubmitting = createMutation.isPending || updateMutation.isPending;
+  const isSubmitting = createMutation.isPending || updateMutation.isPending || uploading;
 
   // Resetear formulario cuando cambia el modal
   useEffect(() => {
@@ -62,6 +68,9 @@ export function CategoryModal({
         setOrder(String(category.order));
         setIsActive(category.isActive);
         setSelectedParentId(category.parentId || "");
+        setExistingImage((category as any).image || null);
+        setImageFile(null);
+        setImagePreview(null);
       } else if (parentCategory) {
         // Creando subcategoría
         setName("");
@@ -70,6 +79,9 @@ export function CategoryModal({
         setOrder("0");
         setIsActive(true);
         setSelectedParentId(parentCategory.id);
+        setExistingImage(null);
+        setImageFile(null);
+        setImagePreview(null);
       } else {
         // Creando categoría nueva
         setName("");
@@ -78,29 +90,81 @@ export function CategoryModal({
         setOrder("0");
         setIsActive(true);
         setSelectedParentId("");
+        setExistingImage(null);
+        setImageFile(null);
+        setImagePreview(null);
       }
     }
   }, [open, category, parentCategory]);
 
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validar tipo de archivo
+      if (!file.type.startsWith('image/')) {
+        alert('Por favor selecciona un archivo de imagen');
+        return;
+      }
+      // Validar tamaño (max 2MB)
+      if (file.size > 2 * 1024 * 1024) {
+        alert('La imagen no debe superar 2MB');
+        return;
+      }
+      setImageFile(file);
+      setExistingImage(null);
+      // Crear preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setImageFile(null);
+    setImagePreview(null);
+    setExistingImage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
   const handleSubmit = async () => {
     if (!name.trim()) return;
 
-    const data = {
-      name: name.trim(),
-      description: description.trim() || undefined,
-      icon: icon.trim() || undefined,
-      order: parseInt(order) || 0,
-      isActive,
-      parentId: selectedParentId || undefined,
-    };
+    try {
+      setUploading(true);
 
-    if (isEditing && category) {
-      updateMutation.mutate(
-        { id: category.id, data },
-        { onSuccess: onClose }
-      );
-    } else {
-      createMutation.mutate(data, { onSuccess: onClose });
+      let imageUrl: string | undefined = existingImage || undefined;
+
+      // Si hay una nueva imagen, subirla
+      if (imageFile) {
+        imageUrl = await uploadCategoryImage(imageFile, name.trim());
+      }
+
+      const data = {
+        name: name.trim(),
+        description: description.trim() || undefined,
+        icon: icon.trim() || undefined,
+        image: imageUrl,
+        order: parseInt(order) || 0,
+        isActive,
+        parentId: selectedParentId || undefined,
+      };
+
+      if (isEditing && category) {
+        updateMutation.mutate(
+          { id: category.id, data },
+          { onSuccess: onClose }
+        );
+      } else {
+        createMutation.mutate(data, { onSuccess: onClose });
+      }
+    } catch (error: any) {
+      alert(error.message || 'Error al subir la imagen');
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -150,6 +214,50 @@ export function CategoryModal({
               placeholder="Descripción de la categoría..."
               rows={3}
             />
+          </div>
+
+          {/* Input de imagen */}
+          <div className="space-y-2">
+            <Label>Imagen (opcional)</Label>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+
+            {imagePreview || existingImage ? (
+              <div className="relative">
+                <img
+                  src={imagePreview || existingImage || ''}
+                  alt="Preview"
+                  className="w-full h-32 object-cover rounded-lg border"
+                />
+                <Button
+                  type="button"
+                  variant="destructive"
+                  size="icon"
+                  className="absolute top-2 right-2 h-7 w-7"
+                  onClick={handleRemoveImage}
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="border-2 border-dashed border-border rounded-lg p-6 text-center cursor-pointer hover:border-primary hover:bg-secondary/50 transition-colors"
+              >
+                <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
+                <p className="text-sm text-muted-foreground">
+                  Toca para subir imagen
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  PNG, JPG o WEBP (máx. 2MB)
+                </p>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-2 gap-4">

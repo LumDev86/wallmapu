@@ -177,6 +177,7 @@ export class AnalyticsService {
     return shops.map(shop => ({
       id: shop.id,
       name: shop.name,
+      shopCode: shop.shopCode,
       type: shop.type,
       clickCount: shop.clickCount,
       province: shop.province,

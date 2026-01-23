@@ -12,6 +12,9 @@ export class CategoryBasicDto {
   @ApiProperty({ required: false })
   icon?: string;
 
+  @ApiProperty({ required: false })
+  image?: string;
+
   @ApiProperty()
   order: number;
 
@@ -20,6 +23,7 @@ export class CategoryBasicDto {
       id: category.id,
       name: category.name,
       icon: category.icon || undefined,
+      image: category.image || undefined,
       order: category.order,
     };
   }
@@ -38,6 +42,9 @@ export class CategoryResponseDto {
 
   @ApiProperty({ required: false })
   icon?: string;
+
+  @ApiProperty({ required: false })
+  image?: string;
 
   @ApiProperty()
   order: number;
@@ -63,6 +70,7 @@ export class CategoryResponseDto {
       name: category.name,
       description: category.description,
       icon: category.icon || undefined,
+      image: category.image || undefined,
       order: category.order,
       isActive: category.isActive,
       createdAt: category.createdAt,

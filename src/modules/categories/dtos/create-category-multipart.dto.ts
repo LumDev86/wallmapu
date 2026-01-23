@@ -28,6 +28,14 @@ export class CreateCategoryMultipartDto {
   icon?: string;
 
   @ApiPropertyOptional({
+    example: 'https://example.com/category-image.jpg',
+    description: 'URL de la imagen de la categoría',
+  })
+  @IsOptional()
+  @IsString()
+  image?: string;
+
+  @ApiPropertyOptional({
     example: 1,
     description: 'Orden de visualización',
   })

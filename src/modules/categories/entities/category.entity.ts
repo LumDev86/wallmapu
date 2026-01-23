@@ -26,6 +26,12 @@ export class Category {
   })
   icon: string | null;
 
+  @Column({
+    type: 'text',
+    nullable: true,
+  })
+  image: string | null;
+
   @Column({ default: 0 })
   order: number;
 

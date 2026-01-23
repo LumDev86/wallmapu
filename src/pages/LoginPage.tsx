@@ -150,22 +150,6 @@ export default function LoginPage() {
             </Button>
           </form>
 
-          <div className="mt-6 text-center">
-            <p className="text-sm text-muted-foreground">
-              ¿No tienes una cuenta?{" "}
-              <a href="/register" className="font-medium text-primary hover:underline">
-                Regístrate aquí
-              </a>
-            </p>
-          </div>
-
-          <div className="mt-8 rounded-lg border border-border bg-secondary/50 p-4">
-            <p className="text-sm font-medium text-muted-foreground">Demo:</p>
-            <div className="mt-2 space-y-1 text-sm text-muted-foreground">
-              <p><span className="font-medium">Admin:</span> admin@crm.com / admin123</p>
-              <p><span className="font-medium">Super Admin:</span> superadmin@crm.com / super123</p>
-            </div>
-          </div>
         </div>
       </div>
 

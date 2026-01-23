@@ -35,8 +35,8 @@ export default function UsersPage() {
 
   const { data, isLoading } = useUsers({
     search: search || undefined,
-    role: roleFilter || undefined,
-    province: provinceFilter || undefined,
+    role: roleFilter && roleFilter !== "all" ? roleFilter : undefined,
+    province: provinceFilter && provinceFilter !== "all" ? provinceFilter : undefined,
     page: currentPage,
     limit: ITEMS_PER_PAGE,
   });

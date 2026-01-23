@@ -76,7 +76,7 @@ export default function BannersPage() {
   const { data: statsData, isLoading: statsLoading } = useBannerStats();
   const { data, isLoading } = useBanners({
     search: search || undefined,
-    status: statusFilter || undefined,
+    status: statusFilter && statusFilter !== "all" ? statusFilter : undefined,
     page: currentPage,
     limit: ITEMS_PER_PAGE,
   });

@@ -19,8 +19,8 @@ export default function SubscriptionsPage() {
 
   const { data, isLoading } = useSubscriptions({
     search: search || undefined,
-    status: statusFilter || undefined,
-    plan: planFilter || undefined,
+    status: statusFilter && statusFilter !== "all" ? statusFilter : undefined,
+    plan: planFilter && planFilter !== "all" ? planFilter : undefined,
     page: currentPage,
     limit: ITEMS_PER_PAGE,
   });

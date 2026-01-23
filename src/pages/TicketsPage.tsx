@@ -20,9 +20,9 @@ export default function TicketsPage() {
 
   const { data, isLoading } = useTickets({
     search: search || undefined,
-    status: statusFilter || undefined,
-    priority: priorityFilter || undefined,
-    category: categoryFilter || undefined,
+    status: statusFilter && statusFilter !== "all" ? statusFilter : undefined,
+    priority: priorityFilter && priorityFilter !== "all" ? priorityFilter : undefined,
+    category: categoryFilter && categoryFilter !== "all" ? categoryFilter : undefined,
     page: currentPage,
     limit: ITEMS_PER_PAGE,
   });

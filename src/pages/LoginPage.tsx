@@ -150,6 +150,14 @@ export default function LoginPage() {
             </Button>
           </form>
 
+          <div className="mt-6 text-center">
+            <p className="text-sm text-muted-foreground">
+              ¿No tienes una cuenta?{" "}
+              <a href="/register" className="font-medium text-primary hover:underline">
+                Regístrate aquí
+              </a>
+            </p>
+          </div>
         </div>
       </div>
 

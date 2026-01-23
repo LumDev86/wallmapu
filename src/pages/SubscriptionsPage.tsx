@@ -117,6 +117,7 @@ export default function SubscriptionsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Usuario</TableHead>
+                <TableHead>Código</TableHead>
                 <TableHead>Plan</TableHead>
                 <TableHead>Monto</TableHead>
                 <TableHead>Estado</TableHead>
@@ -129,13 +130,13 @@ export default function SubscriptionsPage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-12 text-center">
+                  <TableCell colSpan={9} className="py-12 text-center">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : subscriptions.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={8} className="py-12 text-center">
+                  <TableCell colSpan={9} className="py-12 text-center">
                     <p className="text-muted-foreground">No se encontraron suscripciones</p>
                   </TableCell>
                 </TableRow>
@@ -147,6 +148,15 @@ export default function SubscriptionsPage() {
                         <p className="font-medium">{sub.user?.name || "N/A"}</p>
                         <p className="text-xs text-muted-foreground">{sub.user?.email}</p>
                       </div>
+                    </TableCell>
+                    <TableCell>
+                      {sub.user?.shops && sub.user.shops.length > 0 && sub.user.shops[0].shopCode ? (
+                        <span className="text-xs px-2 py-1 rounded-full bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 font-mono font-medium">
+                          {sub.user.shops[0].shopCode}
+                        </span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground">-</span>
+                      )}
                     </TableCell>
                     <TableCell>{getPlanBadge(sub.plan)}</TableCell>
                     <TableCell>${Number(sub.amount).toLocaleString()}</TableCell>

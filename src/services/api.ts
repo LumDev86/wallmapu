@@ -2,6 +2,12 @@
 const API_URL = 'https://wall-mapuapi-production.up.railway.app/api';
 
 // Tipos
+export interface UserShop {
+  id: string;
+  name: string;
+  shopCode?: string;
+}
+
 export interface User {
   id: string;
   email: string;
@@ -14,6 +20,7 @@ export interface User {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  shops?: UserShop[];
 }
 
 export interface Subscription {

@@ -405,11 +405,11 @@ export const productService = {
         );
         console.log('✅ Imágenes subidas a Supabase:', imageUrls);
 
-        // Update product with images (backend expects 'imagesBase64' field)
+        // Update product with images
         console.log('🔄 Actualizando producto con imágenes...');
         const updatedResponse = await api.patch<any>(
           `/products/${product.id}`,
-          { imagesBase64: imageUrls },
+          { images: imageUrls },
           {
             headers: {
               'Content-Type': 'application/json',
@@ -477,9 +477,9 @@ export const productService = {
     if (data.brand) requestBody.brand = data.brand;
     if (data.categoryId) requestBody.categoryId = data.categoryId;
 
-    // Image URLs from Supabase (backend expects 'imagesBase64' field)
+    // Image URLs from Supabase
     if (imageUrls.length > 0) {
-      requestBody.imagesBase64 = imageUrls;
+      requestBody.images = imageUrls;
     }
 
     const response = await api.patch<Product>(`/products/${id}`, requestBody, {

@@ -16,8 +16,21 @@ import {
   Keyboard,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { useAuth } from '../../context/AuthContext';
+
+// Importación condicional de react-native-maps
+let MapView: any = null;
+let Marker: any = null;
+let PROVIDER_GOOGLE: any = null;
+
+try {
+  const maps = require('react-native-maps');
+  MapView = maps.default;
+  Marker = maps.Marker;
+  PROVIDER_GOOGLE = maps.PROVIDER_GOOGLE;
+} catch (e) {
+  console.log('react-native-maps no disponible en RegisterScreen');
+}
 import { COLORS } from '../../constants/colors';
 import { UserRole } from '../../types/auth.types';
 
@@ -67,7 +80,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   // UI state
   const [loading, setLoading] = useState(false);
 
-  const mapRef = useRef<MapView>(null);
+  const mapRef = useRef<any>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const { register } = useAuth();
 
@@ -465,28 +478,37 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               )}
 
               <View style={styles.mapContainer}>
-                <MapView
-                  ref={mapRef}
-                  provider={PROVIDER_GOOGLE}
-                  style={styles.map}
-                  initialRegion={{
-                    latitude: selectedLocation.latitude,
-                    longitude: selectedLocation.longitude,
-                    latitudeDelta: 0.0922,
-                    longitudeDelta: 0.0421,
-                  }}
-                  onPress={handleMapPress}
-                >
-                  <Marker
-                    coordinate={selectedLocation}
-                    draggable
-                    onDragEnd={(e) => {
-                      const { latitude, longitude } = e.nativeEvent.coordinate;
-                      setSelectedLocation({ latitude, longitude });
-                      reverseGeocode(latitude, longitude);
+                {MapView ? (
+                  <MapView
+                    ref={mapRef}
+                    provider={PROVIDER_GOOGLE}
+                    style={styles.map}
+                    initialRegion={{
+                      latitude: selectedLocation.latitude,
+                      longitude: selectedLocation.longitude,
+                      latitudeDelta: 0.0922,
+                      longitudeDelta: 0.0421,
                     }}
-                  />
-                </MapView>
+                    onPress={handleMapPress}
+                  >
+                    <Marker
+                      coordinate={selectedLocation}
+                      draggable
+                      onDragEnd={(e) => {
+                        const { latitude, longitude } = e.nativeEvent.coordinate;
+                        setSelectedLocation({ latitude, longitude });
+                        reverseGeocode(latitude, longitude);
+                      }}
+                    />
+                  </MapView>
+                ) : (
+                  <View style={styles.mapPlaceholder}>
+                    <Ionicons name="map-outline" size={48} color={COLORS.primary} />
+                    <Text style={styles.mapPlaceholderText}>
+                      Mapa disponible en build nativo
+                    </Text>
+                  </View>
+                )}
                 {loadingLocation && (
                   <View style={styles.loadingOverlay}>
                     <ActivityIndicator size="large" color={COLORS.primary} />
@@ -743,6 +765,19 @@ const styles = StyleSheet.create({
   map: {
     width: '100%',
     height: '100%',
+  },
+  mapPlaceholder: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#E8F5E9',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  mapPlaceholderText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: COLORS.gray,
+    textAlign: 'center',
   },
   loadingOverlay: {
     position: 'absolute',

@@ -365,39 +365,41 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
         </View>
       </ScrollView>
 
-      {/* Footer con botones */}
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[styles.contactButton, !canAddToCart && styles.contactButtonFullWidth]}
-          onPress={handleContactShop}
-        >
-          <Ionicons name="chatbubble-outline" size={20} color={COLORS.primary} />
-          <Text style={styles.contactButtonText}>Contactar</Text>
-        </TouchableOpacity>
-
-        {canAddToCart && (
+      {/* Footer con botones - Solo visible si NO es el dueño */}
+      {!isOwner && (
+        <View style={styles.footer}>
           <TouchableOpacity
-            style={[
-              styles.addButton,
-              (product.stock === 0 || addingToCart) && styles.disabledButton
-            ]}
-            onPress={handleAddToCart}
-            disabled={product.stock === 0 || addingToCart}
+            style={[styles.contactButton, !canAddToCart && styles.contactButtonFullWidth]}
+            onPress={handleContactShop}
           >
-            {addingToCart ? (
-              <>
-                <ActivityIndicator size="small" color={COLORS.white} />
-                <Text style={styles.addButtonText}>Agregando...</Text>
-              </>
-            ) : (
-              <>
-                <Ionicons name="cart-outline" size={20} color={COLORS.white} />
-                <Text style={styles.addButtonText}>Agregar al Carrito</Text>
-              </>
-            )}
+            <Ionicons name="chatbubble-outline" size={20} color={COLORS.primary} />
+            <Text style={styles.contactButtonText}>Contactar</Text>
           </TouchableOpacity>
-        )}
-      </View>
+
+          {canAddToCart && (
+            <TouchableOpacity
+              style={[
+                styles.addButton,
+                (product.stock === 0 || addingToCart) && styles.disabledButton
+              ]}
+              onPress={handleAddToCart}
+              disabled={product.stock === 0 || addingToCart}
+            >
+              {addingToCart ? (
+                <>
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                  <Text style={styles.addButtonText}>Agregando...</Text>
+                </>
+              ) : (
+                <>
+                  <Ionicons name="cart-outline" size={20} color={COLORS.white} />
+                  <Text style={styles.addButtonText}>Agregar al Carrito</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
     </View>
   );
 };

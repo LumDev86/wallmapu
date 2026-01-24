@@ -14,6 +14,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { productService, categoryService } from '../services/api';
 import { Product, Category, UpdateProductRequest, ImageFile } from '../types/product.types';
 import { COLORS } from '../constants/colors';
@@ -37,6 +38,8 @@ interface FormData {
   barcode: string;
   brand: string;
   categoryId: string;
+  parentCategoryId: string;
+  subcategoryId: string;
 }
 
 interface FormErrors {
@@ -48,6 +51,7 @@ interface FormErrors {
 
 const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route }) => {
   const { productId } = route.params;
+  const insets = useSafeAreaInsets();
 
   // States
   const [loading, setLoading] = useState(true);
@@ -68,7 +72,11 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
     barcode: '',
     brand: '',
     categoryId: '',
+    parentCategoryId: '',
+    subcategoryId: '',
   });
+
+  const [showSubcategoryPicker, setShowSubcategoryPicker] = useState(false);
 
   // Images
   const [existingImages, setExistingImages] = useState<string[]>([]);
@@ -94,6 +102,33 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
       setProduct(productResponse);
       setCategories(categoriesResponse.categories);
 
+      // Determinar si el categoryId del producto es una categoría principal o subcategoría
+      let parentCategoryId = '';
+      let subcategoryId = '';
+      const productCategoryId = productResponse.categoryId;
+
+      // Buscar si es una categoría principal
+      const isMainCategory = categoriesResponse.categories.find(
+        (cat: Category) => cat.id === productCategoryId
+      );
+
+      if (isMainCategory) {
+        // Es una categoría principal
+        parentCategoryId = productCategoryId;
+      } else {
+        // Buscar en subcategorías
+        for (const cat of categoriesResponse.categories) {
+          if (cat.subcategories) {
+            const foundSub = cat.subcategories.find((sub: Category) => sub.id === productCategoryId);
+            if (foundSub) {
+              parentCategoryId = cat.id;
+              subcategoryId = productCategoryId;
+              break;
+            }
+          }
+        }
+      }
+
       // Populate form with existing data
       setFormData({
         name: productResponse.name,
@@ -105,6 +140,8 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
         barcode: productResponse.barcode || '',
         brand: productResponse.brand || '',
         categoryId: productResponse.categoryId,
+        parentCategoryId,
+        subcategoryId,
       });
 
       setExistingImages(productResponse.images || []);
@@ -301,6 +338,53 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
   const getCategoryName = (categoryId: string): string => {
     const category = categories.find((cat) => cat.id === categoryId);
     return category?.name || 'Seleccionar categoría';
+  };
+
+  const getSubcategoryName = (subcategoryId: string): string => {
+    const parentCategory = categories.find((c) => c.id === formData.parentCategoryId);
+    if (parentCategory && parentCategory.subcategories) {
+      const subcategory = parentCategory.subcategories.find((s) => s.id === subcategoryId);
+      return subcategory ? subcategory.name : 'Seleccionar subcategoría';
+    }
+    return 'Seleccionar subcategoría';
+  };
+
+  const getSelectedSubcategories = (): Category[] => {
+    const parentCategory = categories.find((c) => c.id === formData.parentCategoryId);
+    return parentCategory?.subcategories || [];
+  };
+
+  const handleCategorySelect = (categoryId: string) => {
+    const category = categories.find((c) => c.id === categoryId);
+    const hasSubcategories = category?.subcategories && category.subcategories.length > 0;
+
+    setFormData((prev) => ({
+      ...prev,
+      parentCategoryId: categoryId,
+      subcategoryId: '',
+      // Si no tiene subcategorías, usar el ID de la categoría principal
+      categoryId: hasSubcategories ? '' : categoryId,
+    }));
+    setShowCategoryPicker(false);
+
+    // Limpiar error de categoría
+    if (errors.categoryId) {
+      setErrors((prev) => ({ ...prev, categoryId: undefined }));
+    }
+  };
+
+  const handleSubcategorySelect = (subcategoryId: string) => {
+    setFormData((prev) => ({
+      ...prev,
+      subcategoryId: subcategoryId,
+      categoryId: subcategoryId, // El categoryId final es la subcategoría
+    }));
+    setShowSubcategoryPicker(false);
+
+    // Limpiar error de categoría
+    if (errors.categoryId) {
+      setErrors((prev) => ({ ...prev, categoryId: undefined }));
+    }
   };
 
   if (loading) {
@@ -504,47 +588,33 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Categoría *</Text>
             <TouchableOpacity
-              style={[styles.picker, errors.categoryId && styles.inputError]}
-              onPress={() => setShowCategoryPicker(!showCategoryPicker)}
+              style={[styles.picker, errors.categoryId && !formData.parentCategoryId && styles.inputError]}
+              onPress={() => setShowCategoryPicker(true)}
             >
-              <Text style={[styles.pickerText, !formData.categoryId && styles.pickerPlaceholder]}>
-                {getCategoryName(formData.categoryId)}
+              <Text style={[styles.pickerText, !formData.parentCategoryId && styles.pickerPlaceholder]}>
+                {getCategoryName(formData.parentCategoryId)}
               </Text>
               <Ionicons name="chevron-down" size={20} color={COLORS.gray} />
             </TouchableOpacity>
-            {errors.categoryId && <Text style={styles.errorText}>{errors.categoryId}</Text>}
           </View>
 
-          {/* Category Picker */}
-          {showCategoryPicker && (
-            <View style={styles.categoryList}>
-              {categories.map((category) => (
-                <TouchableOpacity
-                  key={category.id}
-                  style={[
-                    styles.categoryItem,
-                    category.id === formData.categoryId && styles.categoryItemSelected,
-                  ]}
-                  onPress={() => {
-                    handleInputChange('categoryId', category.id);
-                    setShowCategoryPicker(false);
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.categoryItemText,
-                      category.id === formData.categoryId && styles.categoryItemTextSelected,
-                    ]}
-                  >
-                    {category.name}
-                  </Text>
-                  {category.id === formData.categoryId && (
-                    <Ionicons name="checkmark" size={20} color={COLORS.white} />
-                  )}
-                </TouchableOpacity>
-              ))}
+          {/* Subcategory - Solo si la categoría tiene subcategorías */}
+          {formData.parentCategoryId && getSelectedSubcategories().length > 0 && (
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>Subcategoría *</Text>
+              <TouchableOpacity
+                style={[styles.picker, errors.categoryId && !formData.subcategoryId && styles.inputError]}
+                onPress={() => setShowSubcategoryPicker(true)}
+              >
+                <Text style={[styles.pickerText, !formData.subcategoryId && styles.pickerPlaceholder]}>
+                  {getSubcategoryName(formData.subcategoryId)}
+                </Text>
+                <Ionicons name="chevron-down" size={20} color={COLORS.gray} />
+              </TouchableOpacity>
             </View>
           )}
+
+          {errors.categoryId && <Text style={styles.errorText}>{errors.categoryId}</Text>}
         </View>
 
         {/* Action Buttons */}
@@ -584,6 +654,89 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
 
         <View style={styles.bottomPadding} />
       </ScrollView>
+
+      {/* Category Picker Modal */}
+      {showCategoryPicker && (
+        <View style={styles.pickerOverlay}>
+          <View style={[styles.pickerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>Seleccionar Categoría</Text>
+              <TouchableOpacity onPress={() => setShowCategoryPicker(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
+              {categories.map((category) => (
+                <TouchableOpacity
+                  key={category.id}
+                  style={[
+                    styles.pickerItem,
+                    formData.parentCategoryId === category.id && styles.pickerItemSelected,
+                  ]}
+                  onPress={() => handleCategorySelect(category.id)}
+                >
+                  <View style={styles.pickerItemContent}>
+                    <Text
+                      style={[
+                        styles.pickerItemText,
+                        formData.parentCategoryId === category.id && styles.pickerItemTextSelected,
+                      ]}
+                    >
+                      {category.name}
+                    </Text>
+                    {category.subcategories && category.subcategories.length > 0 && (
+                      <Text style={styles.subcategoryCount}>
+                        {category.subcategories.length} subcategorías
+                      </Text>
+                    )}
+                  </View>
+                  {formData.parentCategoryId === category.id && (
+                    <Ionicons name="checkmark" size={20} color={COLORS.primary} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      )}
+
+      {/* Subcategory Picker Modal */}
+      {showSubcategoryPicker && (
+        <View style={styles.pickerOverlay}>
+          <View style={[styles.pickerContainer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <View style={styles.pickerHeader}>
+              <Text style={styles.pickerTitle}>Seleccionar Subcategoría</Text>
+              <TouchableOpacity onPress={() => setShowSubcategoryPicker(false)}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+            <ScrollView style={styles.pickerScroll} showsVerticalScrollIndicator={false}>
+              {getSelectedSubcategories().map((subcategory) => (
+                <TouchableOpacity
+                  key={subcategory.id}
+                  style={[
+                    styles.pickerItem,
+                    formData.subcategoryId === subcategory.id && styles.pickerItemSelected,
+                  ]}
+                  onPress={() => handleSubcategorySelect(subcategory.id)}
+                >
+                  <Text
+                    style={[
+                      styles.pickerItemText,
+                      formData.subcategoryId === subcategory.id && styles.pickerItemTextSelected,
+                    ]}
+                  >
+                    {subcategory.name}
+                  </Text>
+                  {formData.subcategoryId === subcategory.id && (
+                    <Ionicons name="checkmark" size={20} color={COLORS.primary} />
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      )}
     </View>
   );
 };
@@ -769,6 +922,17 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontWeight: '600',
   },
+  categoryItemContent: {
+    flex: 1,
+  },
+  subcategoryCount: {
+    fontSize: 12,
+    color: COLORS.gray,
+    marginTop: 2,
+  },
+  subcategoryCountSelected: {
+    color: 'rgba(255, 255, 255, 0.8)',
+  },
   deleteButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -808,6 +972,61 @@ const styles = StyleSheet.create({
   },
   bottomPadding: {
     height: 40,
+  },
+  // Modal styles
+  pickerOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  pickerContainer: {
+    backgroundColor: COLORS.white,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    maxHeight: '70%',
+  },
+  pickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: 20,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E0E0E0',
+  },
+  pickerTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text,
+  },
+  pickerScroll: {
+    maxHeight: 400,
+  },
+  pickerItem: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  pickerItemSelected: {
+    backgroundColor: '#F0F9F5',
+  },
+  pickerItemContent: {
+    flex: 1,
+  },
+  pickerItemText: {
+    fontSize: 16,
+    color: COLORS.text,
+  },
+  pickerItemTextSelected: {
+    color: COLORS.primary,
+    fontWeight: '600',
   },
 });
 

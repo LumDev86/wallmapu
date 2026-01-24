@@ -19,80 +19,18 @@ import type { MainStackParamList } from '../types/navigation.types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { COLORS } from '../constants/colors';
+import { FALLBACK_COORDINATES, MAP_ZOOM, SEARCH_RADIUS_KM } from '../constants/map';
 import { NearbyShopCard } from '../components/NearbyShopCard';
 import { shopService, bannerService } from '../services/api';
 import { Shop } from '../types/product.types';
 import { Banner } from '../types/banner.types';
 import ImageWithFallback from '../components/ImageWithFallback';
 import HomeHeader from '../components/HomeHeader';
+import MapComponent from '../components/MapComponent';
 import { addDistanceAndSort } from '../utils/geolocation';
 import * as Location from 'expo-location';
 
-// Importación condicional de react-native-maps
-let MapView: any = null;
-let Marker: any = null;
-let Callout: any = null;
-let PROVIDER_GOOGLE: any = null;
-
-try {
-  const maps = require('react-native-maps');
-  MapView = maps.default;
-  Marker = maps.Marker;
-  Callout = maps.Callout;
-  PROVIDER_GOOGLE = maps.PROVIDER_GOOGLE;
-} catch (e) {
-  // react-native-maps no está disponible (Expo Go)
-  console.log('react-native-maps no disponible en HomeScreen');
-}
-
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
-
-// Estilo personalizado del mapa para ocultar todos los elementos de Google Maps
-const cleanMapStyle = [
-  {
-    featureType: 'poi',
-    elementType: 'labels',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi.business',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'transit',
-    elementType: 'labels.icon',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'transit.station',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi.park',
-    elementType: 'labels',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi.medical',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi.school',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi.sports_complex',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi.government',
-    stylers: [{ visibility: 'off' }],
-  },
-  {
-    featureType: 'poi.place_of_worship',
-    stylers: [{ visibility: 'off' }],
-  },
-];
 
 const HomeScreen = () => {
   const { user } = useAuth();
@@ -189,7 +127,7 @@ const HomeScreen = () => {
           mapRef.current.animateToRegion({
             latitude: deviceLocation.coords.latitude,
             longitude: deviceLocation.coords.longitude,
-            latitudeDelta: 0.05, // Radio más cercano (~5km)
+            latitudeDelta: MAP_ZOOM.default,
             longitudeDelta: 0.05,
           }, 1000);
         }
@@ -207,7 +145,7 @@ const HomeScreen = () => {
       setLoading(true);
 
       // Configuración de radio de búsqueda
-      const SEARCH_RADIUS_KM = 20; // Radio de búsqueda: 20km
+      // Usar radio de búsqueda de constantes
 
       // Cargar banners activos según el rol del usuario
       // - Clientes ven banners de minoristas
@@ -457,151 +395,26 @@ const HomeScreen = () => {
         {/* Mapa interactivo */}
         <View style={styles.mapSection}>
           <View style={styles.mapPreview}>
-            {MapView ? (
-              <MapView
-                ref={mapRef}
-                provider={PROVIDER_GOOGLE}
-                style={styles.miniMap}
-                initialRegion={{
-                  latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || -32.4827)),
-                  longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || -58.2363)),
-                  latitudeDelta: 0.05, // Radio más cercano (~5km)
-                  longitudeDelta: 0.05,
-                }}
-                scrollEnabled={true}
-                zoomEnabled={true}
-                rotateEnabled={true}
-                pitchEnabled={true}
-                // Ocultar todos los elementos de Google Maps
-                showsPointsOfInterest={false}
-                showsBuildings={false}
-                showsTraffic={false}
-                showsIndoors={false}
-                showsMyLocationButton={false}
-                showsCompass={false}
-                toolbarEnabled={false}
-                mapType="standard"
-                customMapStyle={cleanMapStyle}
-              >
-                {/* Marcador de ubicación del usuario */}
-                {(deviceLocation || (user?.latitude && user?.longitude)) && (
-                  <Marker
-                    coordinate={{
-                      latitude: deviceLocation?.coords.latitude || (typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude),
-                      longitude: deviceLocation?.coords.longitude || (typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude),
-                    }}
-                    title="Tu ubicación"
-                    pinColor="#4285F4"
-                  />
-                )}
-
-                {/* Marcadores de tiendas cercanas con callouts */}
-                {nearbyShops.map((shop) => {
-                  if (!shop.latitude || !shop.longitude) {
-                    console.warn('⚠️ Shop without coordinates:', shop.name);
-                    return null;
-                  }
-
-                  const shopLat = typeof shop.latitude === 'string' ? parseFloat(shop.latitude) : shop.latitude;
-                  const shopLng = typeof shop.longitude === 'string' ? parseFloat(shop.longitude) : shop.longitude;
-
-                  if (isNaN(shopLat) || isNaN(shopLng)) {
-                    console.warn('⚠️ Invalid coordinates for shop:', shop.name, { lat: shop.latitude, lng: shop.longitude });
-                    return null;
-                  }
-
-                  console.log('📍 Rendering marker for:', shop.name, { lat: shopLat, lng: shopLng });
-
-                  return (
-                    <Marker
-                      key={shop.id}
-                      coordinate={{
-                        latitude: shopLat,
-                        longitude: shopLng,
-                      }}
-                      pinColor={COLORS.primary}
-                      onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
-                    >
-                      {Callout && (
-                        <Callout tooltip>
-                          <TouchableOpacity
-                            style={styles.calloutContainer}
-                            onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
-                            activeOpacity={0.8}
-                          >
-                            {/* Header con logo y nombre */}
-                            <View style={styles.calloutHeader}>
-                              {shop.logo ? (
-                                <ImageWithFallback
-                                  uri={shop.logo}
-                                  style={styles.calloutLogo}
-                                />
-                              ) : (
-                                <View style={styles.calloutLogoPlaceholder}>
-                                  <Ionicons name="storefront" size={24} color={COLORS.primary} />
-                                </View>
-                              )}
-                              <View style={styles.calloutInfo}>
-                                <Text style={styles.calloutTitle} numberOfLines={1}>
-                                  {shop.name || 'Tienda'}
-                                </Text>
-                                {shop.type && (
-                                  <Text style={styles.calloutType}>
-                                    {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
-                                  </Text>
-                                )}
-                              </View>
-                            </View>
-
-                            {/* Detalles de la tienda */}
-                            <View style={styles.calloutDetails}>
-                              {typeof shop.distance === 'number' && !isNaN(shop.distance) && (
-                                <View style={styles.calloutDetailRow}>
-                                  <Ionicons name="location" size={14} color={COLORS.primary} />
-                                  <Text style={styles.calloutDistance}>
-                                    {`${shop.distance.toFixed(1)} km`}
-                                  </Text>
-                                </View>
-                              )}
-                              {typeof shop.productCount === 'number' && (
-                                <View style={styles.calloutDetailRow}>
-                                  <Ionicons name="cube" size={14} color={COLORS.primary} />
-                                  <Text style={styles.calloutProducts}>
-                                    {`${shop.productCount} productos`}
-                                  </Text>
-                                </View>
-                              )}
-                              {shop.phone && (
-                                <View style={styles.calloutDetailRow}>
-                                  <Ionicons name="call" size={14} color={COLORS.primary} />
-                                  <Text style={styles.calloutPhone} numberOfLines={1}>
-                                    {shop.phone}
-                                  </Text>
-                                </View>
-                              )}
-                            </View>
-
-                            {/* Botón de acción */}
-                            <View style={styles.calloutButton}>
-                              <Text style={styles.calloutButtonText}>Ver tienda</Text>
-                              <Ionicons name="chevron-forward" size={14} color="#fff" />
-                            </View>
-                          </TouchableOpacity>
-                        </Callout>
-                      )}
-                    </Marker>
-                  );
-                })}
-              </MapView>
-            ) : (
-              /* Placeholder para Expo Go */
-              <View style={styles.mapPlaceholder}>
-                <Ionicons name="map-outline" size={48} color={COLORS.primary} />
-                <Text style={styles.mapPlaceholderText}>
-                  Mapa disponible en build nativo
-                </Text>
-              </View>
-            )}
+            <MapComponent
+              ref={mapRef}
+              shops={nearbyShops}
+              userLocation={deviceLocation ? {
+                latitude: deviceLocation.coords.latitude,
+                longitude: deviceLocation.coords.longitude,
+              } : (user?.latitude && user?.longitude ? {
+                latitude: typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude,
+                longitude: typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude,
+              } : undefined)}
+              initialRegion={{
+                latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
+                longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),
+                latitudeDelta: MAP_ZOOM.default,
+                longitudeDelta: MAP_ZOOM.default,
+              }}
+              style={styles.miniMap}
+              onShopPress={(shop) => navigation.navigate('ShopDetail', { shopId: shop.id })}
+              showCallouts={true}
+            />
           </View>
 
           <View style={styles.mapHeader}>

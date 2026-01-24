@@ -249,7 +249,7 @@ export class ProductsService {
 
     const product = await this.productRepository.findOne({
       where: { id },
-      relations: ['shop', 'category'],
+      relations: ['shop', 'shop.owner', 'category'],
     });
 
     if (!product) {

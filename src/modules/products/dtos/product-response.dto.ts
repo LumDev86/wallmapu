@@ -1,6 +1,22 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Product } from '../entities/product.entity';
 
+// DTO simplificado para Owner en respuestas de Shop
+export class OwnerBasicDto {
+  @ApiProperty()
+  id: string;
+
+  @ApiProperty()
+  name: string;
+
+  static fromEntity(owner: any): OwnerBasicDto {
+    return {
+      id: owner.id,
+      name: owner.name,
+    };
+  }
+}
+
 // DTO simplificado para Shop en respuestas de Product
 export class ShopBasicDto {
   @ApiProperty()
@@ -15,13 +31,26 @@ export class ShopBasicDto {
   @ApiProperty({ required: false })
   logo?: string;
 
+  @ApiProperty({ required: false })
+  address?: string;
+
+  @ApiProperty({ type: () => OwnerBasicDto, required: false })
+  owner?: OwnerBasicDto;
+
   static fromEntity(shop: any): ShopBasicDto {
-    return {
+    const dto: ShopBasicDto = {
       id: shop.id,
       name: shop.name,
       type: shop.type,
       logo: shop.logo,
+      address: shop.address,
     };
+
+    if (shop.owner) {
+      dto.owner = OwnerBasicDto.fromEntity(shop.owner);
+    }
+
+    return dto;
   }
 }
 

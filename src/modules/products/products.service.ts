@@ -402,7 +402,16 @@ export class ProductsService {
       }
     }
 
-    Object.assign(product, updateProductDto);
+    // Manejar imágenes: prioridad a 'images', fallback a 'imagesBase64'
+    if (updateProductDto.images && updateProductDto.images.length > 0) {
+      product.images = updateProductDto.images;
+    } else if (updateProductDto.imagesBase64 && updateProductDto.imagesBase64.length > 0) {
+      product.images = updateProductDto.imagesBase64;
+    }
+
+    // Excluir campos de imágenes del assign para evitar duplicados
+    const { imagesBase64, images, ...dtoWithoutImages } = updateProductDto;
+    Object.assign(product, dtoWithoutImages);
     const savedProduct = await this.productRepository.save(product);
 
     // 🗑️ INVALIDAR CACHE

@@ -126,7 +126,7 @@ export class CreateProductDto {
   categoryId: string;
   @ApiPropertyOptional({
     example: ['data:image/jpeg;base64,/9j/4AAQSkZJRg...'],
-    description: 'Imágenes en formato base64 (máximo 5)',
+    description: 'Imágenes en formato base64 (máximo 5) - Deprecado, usar "images"',
     type: [String],
   })
   @IsOptional()
@@ -134,4 +134,15 @@ export class CreateProductDto {
   @IsString({ each: true, message: 'Cada imagen debe ser un string en base64' })
   @ArrayMaxSize(5, { message: 'Máximo 5 imágenes permitidas' })
   imagesBase64?: string[];
+
+  @ApiPropertyOptional({
+    example: ['https://storage.example.com/image1.jpg'],
+    description: 'URLs de imágenes (máximo 5)',
+    type: [String],
+  })
+  @IsOptional()
+  @IsArray({ message: 'Las imágenes deben ser un array' })
+  @IsString({ each: true, message: 'Cada imagen debe ser una URL válida' })
+  @ArrayMaxSize(5, { message: 'Máximo 5 imágenes permitidas' })
+  images?: string[];
 }

@@ -274,21 +274,62 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Text style={styles.statNumber}>{totalProducts}</Text>
                   <Text style={styles.statLabel}>Productos</Text>
                 </View>
-                <View style={styles.statCard}>
-                  <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
-                  <Text style={styles.statNumber}>{shop.clickCount || 0}</Text>
-                  <Text style={styles.statLabel}>Visitas</Text>
-                </View>
-                <View style={styles.statCard}>
-                  <Ionicons name="star-outline" size={28} color={COLORS.primary} />
-                  <Text style={styles.statNumber}>
-                    {shop.averageRating ? shop.averageRating.toFixed(1) : '-'}
-                  </Text>
-                  <Text style={styles.statLabel}>
-                    Rating {shop.reviewCount ? `(${shop.reviewCount})` : ''}
-                  </Text>
-                </View>
+                {/* Estadísticas avanzadas - Solo Plan Mayorista */}
+                {canRequestBanner ? (
+                  <>
+                    <View style={styles.statCard}>
+                      <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
+                      <Text style={styles.statNumber}>{shop.clickCount || 0}</Text>
+                      <Text style={styles.statLabel}>Visitas</Text>
+                    </View>
+                    <View style={styles.statCard}>
+                      <Ionicons name="star-outline" size={28} color={COLORS.primary} />
+                      <Text style={styles.statNumber}>
+                        {shop.averageRating ? shop.averageRating.toFixed(1) : '-'}
+                      </Text>
+                      <Text style={styles.statLabel}>
+                        Rating {shop.reviewCount ? `(${shop.reviewCount})` : ''}
+                      </Text>
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <TouchableOpacity
+                      style={[styles.statCard, styles.statCardLocked]}
+                      onPress={() => navigation.navigate('Subscription')}
+                    >
+                      <View style={styles.statLockIcon}>
+                        <Ionicons name="lock-closed" size={16} color={COLORS.white} />
+                      </View>
+                      <Ionicons name="eye-outline" size={28} color={COLORS.gray} />
+                      <Text style={[styles.statNumber, styles.statNumberLocked]}>--</Text>
+                      <Text style={styles.statLabel}>Visitas</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[styles.statCard, styles.statCardLocked]}
+                      onPress={() => navigation.navigate('Subscription')}
+                    >
+                      <View style={styles.statLockIcon}>
+                        <Ionicons name="lock-closed" size={16} color={COLORS.white} />
+                      </View>
+                      <Ionicons name="star-outline" size={28} color={COLORS.gray} />
+                      <Text style={[styles.statNumber, styles.statNumberLocked]}>--</Text>
+                      <Text style={styles.statLabel}>Rating</Text>
+                    </TouchableOpacity>
+                  </>
+                )}
               </View>
+              {!canRequestBanner && hasActiveSubscription && (
+                <TouchableOpacity
+                  style={styles.upgradeHint}
+                  onPress={() => navigation.navigate('Subscription')}
+                >
+                  <Ionicons name="sparkles" size={16} color={COLORS.primary} />
+                  <Text style={styles.upgradeHintText}>
+                    Mejora al Plan Mayorista para ver estadísticas avanzadas
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Acciones rápidas */}
@@ -665,6 +706,40 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.gray,
     marginTop: 4,
+  },
+  statCardLocked: {
+    opacity: 0.7,
+    position: 'relative',
+  },
+  statNumberLocked: {
+    color: COLORS.gray,
+  },
+  statLockIcon: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: COLORS.gray,
+    borderRadius: 10,
+    width: 20,
+    height: 20,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  upgradeHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F0F9F6',
+    borderRadius: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginTop: 12,
+    gap: 8,
+  },
+  upgradeHintText: {
+    fontSize: 13,
+    color: COLORS.primary,
+    fontWeight: '500',
   },
   // Quick Actions Section
   quickActionsSection: {

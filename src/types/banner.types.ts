@@ -30,6 +30,11 @@ export interface RequestBannerData {
   title: string;
   description?: string;
   requestMessage?: string;
+  image?: {
+    uri: string;
+    type?: string;
+    name?: string;
+  };
 }
 
 export interface BannerRequestResponse {

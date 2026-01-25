@@ -9,13 +9,19 @@ import {
   Alert,
   ActivityIndicator,
   RefreshControl,
+  Image,
+  Dimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { COLORS } from '../constants/colors';
 import { bannerService } from '../services/api';
 import { Banner, BannerStatus } from '../types/banner.types';
+
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const BANNER_ASPECT_RATIO = 16 / 9; // Aspect ratio típico para banners
 
 const statusLabels: Record<BannerStatus, string> = {
   [BannerStatus.PENDING_REVIEW]: 'Pendiente de revisión',
@@ -41,9 +47,52 @@ export default function RequestBannerScreen() {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [requestMessage, setRequestMessage] = useState('');
+  const [bannerImage, setBannerImage] = useState<{
+    uri: string;
+    type?: string;
+    name?: string;
+  } | null>(null);
 
   // Form errors
-  const [errors, setErrors] = useState<{ title?: string }>({});
+  const [errors, setErrors] = useState<{ title?: string; image?: string }>({});
+
+  // Función para seleccionar imagen del banner
+  const pickBannerImage = async () => {
+    try {
+      const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+
+      if (!permissionResult.granted) {
+        Alert.alert('Permiso requerido', 'Necesitas dar permiso para acceder a la galería');
+        return;
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [16, 9], // Aspect ratio para banners
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets[0]) {
+        const asset = result.assets[0];
+        setBannerImage({
+          uri: asset.uri,
+          type: asset.mimeType || 'image/jpeg',
+          name: asset.fileName || `banner_${Date.now()}.jpg`,
+        });
+        // Limpiar error de imagen si existía
+        setErrors(prev => ({ ...prev, image: undefined }));
+      }
+    } catch (error) {
+      console.error('Error picking image:', error);
+      Alert.alert('Error', 'No se pudo seleccionar la imagen');
+    }
+  };
+
+  // Función para eliminar imagen seleccionada
+  const removeBannerImage = () => {
+    setBannerImage(null);
+  };
 
   const fetchExistingBanner = useCallback(async () => {
     try {
@@ -65,12 +114,16 @@ export default function RequestBannerScreen() {
   );
 
   const validateForm = (): boolean => {
-    const newErrors: { title?: string } = {};
+    const newErrors: { title?: string; image?: string } = {};
 
     if (!title.trim()) {
       newErrors.title = 'El título es requerido';
     } else if (title.trim().length < 3) {
       newErrors.title = 'El título debe tener al menos 3 caracteres';
+    }
+
+    if (!bannerImage) {
+      newErrors.image = 'Debes subir una imagen para el banner';
     }
 
     setErrors(newErrors);
@@ -86,6 +139,7 @@ export default function RequestBannerScreen() {
         title: title.trim(),
         description: description.trim() || undefined,
         requestMessage: requestMessage.trim() || undefined,
+        image: bannerImage || undefined,
       });
 
       Alert.alert(
@@ -196,9 +250,43 @@ export default function RequestBannerScreen() {
       <View style={styles.formContainer}>
         <Text style={styles.formTitle}>Solicitar Banner Publicitario</Text>
         <Text style={styles.formSubtitle}>
-          Completa el formulario para solicitar un banner que aparecerá en el Home de la app.
-          Un administrador revisará tu solicitud y subirá la imagen.
+          Completa el formulario y sube la imagen de tu banner. Un administrador revisará
+          y aprobará tu solicitud para que aparezca en el Home de la app.
         </Text>
+
+        {/* Selector de imagen del banner */}
+        <View style={styles.inputGroup}>
+          <Text style={styles.label}>Imagen del banner *</Text>
+          <Text style={styles.imageHint}>
+            Recomendado: Imagen horizontal (16:9), mínimo 1200x675 px
+          </Text>
+
+          {bannerImage ? (
+            <View style={styles.imagePreviewContainer}>
+              <Image
+                source={{ uri: bannerImage.uri }}
+                style={styles.imagePreview}
+                resizeMode="cover"
+              />
+              <TouchableOpacity
+                style={styles.removeImageButton}
+                onPress={removeBannerImage}
+              >
+                <Ionicons name="close-circle" size={28} color={COLORS.error} />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <TouchableOpacity
+              style={[styles.imagePickerButton, errors.image && styles.imagePickerButtonError]}
+              onPress={pickBannerImage}
+            >
+              <Ionicons name="image-outline" size={48} color={COLORS.gray} />
+              <Text style={styles.imagePickerText}>Toca para seleccionar imagen</Text>
+              <Text style={styles.imagePickerSubtext}>JPG, PNG (máx. 5MB)</Text>
+            </TouchableOpacity>
+          )}
+          {errors.image && <Text style={styles.errorText}>{errors.image}</Text>}
+        </View>
 
         <View style={styles.inputGroup}>
           <Text style={styles.label}>Título del banner *</Text>
@@ -476,5 +564,52 @@ const styles = StyleSheet.create({
     color: COLORS.white,
     fontSize: 16,
     fontWeight: '600',
+  },
+  // Estilos para el selector de imagen
+  imageHint: {
+    fontSize: 12,
+    color: COLORS.gray,
+    marginBottom: 12,
+  },
+  imagePickerButton: {
+    backgroundColor: COLORS.inputBackground,
+    borderRadius: 12,
+    borderWidth: 2,
+    borderColor: COLORS.lightGray,
+    borderStyle: 'dashed',
+    paddingVertical: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  imagePickerButtonError: {
+    borderColor: COLORS.error,
+  },
+  imagePickerText: {
+    fontSize: 16,
+    color: COLORS.text,
+    marginTop: 12,
+    fontWeight: '500',
+  },
+  imagePickerSubtext: {
+    fontSize: 12,
+    color: COLORS.gray,
+    marginTop: 4,
+  },
+  imagePreviewContainer: {
+    position: 'relative',
+    borderRadius: 12,
+    overflow: 'hidden',
+  },
+  imagePreview: {
+    width: '100%',
+    height: (SCREEN_WIDTH - 32) / BANNER_ASPECT_RATIO,
+    borderRadius: 12,
+  },
+  removeImageButton: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
   },
 });

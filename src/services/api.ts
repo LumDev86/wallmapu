@@ -1087,9 +1087,29 @@ export const bannerService = {
   /**
    * Solicitar un banner publicitario (requiere suscripción activa)
    * POST /api/banners/request
+   * Si incluye imagen, se sube primero a Supabase Storage
    */
   requestBanner: async (data: RequestBannerData): Promise<BannerRequestResponse> => {
-    const response = await api.post<BannerRequestResponse>('/banners/request', data);
+    let imageUrl: string | undefined;
+
+    // Si hay imagen, subirla a Supabase Storage
+    if (data.image) {
+      try {
+        imageUrl = await uploadImage(data.image, 'banners');
+        console.log('📷 Imagen del banner subida:', imageUrl);
+      } catch (error) {
+        console.error('Error subiendo imagen del banner:', error);
+        throw new Error('No se pudo subir la imagen del banner');
+      }
+    }
+
+    // Enviar solicitud con la URL de la imagen
+    const response = await api.post<BannerRequestResponse>('/banners/request', {
+      title: data.title,
+      description: data.description,
+      requestMessage: data.requestMessage,
+      imageUrl: imageUrl,
+    });
     return response.data;
   },
 

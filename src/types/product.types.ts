@@ -83,6 +83,10 @@ export interface Shop {
   // Código único de tienda (generado al pagar suscripción)
   shopCode?: string;
   shopCodeGeneratedAt?: string;
+  // Estadísticas de la tienda
+  clickCount?: number;
+  averageRating?: number;
+  reviewCount?: number;
 }
 
 export interface Schedule {

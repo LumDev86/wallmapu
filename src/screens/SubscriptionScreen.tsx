@@ -626,6 +626,133 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                 </View>
               ))}
             </View>
+
+            {/* Cambiar de Plan - Solo mostrar si la suscripción está activa */}
+            {subscription.status === 'active' && (
+              <View style={styles.changePlanSection}>
+                <Text style={styles.changePlanTitle}>
+                  {subscription.plan === 'retailer' ? 'Mejorar tu Plan' : 'Otros Planes'}
+                </Text>
+
+                {subscription.plan === 'retailer' ? (
+                  // Usuario tiene plan Minorista - Mostrar opción de Mayorista
+                  <View style={styles.upgradePlanCard}>
+                    <View style={styles.upgradeBadge}>
+                      <Ionicons name="arrow-up-circle" size={16} color={COLORS.white} />
+                      <Text style={styles.upgradeBadgeText}>Upgrade</Text>
+                    </View>
+
+                    <View style={styles.upgradePlanHeader}>
+                      <Text style={styles.upgradePlanName}>{PLANS.wholesaler.name}</Text>
+                      <View style={styles.upgradePriceContainer}>
+                        <Text style={styles.upgradePriceSymbol}>$</Text>
+                        <Text style={styles.upgradePriceAmount}>
+                          {PLANS.wholesaler.price.toLocaleString('es-AR')}
+                        </Text>
+                        <Text style={styles.upgradePricePeriod}>/mes</Text>
+                      </View>
+                    </View>
+
+                    <Text style={styles.upgradeDescription}>
+                      Obtén acceso a todas las funcionalidades premium
+                    </Text>
+
+                    <View style={styles.upgradeFeaturesList}>
+                      {PLANS.wholesaler.features
+                        .filter(f => f.included && !PLANS.retailer.features.find(rf => rf.text === f.text && rf.included))
+                        .map((feature, index) => (
+                          <View key={index} style={styles.upgradeFeatureRow}>
+                            <Ionicons name="add-circle" size={18} color={COLORS.primary} />
+                            <Text style={styles.upgradeFeatureText}>{feature.text}</Text>
+                          </View>
+                        ))}
+                    </View>
+
+                    <TouchableOpacity
+                      style={styles.upgradeButton}
+                      onPress={() => {
+                        Alert.alert(
+                          'Cambiar a Plan Mayorista',
+                          `Para cambiar al ${PLANS.wholesaler.name}, primero debes cancelar tu suscripción actual. El cambio se aplicará cuando expire tu período actual.\n\n¿Deseas continuar?`,
+                          [
+                            { text: 'Cancelar', style: 'cancel' },
+                            {
+                              text: 'Sí, cambiar plan',
+                              onPress: async () => {
+                                try {
+                                  setLoading(true);
+                                  await subscriptionService.cancel(subscription.id);
+                                  Alert.alert(
+                                    'Plan cancelado',
+                                    'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Mayorista.',
+                                    [{ text: 'OK', onPress: () => fetchData() }]
+                                  );
+                                } catch (error: any) {
+                                  Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
+                                } finally {
+                                  setLoading(false);
+                                }
+                              },
+                            },
+                          ]
+                        );
+                      }}
+                      disabled={subscribing}
+                    >
+                      <Ionicons name="rocket" size={20} color={COLORS.white} />
+                      <Text style={styles.upgradeButtonText}>Cambiar a Mayorista</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  // Usuario tiene plan Mayorista - Mostrar que tiene el mejor plan
+                  <View style={styles.bestPlanCard}>
+                    <Ionicons name="trophy" size={48} color={COLORS.primary} />
+                    <Text style={styles.bestPlanTitle}>¡Tienes el mejor plan!</Text>
+                    <Text style={styles.bestPlanDescription}>
+                      Ya cuentas con todas las funcionalidades premium disponibles.
+                    </Text>
+
+                    <View style={styles.downgradeOption}>
+                      <Text style={styles.downgradeText}>
+                        ¿Necesitas reducir tu plan?
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => {
+                          Alert.alert(
+                            'Cambiar a Plan Minorista',
+                            `Para cambiar al ${PLANS.retailer.name}, primero debes cancelar tu suscripción actual. Perderás acceso a:\n\n• Banner destacado\n• Estadísticas avanzadas\n\n¿Deseas continuar?`,
+                            [
+                              { text: 'Cancelar', style: 'cancel' },
+                              {
+                                text: 'Sí, cambiar plan',
+                                style: 'destructive',
+                                onPress: async () => {
+                                  try {
+                                    setLoading(true);
+                                    await subscriptionService.cancel(subscription.id);
+                                    Alert.alert(
+                                      'Plan cancelado',
+                                      'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Minorista.',
+                                      [{ text: 'OK', onPress: () => fetchData() }]
+                                    );
+                                  } catch (error: any) {
+                                    Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
+                                  } finally {
+                                    setLoading(false);
+                                  }
+                                },
+                              },
+                            ]
+                          );
+                        }}
+                      >
+                        <Text style={styles.downgradeLink}>Cambiar a Plan Minorista</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                )}
+              </View>
+            )}
           </View>
         ) : (
           // Usuario no tiene suscripción - Mostrar planes
@@ -1174,6 +1301,156 @@ const styles = StyleSheet.create({
     color: COLORS.gray,
     textAlign: 'center',
     marginTop: 10,
+  },
+  // Estilos para cambiar de plan
+  changePlanSection: {
+    marginTop: 20,
+  },
+  changePlanTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 16,
+  },
+  upgradePlanCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    position: 'relative',
+  },
+  upgradeBadge: {
+    position: 'absolute',
+    top: -12,
+    left: 20,
+    backgroundColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+  },
+  upgradeBadgeText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  upgradePlanHeader: {
+    alignItems: 'center',
+    marginTop: 8,
+    marginBottom: 12,
+  },
+  upgradePlanName: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 8,
+  },
+  upgradePriceContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
+  upgradePriceSymbol: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+    marginTop: 2,
+  },
+  upgradePriceAmount: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: COLORS.primary,
+  },
+  upgradePricePeriod: {
+    fontSize: 14,
+    color: COLORS.gray,
+    marginTop: 6,
+  },
+  upgradeDescription: {
+    fontSize: 14,
+    color: COLORS.gray,
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  upgradeFeaturesList: {
+    gap: 10,
+    marginBottom: 20,
+    backgroundColor: '#F0F9F6',
+    borderRadius: 12,
+    padding: 16,
+  },
+  upgradeFeatureRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  upgradeFeatureText: {
+    fontSize: 14,
+    color: COLORS.text,
+    fontWeight: '500',
+  },
+  upgradeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    paddingVertical: 14,
+    borderRadius: 12,
+    gap: 8,
+  },
+  upgradeButtonText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  bestPlanCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 24,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  bestPlanTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  bestPlanDescription: {
+    fontSize: 14,
+    color: COLORS.gray,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  downgradeOption: {
+    marginTop: 24,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: COLORS.lightGray,
+    alignItems: 'center',
+  },
+  downgradeText: {
+    fontSize: 13,
+    color: COLORS.gray,
+    marginBottom: 8,
+  },
+  downgradeLink: {
+    fontSize: 14,
+    color: COLORS.primary,
+    fontWeight: '600',
+    textDecorationLine: 'underline',
   },
 });
 

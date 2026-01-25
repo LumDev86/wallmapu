@@ -674,6 +674,37 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                 Busca tu tienda en el mapa o arrastra el marcador para obtener la ubicación exacta con coordenadas.
               </Text>
             </View>
+
+            {/* Vista previa de la ubicación seleccionada */}
+            {(address || city || province) && (
+              <View style={styles.locationPreview}>
+                <View style={styles.locationPreviewHeader}>
+                  <Ionicons name="checkmark-circle" size={20} color={COLORS.primary} />
+                  <Text style={styles.locationPreviewTitle}>Ubicación seleccionada</Text>
+                </View>
+                {address ? (
+                  <View style={styles.locationPreviewRow}>
+                    <Ionicons name="home-outline" size={18} color={COLORS.primary} />
+                    <Text style={styles.locationPreviewLabel}>Domicilio:</Text>
+                    <Text style={styles.locationPreviewValue} numberOfLines={2}>{address}</Text>
+                  </View>
+                ) : null}
+                {city ? (
+                  <View style={styles.locationPreviewRow}>
+                    <Ionicons name="business-outline" size={18} color={COLORS.primary} />
+                    <Text style={styles.locationPreviewLabel}>Localidad:</Text>
+                    <Text style={styles.locationPreviewValue}>{city}</Text>
+                  </View>
+                ) : null}
+                {province ? (
+                  <View style={styles.locationPreviewRow}>
+                    <Ionicons name="map-outline" size={18} color={COLORS.primary} />
+                    <Text style={styles.locationPreviewLabel}>Provincia:</Text>
+                    <Text style={styles.locationPreviewValue}>{province}</Text>
+                  </View>
+                ) : null}
+              </View>
+            )}
           </View>
 
           {/* Contact Information Section */}
@@ -1529,6 +1560,45 @@ const styles = StyleSheet.create({
   },
   categoryCardLabelActive: {
     color: COLORS.white,
+  },
+  // Estilos para vista previa de ubicación
+  locationPreview: {
+    backgroundColor: '#F0F9F6',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 16,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30',
+  },
+  locationPreviewHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+    paddingBottom: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.primary + '20',
+  },
+  locationPreviewTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
+  locationPreviewRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+    gap: 8,
+  },
+  locationPreviewLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  locationPreviewValue: {
+    flex: 1,
+    fontSize: 14,
+    color: '#666',
   },
 });
 

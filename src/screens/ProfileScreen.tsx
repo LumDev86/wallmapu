@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useCallback } from 'react';
 import { BottomTabScreenNavigationProp } from '../types/navigation.types';
 import {
   View,
@@ -11,6 +11,7 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
 import { shopService, subscriptionService, bannerService } from '../services/api';
 import { Shop } from '../types/product.types';
@@ -35,14 +36,16 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
 
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
 
-  // Cargar datos de tienda, suscripción y banner al montar
-  useEffect(() => {
-    if (isVendor) {
-      fetchShopData();
-      fetchSubscriptionData();
-      fetchBannerData();
-    }
-  }, [isVendor]);
+  // Cargar datos de tienda, suscripción y banner cada vez que la pantalla gana foco
+  useFocusEffect(
+    useCallback(() => {
+      if (isVendor) {
+        fetchShopData();
+        fetchSubscriptionData();
+        fetchBannerData();
+      }
+    }, [isVendor])
+  );
 
   const fetchShopData = async () => {
     try {
@@ -175,21 +178,26 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
             <InfoRow icon="person-outline" label="Nombre completo" value={user?.name || ''} />
             <InfoRow icon="mail-outline" label="Email" value={user?.email || ''} />
             <InfoRow icon="call-outline" label="Teléfono" value={user?.phone || 'No agregado'} />
-            <InfoRow
-              icon="map-outline"
-              label="Provincia"
-              value={user?.province || 'No agregado'}
-            />
-            <InfoRow
-              icon="location-outline"
-              label="Ciudad"
-              value={user?.city || 'No agregado'}
-            />
-            <InfoRow
-              icon="home-outline"
-              label="Dirección"
-              value={user?.address || 'No agregado'}
-            />
+            {/* Mostrar ubicación solo para clientes */}
+            {!isVendor && (
+              <>
+                <InfoRow
+                  icon="map-outline"
+                  label="Provincia"
+                  value={user?.province || 'No agregado'}
+                />
+                <InfoRow
+                  icon="location-outline"
+                  label="Ciudad"
+                  value={user?.city || 'No agregado'}
+                />
+                <InfoRow
+                  icon="home-outline"
+                  label="Dirección"
+                  value={user?.address || 'No agregado'}
+                />
+              </>
+            )}
             <TouchableOpacity
               style={styles.editButton}
               onPress={() => navigation.navigate('EditProfile')}

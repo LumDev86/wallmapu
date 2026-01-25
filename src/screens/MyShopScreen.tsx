@@ -276,13 +276,17 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                 </View>
                 <View style={styles.statCard}>
                   <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
-                  <Text style={styles.statNumber}>0</Text>
+                  <Text style={styles.statNumber}>{shop.clickCount || 0}</Text>
                   <Text style={styles.statLabel}>Visitas</Text>
                 </View>
                 <View style={styles.statCard}>
                   <Ionicons name="star-outline" size={28} color={COLORS.primary} />
-                  <Text style={styles.statNumber}>5.0</Text>
-                  <Text style={styles.statLabel}>Rating</Text>
+                  <Text style={styles.statNumber}>
+                    {shop.averageRating ? shop.averageRating.toFixed(1) : '-'}
+                  </Text>
+                  <Text style={styles.statLabel}>
+                    Rating {shop.reviewCount ? `(${shop.reviewCount})` : ''}
+                  </Text>
                 </View>
               </View>
             </View>

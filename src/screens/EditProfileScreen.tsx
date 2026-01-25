@@ -30,6 +30,9 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
   const { user, refreshUser } = useAuth();
   const scrollViewRef = useRef<ScrollView>(null);
 
+  // Verificar si es vendedor (retailer o wholesaler)
+  const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
+
   // Form state
   const [name, setName] = useState(user?.name || '');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -60,22 +63,25 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
 
     let isValid = true;
 
-    // Province validation
-    if (!province.trim()) {
-      newErrors.province = 'La provincia es requerida';
-      isValid = false;
-    }
+    // Solo validar ubicación para clientes (no vendors)
+    if (!isVendor) {
+      // Province validation
+      if (!province.trim()) {
+        newErrors.province = 'La provincia es requerida';
+        isValid = false;
+      }
 
-    // City validation
-    if (!city.trim()) {
-      newErrors.city = 'La ciudad es requerida';
-      isValid = false;
-    }
+      // City validation
+      if (!city.trim()) {
+        newErrors.city = 'La ciudad es requerida';
+        isValid = false;
+      }
 
-    // Address validation
-    if (!address.trim()) {
-      newErrors.address = 'La dirección es requerida';
-      isValid = false;
+      // Address validation
+      if (!address.trim()) {
+        newErrors.address = 'La dirección es requerida';
+        isValid = false;
+      }
     }
 
     setErrors(newErrors);
@@ -180,36 +186,39 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
         await authService.updateProfile(profileData);
       }
 
-      // Geocodificar la dirección para obtener coordenadas
-      let coords = null;
-      if (latitude && longitude) {
-        // Usar coordenadas existentes si ya las tiene
-        coords = { lat: latitude, lng: longitude };
-      } else {
+      // Solo actualizar ubicación para clientes (no vendors)
+      if (!isVendor) {
         // Geocodificar la dirección para obtener coordenadas
-        coords = await geocodeAddress();
+        let coords = null;
+        if (latitude && longitude) {
+          // Usar coordenadas existentes si ya las tiene
+          coords = { lat: latitude, lng: longitude };
+        } else {
+          // Geocodificar la dirección para obtener coordenadas
+          coords = await geocodeAddress();
 
-        if (!coords) {
-          Alert.alert(
-            'Error',
-            'No se pudo encontrar la ubicación. Por favor verifica que la dirección, ciudad y provincia sean correctas.'
-          );
-          setLoading(false);
-          return;
+          if (!coords) {
+            Alert.alert(
+              'Error',
+              'No se pudo encontrar la ubicación. Por favor verifica que la dirección, ciudad y provincia sean correctas.'
+            );
+            setLoading(false);
+            return;
+          }
+
+          setLatitude(coords.lat);
+          setLongitude(coords.lng);
         }
 
-        setLatitude(coords.lat);
-        setLongitude(coords.lng);
+        // Update location data with coordinates
+        await authService.updateLocation({
+          province,
+          city,
+          address,
+          latitude: coords.lat,
+          longitude: coords.lng,
+        });
       }
-
-      // Update location data with coordinates
-      await authService.updateLocation({
-        province,
-        city,
-        address,
-        latitude: coords.lat,
-        longitude: coords.lng,
-      });
 
       // Refresh user data from server to ensure consistency
       await refreshUser();
@@ -349,57 +358,71 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
               </View>
             </View>
 
-            {/* Location Section */}
-            <View style={styles.sectionHeader}>
-              <Ionicons name="location-outline" size={22} color={COLORS.primary} />
-              <Text style={styles.sectionTitle}>Ubicación</Text>
-            </View>
-
-            {/* LocationPicker - abre modal con mapa */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>
-                Seleccionar ubicación <Text style={styles.required}>*</Text>
-              </Text>
-              <LocationPicker
-                onLocationSelected={handleLocationSelected}
-                initialLocation={
-                  typeof latitude === 'number' && typeof longitude === 'number'
-                    ? { address, latitude, longitude, province, city }
-                    : undefined
-                }
-              />
-              {(errors.province || errors.city || errors.address) && (
-                <Text style={styles.errorText}>
-                  {errors.province || errors.city || errors.address}
+            {/* Nota informativa para vendors */}
+            {isVendor && (
+              <View style={styles.vendorLocationNote}>
+                <Ionicons name="information-circle-outline" size={20} color={COLORS.primary} />
+                <Text style={styles.vendorLocationNoteText}>
+                  La ubicación de tu negocio se gestiona desde la sección "Mi Tienda" en tu perfil.
                 </Text>
-              )}
-            </View>
-
-            {/* Campos de solo lectura mostrando la ubicación seleccionada */}
-            {(province || city || address) && (
-              <View style={styles.locationPreview}>
-                {province ? (
-                  <View style={styles.locationPreviewRow}>
-                    <Ionicons name="map-outline" size={18} color={COLORS.primary} />
-                    <Text style={styles.locationPreviewLabel}>Provincia:</Text>
-                    <Text style={styles.locationPreviewValue}>{province}</Text>
-                  </View>
-                ) : null}
-                {city ? (
-                  <View style={styles.locationPreviewRow}>
-                    <Ionicons name="business-outline" size={18} color={COLORS.primary} />
-                    <Text style={styles.locationPreviewLabel}>Ciudad:</Text>
-                    <Text style={styles.locationPreviewValue}>{city}</Text>
-                  </View>
-                ) : null}
-                {address ? (
-                  <View style={styles.locationPreviewRow}>
-                    <Ionicons name="home-outline" size={18} color={COLORS.primary} />
-                    <Text style={styles.locationPreviewLabel}>Dirección:</Text>
-                    <Text style={styles.locationPreviewValue} numberOfLines={2}>{address}</Text>
-                  </View>
-                ) : null}
               </View>
+            )}
+
+            {/* Location Section - Solo para clientes */}
+            {!isVendor && (
+              <>
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="location-outline" size={22} color={COLORS.primary} />
+                  <Text style={styles.sectionTitle}>Ubicación</Text>
+                </View>
+
+                {/* LocationPicker - abre modal con mapa */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>
+                    Seleccionar ubicación <Text style={styles.required}>*</Text>
+                  </Text>
+                  <LocationPicker
+                    onLocationSelected={handleLocationSelected}
+                    initialLocation={
+                      typeof latitude === 'number' && typeof longitude === 'number'
+                        ? { address, latitude, longitude, province, city }
+                        : undefined
+                    }
+                  />
+                  {(errors.province || errors.city || errors.address) && (
+                    <Text style={styles.errorText}>
+                      {errors.province || errors.city || errors.address}
+                    </Text>
+                  )}
+                </View>
+
+                {/* Campos de solo lectura mostrando la ubicación seleccionada */}
+                {(province || city || address) && (
+                  <View style={styles.locationPreview}>
+                    {province ? (
+                      <View style={styles.locationPreviewRow}>
+                        <Ionicons name="map-outline" size={18} color={COLORS.primary} />
+                        <Text style={styles.locationPreviewLabel}>Provincia:</Text>
+                        <Text style={styles.locationPreviewValue}>{province}</Text>
+                      </View>
+                    ) : null}
+                    {city ? (
+                      <View style={styles.locationPreviewRow}>
+                        <Ionicons name="business-outline" size={18} color={COLORS.primary} />
+                        <Text style={styles.locationPreviewLabel}>Ciudad:</Text>
+                        <Text style={styles.locationPreviewValue}>{city}</Text>
+                      </View>
+                    ) : null}
+                    {address ? (
+                      <View style={styles.locationPreviewRow}>
+                        <Ionicons name="home-outline" size={18} color={COLORS.primary} />
+                        <Text style={styles.locationPreviewLabel}>Dirección:</Text>
+                        <Text style={styles.locationPreviewValue} numberOfLines={2}>{address}</Text>
+                      </View>
+                    ) : null}
+                  </View>
+                )}
+              </>
             )}
           </View>
 
@@ -639,6 +662,23 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 14,
     color: '#666',
+  },
+  vendorLocationNote: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    backgroundColor: '#F0F9F6',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 24,
+    gap: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30',
+  },
+  vendorLocationNoteText: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.text,
+    lineHeight: 20,
   },
 });
 

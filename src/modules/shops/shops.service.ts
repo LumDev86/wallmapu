@@ -153,6 +153,7 @@ export class ShopsService {
       .createQueryBuilder('shop')
       .leftJoinAndSelect('shop.owner', 'owner')
       .leftJoinAndSelect('shop.products', 'product', 'product.isActive = :isActive', { isActive: true })
+      .leftJoinAndSelect('shop.reviews', 'review')
       .where('owner.id = :userId', { userId: user.id })
       .getOne();
 

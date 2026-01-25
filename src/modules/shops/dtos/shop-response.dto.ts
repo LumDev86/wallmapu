@@ -188,6 +188,20 @@ export class ShopResponseDto {
   @ApiProperty({ type: [ProductBasicDto], required: false })
   products?: ProductBasicDto[];
 
+  // Estadísticas de la tienda
+  @ApiProperty({ description: 'Número de visitas/clicks al perfil de la tienda' })
+  clickCount: number;
+
+  @ApiProperty({ description: 'Rating promedio de la tienda (1-5)', required: false })
+  averageRating?: number;
+
+  @ApiProperty({ description: 'Número total de reseñas', required: false })
+  reviewCount?: number;
+
+  // Código único de tienda
+  @ApiProperty({ required: false, description: 'Código único de tienda (generado al pagar suscripción)' })
+  shopCode?: string;
+
   @ApiProperty()
   createdAt: Date;
 
@@ -211,6 +225,16 @@ export class ShopResponseDto {
   }
 
   static fromEntity(shop: Shop, includeOwner = false, includeProducts = false): ShopResponseDto {
+    // Calcular rating promedio si hay reviews
+    let averageRating: number | undefined;
+    let reviewCount = 0;
+
+    if (shop.reviews && shop.reviews.length > 0) {
+      reviewCount = shop.reviews.length;
+      const totalRating = shop.reviews.reduce((sum, review) => sum + review.rating, 0);
+      averageRating = Math.round((totalRating / reviewCount) * 10) / 10; // Redondear a 1 decimal
+    }
+
     const dto: ShopResponseDto = {
       id: shop.id,
       name: shop.name,
@@ -239,6 +263,11 @@ export class ShopResponseDto {
       cuit: shop.cuit,
       taxType: shop.taxType,
       fiscalAddress: shop.fiscalAddress,
+      // Estadísticas
+      clickCount: shop.clickCount || 0,
+      averageRating,
+      reviewCount,
+      shopCode: shop.shopCode,
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,
     };

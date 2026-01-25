@@ -44,16 +44,29 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
   // Verificar si tiene suscripción activa
   const hasActiveSubscription = subscription?.status === 'active';
+  // Verificar si tiene plan Wholesaler (único plan que permite banners)
+  const canRequestBanner = hasActiveSubscription && subscription?.plan === 'wholesaler';
 
   // Handler para solicitar banner
   const handleRequestBanner = () => {
     if (!hasActiveSubscription) {
       Alert.alert(
         'Suscripción requerida',
-        'Necesitas una suscripción activa para solicitar un banner publicitario en el Home.',
+        'Necesitas una suscripción activa para solicitar un banner publicitario.',
         [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Ver planes', onPress: () => navigation.navigate('Subscription') },
+        ]
+      );
+      return;
+    }
+    if (!canRequestBanner) {
+      Alert.alert(
+        'Plan Mayorista requerido',
+        'Solo los usuarios con plan Mayorista pueden solicitar banners destacados. ¿Deseas actualizar tu plan?',
+        [
+          { text: 'Cancelar', style: 'cancel' },
+          { text: 'Actualizar plan', onPress: () => navigation.navigate('Subscription') },
         ]
       );
       return;
@@ -324,11 +337,11 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
               </View>
 
-              {/* Botón Solicitar Banner - ancho completo */}
+              {/* Botón Solicitar Banner - ancho completo (solo Plan Mayorista) */}
               <TouchableOpacity
                 style={[
                   styles.quickActionCardFull,
-                  !hasActiveSubscription && styles.quickActionCardDisabled
+                  !canRequestBanner && styles.quickActionCardDisabled
                 ]}
                 onPress={handleRequestBanner}
               >
@@ -337,9 +350,11 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                 </View>
                 <View style={styles.quickActionFullTextContainer}>
                   <Text style={styles.quickActionText}>Solicitar Banner</Text>
-                  <Text style={styles.quickActionSubtext}>Promociona tu tienda en el Home</Text>
+                  <Text style={styles.quickActionSubtext}>
+                    {canRequestBanner ? 'Promociona tu tienda en el Home' : 'Exclusivo Plan Mayorista'}
+                  </Text>
                 </View>
-                {!hasActiveSubscription && (
+                {!canRequestBanner && (
                   <View style={styles.lockBadge}>
                     <Ionicons name="lock-closed" size={12} color={COLORS.white} />
                   </View>

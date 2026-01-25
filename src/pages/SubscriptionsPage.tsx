@@ -28,6 +28,10 @@ export default function SubscriptionsPage() {
   const [planFilter, setPlanFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Estado para el diálogo de activación manual
+  const [activatingSubId, setActivatingSubId] = useState<string | null>(null);
+  const [selectedPlanForActivation, setSelectedPlanForActivation] = useState<'retailer' | 'wholesaler'>('retailer');
+
   const { data, isLoading } = useSubscriptions({
     search: search || undefined,
     status: statusFilter && statusFilter !== "all" ? statusFilter : undefined,
@@ -183,7 +187,17 @@ export default function SubscriptionsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       {sub.status === "pending" && (
-                        <AlertDialog>
+                        <AlertDialog
+                          open={activatingSubId === sub.id}
+                          onOpenChange={(open) => {
+                            if (open) {
+                              setActivatingSubId(sub.id);
+                              setSelectedPlanForActivation(sub.plan as 'retailer' | 'wholesaler');
+                            } else {
+                              setActivatingSubId(null);
+                            }
+                          }}
+                        >
                           <AlertDialogTrigger asChild>
                             <Button
                               variant="ghost"
@@ -201,24 +215,46 @@ export default function SubscriptionsPage() {
                                 <AlertTriangle className="h-5 w-5 text-amber-500" />
                                 Activación Manual de Suscripción
                               </AlertDialogTitle>
-                              <AlertDialogDescription className="space-y-2">
-                                <p>
-                                  Esta acción es solo para <strong>casos excepcionales</strong>:
-                                </p>
-                                <ul className="list-disc list-inside text-sm space-y-1">
-                                  <li>Fallo del webhook de Mercado Pago</li>
-                                  <li>Soporte técnico a usuarios</li>
-                                  <li>Testing en ambiente de desarrollo</li>
-                                </ul>
-                                <p className="text-amber-600 font-medium">
-                                  El flujo normal es automático cuando el usuario paga.
-                                </p>
+                              <AlertDialogDescription asChild>
+                                <div className="space-y-3">
+                                  <p>
+                                    Esta acción es solo para <strong>casos excepcionales</strong>:
+                                  </p>
+                                  <ul className="list-disc list-inside text-sm space-y-1">
+                                    <li>Fallo del webhook de Mercado Pago</li>
+                                    <li>Soporte técnico a usuarios</li>
+                                    <li>Testing en ambiente de desarrollo</li>
+                                  </ul>
+                                  <p className="text-amber-600 font-medium">
+                                    El flujo normal es automático cuando el usuario paga.
+                                  </p>
+                                  <div className="pt-2 border-t">
+                                    <label className="text-sm font-medium text-foreground block mb-2">
+                                      Seleccionar tipo de suscripción:
+                                    </label>
+                                    <Select
+                                      value={selectedPlanForActivation}
+                                      onValueChange={(v) => setSelectedPlanForActivation(v as 'retailer' | 'wholesaler')}
+                                    >
+                                      <SelectTrigger className="w-full">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                      <SelectContent>
+                                        <SelectItem value="retailer">Minorista ($18.000)</SelectItem>
+                                        <SelectItem value="wholesaler">Mayorista ($20.000)</SelectItem>
+                                      </SelectContent>
+                                    </Select>
+                                  </div>
+                                </div>
                               </AlertDialogDescription>
                             </AlertDialogHeader>
                             <AlertDialogFooter>
                               <AlertDialogCancel>Cancelar</AlertDialogCancel>
                               <AlertDialogAction
-                                onClick={() => activateMutation.mutate(sub.id)}
+                                onClick={() => {
+                                  activateMutation.mutate({ id: sub.id, plan: selectedPlanForActivation });
+                                  setActivatingSubId(null);
+                                }}
                                 className="bg-amber-600 hover:bg-amber-700"
                               >
                                 <CheckCircle className="h-4 w-4 mr-1" />

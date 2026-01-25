@@ -31,11 +31,13 @@ export function useActivateSubscription() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => subscriptionsAPI.activate(id),
-    onSuccess: () => {
+    mutationFn: ({ id, plan }: { id: string; plan?: 'retailer' | 'wholesaler' }) =>
+      subscriptionsAPI.activate(id, plan),
+    onSuccess: (data) => {
+      const planLabel = data.plan === 'wholesaler' ? 'Mayorista' : 'Minorista';
       toast({
         title: "Suscripción activada",
-        description: "La suscripción ha sido activada exitosamente"
+        description: `La suscripción ha sido activada como Plan ${planLabel}`
       });
       queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
       queryClient.invalidateQueries({ queryKey: ['subscription-stats'] });

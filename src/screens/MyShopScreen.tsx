@@ -155,7 +155,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
       <ScrollView
         style={styles.container}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 20 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -410,14 +410,25 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
             {/* Mis productos recientes */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Mis productos</Text>
-                <TouchableOpacity onPress={() => navigation.navigate('ProductList', {
-                  shopId: shop.id,
-                  title: 'Mis Productos',
-                  shopName: shop.name,
-                })}>
-                  <Text style={styles.seeAllText}>Ver todos</Text>
-                </TouchableOpacity>
+                <View style={styles.sectionTitleRow}>
+                  <Text style={styles.sectionTitle}>Mis productos</Text>
+                  <Text style={styles.productCountBadge}>{totalProducts}</Text>
+                </View>
+                <View style={styles.sectionHeaderActions}>
+                  <TouchableOpacity
+                    style={styles.addProductHeaderBtn}
+                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                  >
+                    <Ionicons name="add" size={20} color="#fff" />
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => navigation.navigate('ProductList', {
+                    shopId: shop.id,
+                    title: 'Mis Productos',
+                    shopName: shop.name,
+                  })}>
+                    <Text style={styles.seeAllText}>Ver todos</Text>
+                  </TouchableOpacity>
+                </View>
               </View>
 
               {products.length > 0 ? (
@@ -426,6 +437,15 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   showsHorizontalScrollIndicator={false}
                   contentContainerStyle={styles.productsScrollContent}
                 >
+                  {/* Botón agregar producto al inicio */}
+                  <TouchableOpacity
+                    style={styles.addProductCard}
+                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                  >
+                    <Ionicons name="add-circle-outline" size={40} color={COLORS.primary} />
+                    <Text style={styles.addProductText}>Agregar producto</Text>
+                  </TouchableOpacity>
+
                   {products.map((product) => (
                     <TouchableOpacity
                       key={product.id}
@@ -457,15 +477,6 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                       </View>
                     </TouchableOpacity>
                   ))}
-
-                  {/* Botón agregar producto */}
-                  <TouchableOpacity
-                    style={styles.addProductCard}
-                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
-                  >
-                    <Ionicons name="add-circle-outline" size={40} color={COLORS.primary} />
-                    <Text style={styles.addProductText}>Agregar producto</Text>
-                  </TouchableOpacity>
                 </ScrollView>
               ) : (
                 <View style={styles.noProductsCard}>
@@ -501,8 +512,6 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
             )}
           </>
         )}
-
-        <View style={styles.bottomPadding} />
       </ScrollView>
     </View>
   );
@@ -827,10 +836,38 @@ const styles = StyleSheet.create({
     marginHorizontal: 20,
     marginBottom: 12,
   },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.text,
+  },
+  productCountBadge: {
+    backgroundColor: COLORS.primary + '20',
+    color: COLORS.primary,
+    fontSize: 12,
+    fontWeight: '600',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    overflow: 'hidden',
+  },
+  sectionHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  addProductHeaderBtn: {
+    backgroundColor: COLORS.primary,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   seeAllText: {
     fontSize: 14,
@@ -954,9 +991,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#388E3C',
     lineHeight: 20,
-  },
-  bottomPadding: {
-    height: 100,
   },
 });
 

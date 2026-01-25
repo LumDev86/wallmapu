@@ -235,7 +235,7 @@ const styles = StyleSheet.create({
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#E86A33',
+    backgroundColor: '#4285F4', // Azul estilo Google Maps
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 8,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: '#E86A33',
+    borderTopColor: '#4285F4', // Azul estilo Google Maps
     marginTop: -2,
   },
   // Marcador de tienda

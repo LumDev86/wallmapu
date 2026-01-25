@@ -81,7 +81,7 @@ export const MARKER_COLORS = {
   default: '#015A41',
   closed: '#9E9E9E',
   selected: '#E86A33',
-  user: '#E86A33',
+  user: '#4285F4', // Azul estilo Google Maps
 };
 
 // Helper para obtener color de marcador según categoría

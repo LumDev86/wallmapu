@@ -149,7 +149,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
         if (isNaN(lat) || isNaN(lng)) return null;
 
         const isSelected = selectedShopId === shop.id;
-        const markerColor = getCategoryColor(shop.category, shop.isOpenNow !== false);
+        const markerColor = getMarkerColor(shop.category, shop.isOpenNow !== false);
 
         return (
           <Marker

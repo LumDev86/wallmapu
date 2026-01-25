@@ -7,7 +7,18 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Search, Loader2, ChevronLeft, ChevronRight, CheckCircle } from "lucide-react";
+import { Search, Loader2, ChevronLeft, ChevronRight, CheckCircle, AlertTriangle } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 const ITEMS_PER_PAGE = 10;
 
@@ -172,16 +183,50 @@ export default function SubscriptionsPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       {sub.status === "pending" && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => activateMutation.mutate(sub.id)}
-                          disabled={activateMutation.isPending}
-                          className="text-green-600 hover:text-green-700 hover:bg-green-100"
-                        >
-                          <CheckCircle className="h-4 w-4 mr-1" />
-                          Activar
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              disabled={activateMutation.isPending}
+                              className="text-amber-600 hover:text-amber-700 hover:bg-amber-100"
+                            >
+                              <AlertTriangle className="h-4 w-4 mr-1" />
+                              Activar Manual
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle className="flex items-center gap-2">
+                                <AlertTriangle className="h-5 w-5 text-amber-500" />
+                                Activación Manual de Suscripción
+                              </AlertDialogTitle>
+                              <AlertDialogDescription className="space-y-2">
+                                <p>
+                                  Esta acción es solo para <strong>casos excepcionales</strong>:
+                                </p>
+                                <ul className="list-disc list-inside text-sm space-y-1">
+                                  <li>Fallo del webhook de Mercado Pago</li>
+                                  <li>Soporte técnico a usuarios</li>
+                                  <li>Testing en ambiente de desarrollo</li>
+                                </ul>
+                                <p className="text-amber-600 font-medium">
+                                  El flujo normal es automático cuando el usuario paga.
+                                </p>
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => activateMutation.mutate(sub.id)}
+                                className="bg-amber-600 hover:bg-amber-700"
+                              >
+                                <CheckCircle className="h-4 w-4 mr-1" />
+                                Confirmar Activación
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       )}
                     </TableCell>
                   </TableRow>

@@ -22,6 +22,7 @@ import {
 
 import { SubscriptionsService } from '../services/subscriptions.service';
 import { CreateSubscriptionDto, FilterSubscriptionsDto } from '../dtos';
+import { ActivateSubscriptionDto } from '../dtos/activate-subscription.dto';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { User, UserRole } from '../../users/entities/user.entity';
 
@@ -244,7 +245,7 @@ export class SubscriptionsController {
   @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: 'Activar suscripción manualmente (solo admin)',
-    description: 'Permite al admin activar una suscripción sin pasar por el proceso de pago. Útil para testing o casos especiales.'
+    description: 'Permite al admin activar una suscripción sin pasar por el proceso de pago. Útil para testing o casos especiales. Opcionalmente puede cambiar el plan.'
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -252,7 +253,8 @@ export class SubscriptionsController {
     schema: {
       example: {
         message: 'Suscripción activada exitosamente',
-        subscriptionId: 'uuid-123'
+        subscriptionId: 'uuid-123',
+        plan: 'wholesaler'
       }
     }
   })
@@ -260,11 +262,18 @@ export class SubscriptionsController {
     status: HttpStatus.NOT_FOUND,
     description: 'Suscripción no encontrada'
   })
-  async activateManually(@Param('id') id: string) {
-    await this.service.activate(id, { manual: true });
+  async activateManually(
+    @Param('id') id: string,
+    @Body() activateDto: ActivateSubscriptionDto,
+  ) {
+    const subscription = await this.service.activate(id, {
+      manual: true,
+      plan: activateDto.plan
+    });
     return {
       message: 'Suscripción activada exitosamente',
-      subscriptionId: id
+      subscriptionId: id,
+      plan: subscription.plan
     };
   }
 

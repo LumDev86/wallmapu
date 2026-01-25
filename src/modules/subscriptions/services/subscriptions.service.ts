@@ -64,14 +64,21 @@ export class SubscriptionsService {
   }
 
   // -------------------------------------------------------------
-  // 🔵 ACTIVAR SUSCRIPCIÓN (Webhook de Mercado Pago)
+  // 🔵 ACTIVAR SUSCRIPCIÓN (Webhook de Mercado Pago o Manual)
   // -------------------------------------------------------------
-  async activate(subscriptionId: string, data: any) {
+  async activate(subscriptionId: string, data: { manual?: boolean; plan?: SubscriptionPlan } = {}) {
     const sub = await this.subsRepo.findOne({ where: { id: subscriptionId } });
-    if (!sub) return;
+    if (!sub) return null;
 
     sub.status = SubscriptionStatus.ACTIVE;
     sub.lastPaymentDate = new Date();
+
+    // Si se especifica un plan diferente (activación manual), actualizarlo
+    if (data.plan && data.plan !== sub.plan) {
+      sub.plan = data.plan;
+      // Actualizar el monto según el plan
+      sub.amount = this.PLAN_PRICES[data.plan];
+    }
 
     const next = new Date();
     next.setDate(next.getDate() + 30);
@@ -91,6 +98,8 @@ export class SubscriptionsService {
 
       await this.shopRepo.save(shop);
     }
+
+    return sub;
   }
 
   // -------------------------------------------------------------

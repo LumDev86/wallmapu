@@ -99,8 +99,26 @@ const MapScreen = () => {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [updatingLocation, setUpdatingLocation] = useState(false);
+  const [userShopCategory, setUserShopCategory] = useState<string | undefined>(undefined);
   const mapRef = useRef<any>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Obtener la categoría de la tienda del usuario si es minorista o mayorista
+  useEffect(() => {
+    const fetchUserShopCategory = async () => {
+      if (user?.role === 'retailer' || user?.role === 'wholesaler') {
+        try {
+          const myShop = await shopService.getMyShop();
+          if (myShop?.category) {
+            setUserShopCategory(myShop.category);
+          }
+        } catch (error) {
+          console.log('No se pudo obtener la tienda del usuario');
+        }
+      }
+    };
+    fetchUserShopCategory();
+  }, [user?.role]);
 
   // Bottom Sheet Animation
   const bottomSheetHeight = useRef(new Animated.Value(BOTTOM_SHEET_MID_HEIGHT)).current;
@@ -532,6 +550,7 @@ const MapScreen = () => {
             longitude: deviceLocation.coords.longitude,
           } : null}
           userRole={user?.role}
+          userShopCategory={userShopCategory}
           initialRegion={{
             latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
             longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),

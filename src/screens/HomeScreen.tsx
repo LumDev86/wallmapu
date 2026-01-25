@@ -56,7 +56,25 @@ const HomeScreen = () => {
 
   // Estado para la ubicación del dispositivo
   const [deviceLocation, setDeviceLocation] = useState<Location.LocationObject | null>(null);
+  const [userShopCategory, setUserShopCategory] = useState<string | undefined>(undefined);
   const mapRef = React.useRef<any>(null);
+
+  // Obtener la categoría de la tienda del usuario si es minorista o mayorista
+  useEffect(() => {
+    const fetchUserShopCategory = async () => {
+      if (user?.role === 'retailer' || user?.role === 'wholesaler') {
+        try {
+          const myShop = await shopService.getMyShop();
+          if (myShop?.category) {
+            setUserShopCategory(myShop.category);
+          }
+        } catch (error) {
+          console.log('No se pudo obtener la tienda del usuario');
+        }
+      }
+    };
+    fetchUserShopCategory();
+  }, [user?.role]);
 
   // Banner por defecto cuando no hay banners dinámicos (personalizado según rol)
   const defaultBanner = isRetailer
@@ -431,6 +449,7 @@ const HomeScreen = () => {
                 longitude: typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude,
               } : undefined)}
               userRole={user?.role}
+              userShopCategory={userShopCategory}
               initialRegion={{
                 latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
                 longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),

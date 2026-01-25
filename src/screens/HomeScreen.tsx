@@ -180,17 +180,22 @@ const HomeScreen = () => {
         setDynamicBanners([]);
       }
 
-      // Obtener tiendas - si es minorista, filtrar solo mayoristas
+      // Obtener tiendas según el rol del usuario
       const shopParams: any = {
         page: 1,
         limit: 100,
         status: 'active',
       };
 
-      // Si el usuario es minorista, solo mostrar tiendas mayoristas
+      // Filtrar tiendas según el rol del usuario
       if (isRetailer) {
+        // Minoristas ven solo tiendas mayoristas (para abastecerse)
         shopParams.type = 'wholesaler';
         console.log('👤 Usuario minorista - mostrando solo tiendas mayoristas');
+      } else {
+        // Clientes ven solo tiendas minoristas (para comprar)
+        shopParams.type = 'retailer';
+        console.log('👤 Usuario cliente - mostrando solo tiendas minoristas');
       }
 
       const [nearbyRes, featuredRes] = await Promise.all([

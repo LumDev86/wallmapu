@@ -313,10 +313,18 @@ const MapScreen = () => {
   const fetchShops = async () => {
     try {
       setShopsLoading(true);
+
+      // Filtrar tiendas según el rol del usuario
+      const isRetailer = user?.role === 'retailer';
+      const shopType = isRetailer ? 'wholesaler' : 'retailer';
+
+      console.log(`👤 MapScreen - Usuario ${isRetailer ? 'minorista' : 'cliente'} - mostrando tiendas ${shopType === 'wholesaler' ? 'mayoristas' : 'minoristas'}`);
+
       const response = await shopService.getAll({
         page: 1,
         limit: 100,
-        status: 'active' // Solo tiendas con suscripción activa
+        status: 'active', // Solo tiendas con suscripción activa
+        type: shopType // Filtrar por tipo según rol del usuario
       });
 
       // Calcular distancias y ordenar por proximidad si tenemos ubicación de referencia

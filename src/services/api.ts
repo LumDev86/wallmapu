@@ -57,6 +57,12 @@ import {
   BannerRequestResponse,
 } from '../types/banner.types';
 import {
+  Review,
+  ReviewListResponse,
+  CreateReviewRequest,
+  UpdateReviewRequest,
+} from '../types/review.types';
+import {
   uploadImage,
   uploadMultipleImages,
   generateTempId,
@@ -1127,6 +1133,63 @@ export const bannerService = {
       }
       throw error;
     }
+  },
+};
+
+// =============================================================================
+// REVIEW SERVICE
+// =============================================================================
+export const reviewService = {
+  /**
+   * Obtener reseñas de una tienda
+   * GET /api/reviews/shop/:shopId
+   */
+  getByShop: async (shopId: string): Promise<ReviewListResponse> => {
+    const response = await api.get<ReviewListResponse>(`/reviews/shop/${shopId}`);
+    return response.data;
+  },
+
+  /**
+   * Obtener mi reseña para una tienda
+   * GET /api/reviews/shop/:shopId/me
+   */
+  getMyReview: async (shopId: string): Promise<Review | null> => {
+    try {
+      const response = await api.get<Review>(`/reviews/shop/${shopId}/me`);
+      return response.data;
+    } catch (error: any) {
+      if (error.response?.status === 404) {
+        return null;
+      }
+      throw error;
+    }
+  },
+
+  /**
+   * Crear una reseña
+   * POST /api/reviews
+   */
+  create: async (data: CreateReviewRequest): Promise<Review> => {
+    const response = await api.post<Review>('/reviews', data);
+    return response.data;
+  },
+
+  /**
+   * Actualizar una reseña
+   * PATCH /api/reviews/:id
+   */
+  update: async (id: string, data: UpdateReviewRequest): Promise<Review> => {
+    const response = await api.patch<Review>(`/reviews/${id}`, data);
+    return response.data;
+  },
+
+  /**
+   * Eliminar una reseña
+   * DELETE /api/reviews/:id
+   */
+  delete: async (id: string): Promise<{ message: string }> => {
+    const response = await api.delete<{ message: string }>(`/reviews/${id}`);
+    return response.data;
   },
 };
 

@@ -20,6 +20,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { LinearGradient } from 'expo-linear-gradient';
+import ReviewSection from '../components/ReviewSection';
 
 interface ShopDetailScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -510,6 +511,11 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
             )}
           </View>
         )}
+
+        {/* Sección de Reseñas */}
+        <View style={styles.sectionContainer}>
+          <ReviewSection shopId={shop.id} shopOwnerId={shop.owner?.id} />
+        </View>
 
         <View style={{ height: 100 }} />
       </ScrollView>

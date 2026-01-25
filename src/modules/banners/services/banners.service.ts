@@ -72,6 +72,13 @@ export class BannersService {
       );
     }
 
+    // Verificar que tenga plan Wholesaler (solo ellos pueden solicitar banners)
+    if (activeSubscription.plan !== 'wholesaler') {
+      throw new ForbiddenException(
+        'Solo los usuarios con plan Mayorista pueden solicitar banners destacados. Actualiza tu suscripción para acceder a este beneficio.',
+      );
+    }
+
     // Verificar que no tenga ya una solicitud pendiente o activa
     const existingBanner = await this.bannerRepository.findOne({
       where: {

@@ -18,6 +18,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { TicketsModule } from './modules/tickets/tickets.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { BannersModule } from './modules/banners/banners.module';
+import { ReviewsModule } from './modules/reviews/reviews.module';
 import redisConfig from './config/redis.config';
 import { RedisModule } from './common/redis/redis.module';
 
@@ -56,6 +57,7 @@ import { RedisModule } from './common/redis/redis.module';
     TicketsModule,
     ReportsModule,
     BannersModule,
+    ReviewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

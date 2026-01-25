@@ -26,9 +26,13 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
   const [linkUrl, setLinkUrl] = useState("");
   const [priority, setPriority] = useState("0");
   const [uploading, setUploading] = useState(false);
+  const [useExistingImage, setUseExistingImage] = useState(true); // Usar imagen del usuario por defecto
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const approveMutation = useApproveBanner();
+
+  // Verificar si el banner ya tiene imagen subida por el usuario
+  const hasUserImage = !!banner?.imageUrl;
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -62,20 +66,30 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
   };
 
   const handleSubmit = async () => {
-    if (!banner || !imageFile) return;
+    if (!banner) return;
+
+    // Si no hay imagen del usuario ni nueva imagen, no permitir aprobar
+    if (!hasUserImage && !imageFile) {
+      alert('Debes subir una imagen para el banner');
+      return;
+    }
 
     try {
       setUploading(true);
 
-      // Subir imagen a Supabase
-      const imageUrl = await uploadBannerImage(imageFile, banner.shopId);
+      let finalImageUrl = banner.imageUrl; // Usar imagen existente por defecto
+
+      // Si el admin subió una nueva imagen, usarla en lugar de la del usuario
+      if (imageFile) {
+        finalImageUrl = await uploadBannerImage(imageFile, banner.shopId);
+      }
 
       // Aprobar banner con la URL de la imagen
       approveMutation.mutate(
         {
           id: banner.id,
           data: {
-            imageUrl,
+            imageUrl: finalImageUrl,
             linkUrl: linkUrl.trim() || undefined,
             priority: parseInt(priority) || 0,
           },
@@ -86,6 +100,7 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
             setImagePreview(null);
             setLinkUrl("");
             setPriority("0");
+            setUseExistingImage(true);
             onClose();
           },
         }
@@ -156,9 +171,9 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
 
             {/* Formulario de aprobación */}
             <div className="space-y-4">
-              {/* Upload de imagen */}
+              {/* Imagen del banner */}
               <div className="space-y-2">
-                <Label>Imagen del banner *</Label>
+                <Label>Imagen del banner {!hasUserImage && '*'}</Label>
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -167,13 +182,43 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
                   className="hidden"
                 />
 
-                {imagePreview ? (
+                {/* Mostrar imagen subida por el usuario */}
+                {hasUserImage && !imagePreview && (
+                  <div className="space-y-2">
+                    <div className="relative">
+                      <img
+                        src={banner.imageUrl}
+                        alt="Imagen del usuario"
+                        className="w-full h-40 object-cover rounded-lg border"
+                      />
+                      <div className="absolute top-2 left-2 bg-green-600 text-white text-xs px-2 py-1 rounded">
+                        Imagen del usuario
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full"
+                    >
+                      <Upload className="h-4 w-4 mr-2" />
+                      Cambiar imagen (opcional)
+                    </Button>
+                  </div>
+                )}
+
+                {/* Mostrar imagen nueva seleccionada por el admin */}
+                {imagePreview && (
                   <div className="relative">
                     <img
                       src={imagePreview}
                       alt="Preview"
                       className="w-full h-40 object-cover rounded-lg border"
                     />
+                    <div className="absolute top-2 left-2 bg-blue-600 text-white text-xs px-2 py-1 rounded">
+                      Nueva imagen
+                    </div>
                     <Button
                       type="button"
                       variant="destructive"
@@ -184,7 +229,10 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
                       <X className="h-4 w-4" />
                     </Button>
                   </div>
-                ) : (
+                )}
+
+                {/* Mostrar selector si no hay imagen */}
+                {!hasUserImage && !imagePreview && (
                   <div
                     onClick={() => fileInputRef.current?.click()}
                     className="border-2 border-dashed border-border rounded-lg p-8 text-center cursor-pointer hover:border-primary hover:bg-secondary/50 transition-colors"
@@ -237,7 +285,7 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
           </Button>
           <Button
             onClick={handleSubmit}
-            disabled={!imageFile || isSubmitting}
+            disabled={(!hasUserImage && !imageFile) || isSubmitting}
             className="bg-green-600 hover:bg-green-700"
           >
             {isSubmitting ? (

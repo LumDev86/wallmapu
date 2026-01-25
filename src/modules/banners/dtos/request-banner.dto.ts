@@ -1,4 +1,4 @@
-import { IsString, IsOptional, MinLength, MaxLength } from 'class-validator';
+import { IsString, IsOptional, MinLength, MaxLength, IsUrl } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 
@@ -32,4 +32,12 @@ export class RequestBannerDto {
   @MaxLength(1000, { message: 'El mensaje no puede superar los 1000 caracteres' })
   @Transform(({ value }) => value?.trim())
   requestMessage?: string;
+
+  @ApiPropertyOptional({
+    example: 'https://storage.supabase.co/banners/banner_123.jpg',
+    description: 'URL de la imagen del banner subida por el usuario',
+  })
+  @IsOptional()
+  @IsString()
+  imageUrl?: string;
 }

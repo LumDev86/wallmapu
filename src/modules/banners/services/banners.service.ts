@@ -103,6 +103,7 @@ export class BannersService {
       title: requestBannerDto.title,
       description: requestBannerDto.description,
       requestMessage: requestBannerDto.requestMessage,
+      imageUrl: requestBannerDto.imageUrl, // Imagen subida por el usuario
       status: BannerStatus.PENDING_REVIEW,
       userId: user.id,
       shopId: shop.id,

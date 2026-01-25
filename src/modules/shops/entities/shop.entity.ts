@@ -38,6 +38,7 @@ export enum ShopCategory {
   VETERINARIA = 'veterinaria',
   PELUQUERIA = 'peluqueria',
   SERVICIOS = 'servicios',
+  DISTRIBUIDOR = 'distribuidor',
 }
 
 @Entity('shops')

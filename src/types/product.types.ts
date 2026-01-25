@@ -32,7 +32,7 @@ export interface Category {
 }
 
 // Categorías de tienda
-export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios';
+export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios' | 'distribuidor';
 
 export interface Shop {
   id: string;

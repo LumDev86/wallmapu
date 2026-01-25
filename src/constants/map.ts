@@ -78,6 +78,7 @@ export const MARKER_COLORS = {
   forrajeria: '#7CB342',
   peluqueria: '#2196F3',
   servicios: '#FF9800',
+  distribuidor: '#9C27B0', // Púrpura para distribuidores
   default: '#015A41',
   closed: '#9E9E9E',
   selected: '#E86A33',
@@ -99,6 +100,8 @@ export const getMarkerColor = (category?: string, isOpen: boolean = true): strin
       return MARKER_COLORS.peluqueria;
     case 'servicios':
       return MARKER_COLORS.servicios;
+    case 'distribuidor':
+      return MARKER_COLORS.distribuidor;
     default:
       return MARKER_COLORS.default;
   }

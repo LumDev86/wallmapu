@@ -27,7 +27,7 @@ interface ShopFormScreenProps {
 }
 
 type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
-type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios';
+type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios' | 'distribuidor';
 type IVAPosition = 'responsable_inscripto' | 'monotributo' | 'exento' | 'consumidor_final';
 
 // Configuración de categorías de tienda
@@ -37,6 +37,7 @@ const SHOP_CATEGORIES: { value: ShopCategory; label: string; icon: string; descr
   { value: 'veterinaria', label: 'Veterinaria', icon: 'medkit', description: 'Servicios veterinarios' },
   { value: 'peluqueria', label: 'Peluquería', icon: 'cut', description: 'Estética para mascotas' },
   { value: 'servicios', label: 'Servicios', icon: 'build', description: 'Otros servicios' },
+  { value: 'distribuidor', label: 'Distribuidor', icon: 'cube', description: 'Distribución mayorista' },
 ];
 
 interface DaySchedule {

@@ -27,8 +27,17 @@ interface ShopFormScreenProps {
 }
 
 type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
-type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
+type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios';
 type IVAPosition = 'responsable_inscripto' | 'monotributo' | 'exento' | 'consumidor_final';
+
+// Configuración de categorías de tienda
+const SHOP_CATEGORIES: { value: ShopCategory; label: string; icon: string; description: string }[] = [
+  { value: 'petshop', label: 'Pet Shop', icon: 'storefront', description: 'Venta de productos para mascotas' },
+  { value: 'forrajeria', label: 'Forrajería', icon: 'leaf', description: 'Alimentos y productos agrícolas' },
+  { value: 'veterinaria', label: 'Veterinaria', icon: 'medkit', description: 'Servicios veterinarios' },
+  { value: 'peluqueria', label: 'Peluquería', icon: 'cut', description: 'Estética para mascotas' },
+  { value: 'servicios', label: 'Servicios', icon: 'build', description: 'Otros servicios' },
+];
 
 interface DaySchedule {
   open: string;
@@ -531,6 +540,40 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                     Mayorista
                   </Text>
                 </TouchableOpacity>
+              </View>
+            </View>
+
+            {/* Shop Category */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>
+                Categoría de tienda <Text style={styles.required}>*</Text>
+              </Text>
+              <View style={styles.categoryContainer}>
+                {SHOP_CATEGORIES.map((cat) => (
+                  <TouchableOpacity
+                    key={cat.value}
+                    style={[
+                      styles.categoryCard,
+                      shopCategory === cat.value && styles.categoryCardActive,
+                    ]}
+                    onPress={() => setShopCategory(cat.value)}
+                    disabled={loading}
+                  >
+                    <Ionicons
+                      name={cat.icon as any}
+                      size={24}
+                      color={shopCategory === cat.value ? COLORS.white : COLORS.primary}
+                    />
+                    <Text
+                      style={[
+                        styles.categoryCardLabel,
+                        shopCategory === cat.value && styles.categoryCardLabelActive,
+                      ]}
+                    >
+                      {cat.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
 
@@ -1456,6 +1499,35 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.text,
     fontWeight: '500',
+  },
+  // Estilos para categorías de tienda
+  categoryContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  categoryCard: {
+    width: '31%',
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#E0E0E0',
+    gap: 6,
+  },
+  categoryCardActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  categoryCardLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.text,
+    textAlign: 'center',
+  },
+  categoryCardLabelActive: {
+    color: COLORS.white,
   },
 });
 

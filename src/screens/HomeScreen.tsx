@@ -104,9 +104,29 @@ const HomeScreen = () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
         if (status === 'granted') {
-          const location = await Location.getCurrentPositionAsync({});
-          setDeviceLocation(location);
-          console.log('📍 Ubicación del dispositivo obtenida:', location.coords);
+          // 1. Intentar obtener ubicación en caché primero (instantáneo)
+          const cachedLocation = await Location.getLastKnownPositionAsync();
+          if (cachedLocation) {
+            console.log('📍 Ubicación en caché obtenida instantáneamente');
+            setDeviceLocation(cachedLocation);
+
+            // 2. En segundo plano, obtener ubicación precisa del GPS (sin bloquear)
+            Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Balanced,
+            }).then((preciseLocation) => {
+              console.log('📍 Ubicación precisa del GPS obtenida');
+              setDeviceLocation(preciseLocation);
+            }).catch((error) => {
+              console.log('Error obteniendo ubicación precisa:', error);
+            });
+          } else {
+            // Si no hay caché, esperar la ubicación del GPS
+            const location = await Location.getCurrentPositionAsync({
+              accuracy: Location.Accuracy.Low,
+            });
+            setDeviceLocation(location);
+            console.log('📍 Ubicación del dispositivo obtenida:', location.coords);
+          }
         } else {
           console.log('⚠️ Permiso de ubicación denegado');
         }
@@ -120,7 +140,7 @@ const HomeScreen = () => {
 
   // Centrar el mapa en la ubicación del usuario cuando se obtiene
   useEffect(() => {
-    if (deviceLocation && mapRef.current && MapView) {
+    if (deviceLocation && mapRef.current) {
       // Pequeño delay para asegurar que el mapa esté completamente montado
       setTimeout(() => {
         if (mapRef.current) {
@@ -128,7 +148,7 @@ const HomeScreen = () => {
             latitude: deviceLocation.coords.latitude,
             longitude: deviceLocation.coords.longitude,
             latitudeDelta: MAP_ZOOM.default,
-            longitudeDelta: 0.05,
+            longitudeDelta: MAP_ZOOM.default,
           }, 1000);
         }
       }, 500);

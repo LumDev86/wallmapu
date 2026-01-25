@@ -260,7 +260,27 @@ const MapScreen = () => {
 
       if (status === 'granted') {
         setLocationPermission(true);
-        // Usar precisión baja para obtener ubicación rápida
+
+        // 1. Intentar obtener ubicación en caché primero (instantáneo)
+        const cachedLocation = await Location.getLastKnownPositionAsync();
+        if (cachedLocation) {
+          console.log('📍 Ubicación en caché obtenida instantáneamente');
+          setDeviceLocation(cachedLocation);
+
+          // 2. En segundo plano, obtener ubicación precisa del GPS (sin bloquear)
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          }).then((preciseLocation) => {
+            console.log('📍 Ubicación precisa del GPS obtenida');
+            setDeviceLocation(preciseLocation);
+          }).catch((error) => {
+            console.log('Error obteniendo ubicación precisa:', error);
+          });
+
+          return cachedLocation;
+        }
+
+        // Si no hay caché, esperar la ubicación del GPS
         const location = await Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Low,
         });

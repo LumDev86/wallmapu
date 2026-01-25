@@ -31,6 +31,9 @@ export interface Category {
   subcategories?: Category[];
 }
 
+// Categorías de tienda
+export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios';
+
 export interface Shop {
   id: string;
   name: string;
@@ -41,7 +44,7 @@ export interface Shop {
   latitude: string;
   longitude: string;
   type: 'retailer' | 'wholesaler';
-  category?: 'petshop' | 'forrajeria' | 'veterinaria' | 'distribuidor';
+  category?: ShopCategory;
   status: string;
   phone: string;
   whatsapp?: string;
@@ -166,7 +169,6 @@ export interface UpdateProductRequest {
   images?: ImageFile[];
 }
 
-export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios';
 export type TaxType = 'responsable_inscripto' | 'monotributista' | 'exento';
 
 export interface CreateShopRequest {

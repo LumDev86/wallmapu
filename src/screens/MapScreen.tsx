@@ -531,6 +531,7 @@ const MapScreen = () => {
             latitude: deviceLocation.coords.latitude,
             longitude: deviceLocation.coords.longitude,
           } : null}
+          userRole={user?.role}
           initialRegion={{
             latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
             longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),

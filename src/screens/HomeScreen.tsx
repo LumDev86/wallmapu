@@ -430,6 +430,7 @@ const HomeScreen = () => {
                 latitude: typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude,
                 longitude: typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude,
               } : undefined)}
+              userRole={user?.role}
               initialRegion={{
                 latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
                 longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),

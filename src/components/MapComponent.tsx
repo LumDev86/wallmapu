@@ -48,6 +48,8 @@ interface UserLocation {
 interface MapComponentProps {
   shops: ShopWithDistance[];
   userLocation?: UserLocation | null;
+  userRole?: 'client' | 'retailer' | 'wholesaler'; // Rol del usuario
+  userShopCategory?: string; // Categoría de la tienda del usuario (si tiene)
   initialRegion?: MapRegion;
   region?: MapRegion; // Region controlada (fuerza el zoom/posición)
   style?: any;
@@ -65,6 +67,8 @@ interface MapComponentProps {
 const MapComponent = forwardRef<any, MapComponentProps>(({
   shops,
   userLocation,
+  userRole = 'client',
+  userShopCategory,
   initialRegion,
   region,
   style,
@@ -78,6 +82,12 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
   pitchEnabled = true,
   rotateEnabled = true,
 }, ref) => {
+
+  // Determinar si el usuario tiene tienda (es minorista o mayorista)
+  const isShopOwner = userRole === 'retailer' || userRole === 'wholesaler';
+  const userMarkerColor = isShopOwner
+    ? getMarkerColor(userShopCategory, true)
+    : MARKER_COLORS.user;
 
   const defaultRegion: MapRegion = {
     latitude: userLocation?.latitude || FALLBACK_COORDINATES.latitude,
@@ -127,14 +137,18 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
             latitude: userLocation.latitude,
             longitude: userLocation.longitude,
           }}
-          title="Tu ubicación"
+          title={isShopOwner ? "Mi tienda" : "Tu ubicación"}
           anchor={{ x: 0.5, y: 1 }}
         >
           <View style={styles.userMarkerContainer}>
-            <View style={styles.userMarker}>
-              <Ionicons name="person" size={16} color={COLORS.white} />
+            <View style={[styles.userMarker, { backgroundColor: userMarkerColor }]}>
+              <Ionicons
+                name={isShopOwner ? "storefront" : "person"}
+                size={16}
+                color={COLORS.white}
+              />
             </View>
-            <View style={styles.userMarkerTail} />
+            <View style={[styles.userMarkerTail, { borderTopColor: userMarkerColor }]} />
           </View>
         </Marker>
       )}

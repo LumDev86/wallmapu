@@ -248,7 +248,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       <Text style={styles.productPrice}>
         ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
       </Text>
-      {canAddToCart && (
+      {canAddToCart && !isOwner && (
         product.stock > 0 ? (
           <TouchableOpacity
             style={styles.addButton}

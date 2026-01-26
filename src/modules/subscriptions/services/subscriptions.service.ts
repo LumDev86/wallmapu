@@ -207,8 +207,7 @@ export class SubscriptionsService {
     const query = this.subsRepo
       .createQueryBuilder('subscription')
       .leftJoinAndSelect('subscription.user', 'user')
-      .leftJoin('user.shops', 'shop')
-      .addSelect(['shop.id', 'shop.name', 'shop.shopCode']);
+      .leftJoinAndSelect('user.shops', 'shop');
 
     // Filtro de búsqueda por nombre o email
     if (filters.search) {
@@ -247,13 +246,79 @@ export class SubscriptionsService {
       });
     }
 
-    // Contar total
-    const total = await query.getCount();
+    // Contar total (con DISTINCT para evitar duplicados por el JOIN con shops)
+    const countResult = await query
+      .clone()
+      .select('COUNT(DISTINCT subscription.id)', 'count')
+      .getRawOne();
+    const total = parseInt(countResult?.count || '0', 10);
 
-    // Aplicar paginación y ordenar
-    query.skip(skip).take(limit).orderBy('subscription.createdAt', 'DESC');
+    // Obtener IDs únicos de suscripciones para esta página
+    const idsQuery = this.subsRepo
+      .createQueryBuilder('subscription')
+      .select('DISTINCT subscription.id', 'id')
+      .leftJoin('subscription.user', 'user');
 
-    const data = await query.getMany();
+    // Aplicar los mismos filtros para obtener IDs
+    if (filters.search) {
+      idsQuery.andWhere(
+        '(LOWER(user.name) LIKE LOWER(:search) OR LOWER(user.email) LIKE LOWER(:search))',
+        { search: `%${filters.search}%` },
+      );
+    }
+    if (filters.status) {
+      idsQuery.andWhere('subscription.status = :status', { status: filters.status });
+    }
+    if (filters.plan) {
+      idsQuery.andWhere('subscription.plan = :plan', { plan: filters.plan });
+    }
+    if (filters.userId) {
+      idsQuery.andWhere('subscription.userId = :userId', { userId: filters.userId });
+    }
+    if (filters.startDate && filters.endDate) {
+      idsQuery.andWhere('subscription.createdAt BETWEEN :startDate AND :endDate', {
+        startDate: new Date(filters.startDate),
+        endDate: new Date(filters.endDate),
+      });
+    } else if (filters.startDate) {
+      idsQuery.andWhere('subscription.createdAt >= :startDate', {
+        startDate: new Date(filters.startDate),
+      });
+    } else if (filters.endDate) {
+      idsQuery.andWhere('subscription.createdAt <= :endDate', {
+        endDate: new Date(filters.endDate),
+      });
+    }
+
+    idsQuery
+      .orderBy('subscription.createdAt', 'DESC')
+      .offset(skip)
+      .limit(limit);
+
+    const ids = await idsQuery.getRawMany();
+    const subscriptionIds = ids.map((r) => r.id);
+
+    // Si no hay IDs, retornar vacío
+    if (subscriptionIds.length === 0) {
+      return {
+        data: [],
+        meta: {
+          total,
+          page,
+          limit,
+          totalPages: Math.ceil(total / limit),
+        },
+      };
+    }
+
+    // Cargar las suscripciones completas con relaciones
+    const data = await this.subsRepo
+      .createQueryBuilder('subscription')
+      .leftJoinAndSelect('subscription.user', 'user')
+      .leftJoinAndSelect('user.shops', 'shop')
+      .whereInIds(subscriptionIds)
+      .orderBy('subscription.createdAt', 'DESC')
+      .getMany();
 
     return {
       data,

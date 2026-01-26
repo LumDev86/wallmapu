@@ -1,4 +1,4 @@
-export type SubscriptionPlan = 'retailer' | 'wholesaler';
+export type SubscriptionPlan = 'basic' | 'advanced' | 'premium' | 'retailer' | 'wholesaler';
 
 export type SubscriptionStatus = 'pending' | 'active' | 'expired' | 'cancelled' | 'failed';
 

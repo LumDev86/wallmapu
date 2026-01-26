@@ -32,28 +32,69 @@ interface PlanDetails {
   features: PlanFeature[];
 }
 
-// Precios de PRUEBA - Cambiar a 9999 y 19999 para producción
+// Precios de PRUEBA - Cambiar a precios reales para producción
 const IS_TEST_MODE = true;
 
+// Planes disponibles para mostrar en la UI (excluye los legacy)
+const AVAILABLE_PLANS: SubscriptionPlan[] = ['basic', 'advanced', 'premium'];
+
 const PLANS: Record<SubscriptionPlan, PlanDetails> = {
+  // Nuevos planes
+  basic: {
+    name: 'Plan Básico',
+    price: IS_TEST_MODE ? 1 : 9999,
+    features: [
+      { text: 'Aparecer en el mapa', included: true },
+      { text: 'Publicar productos', included: true },
+      { text: 'Código único de tienda', included: true },
+      { text: 'Destacado en el mapa', included: false },
+      { text: 'Prioridad en búsquedas', included: false },
+      { text: 'Estadísticas avanzadas', included: false },
+    ],
+  },
+  advanced: {
+    name: 'Plan Avanzado',
+    price: IS_TEST_MODE ? 2 : 14999,
+    features: [
+      { text: 'Aparecer en el mapa', included: true },
+      { text: 'Publicar productos', included: true },
+      { text: 'Código único de tienda', included: true },
+      { text: 'Destacado en el mapa', included: true },
+      { text: 'Prioridad en búsquedas', included: true },
+      { text: 'Estadísticas avanzadas', included: true },
+    ],
+  },
+  premium: {
+    name: 'Plan Premium',
+    price: IS_TEST_MODE ? 3 : 19999,
+    features: [
+      { text: 'Todo lo del Plan Avanzado', included: true },
+      { text: 'Acceso a CRM', included: true },
+      { text: 'Dashboard web', included: true },
+      { text: 'Email marketing', included: true },
+    ],
+  },
+  // Planes legacy (para usuarios existentes)
   retailer: {
     name: 'Plan Minorista',
     price: IS_TEST_MODE ? 1 : 9999,
     features: [
       { text: 'Aparecer en el mapa', included: true },
       { text: 'Publicar productos', included: true },
-      { text: 'Banner destacado', included: false },
+      { text: 'Código único de tienda', included: true },
+      { text: 'Destacado en el mapa', included: false },
       { text: 'Estadísticas avanzadas', included: false },
     ],
   },
   wholesaler: {
     name: 'Plan Mayorista',
-    price: IS_TEST_MODE ? 2 : 19999,
+    price: IS_TEST_MODE ? 2 : 9999,
     features: [
       { text: 'Aparecer en el mapa', included: true },
       { text: 'Publicar productos', included: true },
-      { text: 'Banner destacado', included: true },
-      { text: 'Estadísticas avanzadas', included: true },
+      { text: 'Código único de tienda', included: true },
+      { text: 'Destacado en el mapa', included: false },
+      { text: 'Estadísticas avanzadas', included: false },
     ],
   },
 };
@@ -631,11 +672,15 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
             {subscription.status === 'active' && (
               <View style={styles.changePlanSection}>
                 <Text style={styles.changePlanTitle}>
-                  {subscription.plan === 'retailer' ? 'Mejorar tu Plan' : 'Otros Planes'}
+                  {(subscription.plan === 'basic' || subscription.plan === 'retailer' || subscription.plan === 'wholesaler')
+                    ? 'Mejorar tu Plan'
+                    : subscription.plan === 'advanced'
+                      ? 'Otros Planes'
+                      : '¡Tienes el mejor plan!'}
                 </Text>
 
-                {subscription.plan === 'retailer' ? (
-                  // Usuario tiene plan Minorista - Mostrar opción de Mayorista
+                {(subscription.plan === 'basic' || subscription.plan === 'retailer' || subscription.plan === 'wholesaler') ? (
+                  // Usuario tiene plan básico o legacy - Mostrar opción de Avanzado
                   <View style={styles.upgradePlanCard}>
                     <View style={styles.upgradeBadge}>
                       <Ionicons name="arrow-up-circle" size={16} color={COLORS.white} />
@@ -643,23 +688,23 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                     </View>
 
                     <View style={styles.upgradePlanHeader}>
-                      <Text style={styles.upgradePlanName}>{PLANS.wholesaler.name}</Text>
+                      <Text style={styles.upgradePlanName}>{PLANS.advanced.name}</Text>
                       <View style={styles.upgradePriceContainer}>
                         <Text style={styles.upgradePriceSymbol}>$</Text>
                         <Text style={styles.upgradePriceAmount}>
-                          {PLANS.wholesaler.price.toLocaleString('es-AR')}
+                          {PLANS.advanced.price.toLocaleString('es-AR')}
                         </Text>
                         <Text style={styles.upgradePricePeriod}>/mes</Text>
                       </View>
                     </View>
 
                     <Text style={styles.upgradeDescription}>
-                      Obtén acceso a todas las funcionalidades premium
+                      Obtén más visibilidad y herramientas para crecer
                     </Text>
 
                     <View style={styles.upgradeFeaturesList}>
-                      {PLANS.wholesaler.features
-                        .filter(f => f.included && !PLANS.retailer.features.find(rf => rf.text === f.text && rf.included))
+                      {PLANS.advanced.features
+                        .filter(f => f.included && !PLANS.basic.features.find(rf => rf.text === f.text && rf.included))
                         .map((feature, index) => (
                           <View key={index} style={styles.upgradeFeatureRow}>
                             <Ionicons name="add-circle" size={18} color={COLORS.primary} />
@@ -672,8 +717,8 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       style={styles.upgradeButton}
                       onPress={() => {
                         Alert.alert(
-                          'Cambiar a Plan Mayorista',
-                          `Para cambiar al ${PLANS.wholesaler.name}, primero debes cancelar tu suscripción actual. El cambio se aplicará cuando expire tu período actual.\n\n¿Deseas continuar?`,
+                          'Cambiar a Plan Avanzado',
+                          `Para cambiar al ${PLANS.advanced.name}, primero debes cancelar tu suscripción actual. El cambio se aplicará cuando expire tu período actual.\n\n¿Deseas continuar?`,
                           [
                             { text: 'Cancelar', style: 'cancel' },
                             {
@@ -684,7 +729,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                                   await subscriptionService.cancel(subscription.id);
                                   Alert.alert(
                                     'Plan cancelado',
-                                    'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Mayorista.',
+                                    'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Avanzado.',
                                     [{ text: 'OK', onPress: () => fetchData() }]
                                   );
                                 } catch (error: any) {
@@ -700,11 +745,58 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       disabled={subscribing}
                     >
                       <Ionicons name="rocket" size={20} color={COLORS.white} />
-                      <Text style={styles.upgradeButtonText}>Cambiar a Mayorista</Text>
+                      <Text style={styles.upgradeButtonText}>Cambiar a Avanzado</Text>
                     </TouchableOpacity>
                   </View>
+                ) : subscription.plan === 'advanced' ? (
+                  // Usuario tiene plan Avanzado - Mostrar opciones
+                  <View style={styles.bestPlanCard}>
+                    <Ionicons name="star" size={48} color={COLORS.primary} />
+                    <Text style={styles.bestPlanTitle}>Plan Avanzado Activo</Text>
+                    <Text style={styles.bestPlanDescription}>
+                      Disfrutas de destacado en mapa, prioridad en búsquedas y estadísticas avanzadas.
+                    </Text>
+
+                    <View style={styles.downgradeOption}>
+                      <Text style={styles.downgradeText}>
+                        ¿Necesitas cambiar tu plan?
+                      </Text>
+                      <TouchableOpacity
+                        onPress={() => {
+                          Alert.alert(
+                            'Cambiar a Plan Básico',
+                            `Para cambiar al ${PLANS.basic.name}, primero debes cancelar tu suscripción actual. Perderás acceso a:\n\n• Destacado en mapa\n• Prioridad en búsquedas\n• Estadísticas avanzadas\n\n¿Deseas continuar?`,
+                            [
+                              { text: 'Cancelar', style: 'cancel' },
+                              {
+                                text: 'Sí, cambiar plan',
+                                style: 'destructive',
+                                onPress: async () => {
+                                  try {
+                                    setLoading(true);
+                                    await subscriptionService.cancel(subscription.id);
+                                    Alert.alert(
+                                      'Plan cancelado',
+                                      'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Básico.',
+                                      [{ text: 'OK', onPress: () => fetchData() }]
+                                    );
+                                  } catch (error: any) {
+                                    Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
+                                  } finally {
+                                    setLoading(false);
+                                  }
+                                },
+                              },
+                            ]
+                          );
+                        }}
+                      >
+                        <Text style={styles.downgradeLink}>Cambiar a Plan Básico</Text>
+                      </TouchableOpacity>
+                    </View>
+                  </View>
                 ) : (
-                  // Usuario tiene plan Mayorista - Mostrar que tiene el mejor plan
+                  // Usuario tiene plan Premium - Mostrar que tiene el mejor plan
                   <View style={styles.bestPlanCard}>
                     <Ionicons name="trophy" size={48} color={COLORS.primary} />
                     <Text style={styles.bestPlanTitle}>¡Tienes el mejor plan!</Text>
@@ -719,12 +811,12 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       <TouchableOpacity
                         onPress={() => {
                           Alert.alert(
-                            'Cambiar a Plan Minorista',
-                            `Para cambiar al ${PLANS.retailer.name}, primero debes cancelar tu suscripción actual. Perderás acceso a:\n\n• Banner destacado\n• Estadísticas avanzadas\n\n¿Deseas continuar?`,
+                            'Cambiar de Plan',
+                            'Para cambiar a un plan inferior, primero debes cancelar tu suscripción actual.\n\n¿Deseas continuar?',
                             [
                               { text: 'Cancelar', style: 'cancel' },
                               {
-                                text: 'Sí, cambiar plan',
+                                text: 'Sí, cancelar plan',
                                 style: 'destructive',
                                 onPress: async () => {
                                   try {
@@ -732,7 +824,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                                     await subscriptionService.cancel(subscription.id);
                                     Alert.alert(
                                       'Plan cancelado',
-                                      'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Minorista.',
+                                      'Tu suscripción actual ha sido cancelada. Ahora puedes elegir otro plan.',
                                       [{ text: 'OK', onPress: () => fetchData() }]
                                     );
                                   } catch (error: any) {
@@ -746,7 +838,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                           );
                         }}
                       >
-                        <Text style={styles.downgradeLink}>Cambiar a Plan Minorista</Text>
+                        <Text style={styles.downgradeLink}>Cambiar de plan</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -790,9 +882,10 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
 
             {/* Plan Cards */}
             <View style={styles.plansContainer}>
-              {(Object.keys(PLANS) as SubscriptionPlan[]).map((planKey) => {
+              {AVAILABLE_PLANS.map((planKey) => {
                 const plan = PLANS[planKey];
-                const isRecommended = planKey === 'wholesaler';
+                const isRecommended = planKey === 'advanced';
+                const isComingSoon = planKey === 'premium';
 
                 return (
                   <View key={planKey} style={styles.planCard}>
@@ -837,15 +930,27 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       style={[
                         styles.subscribeButton,
                         isRecommended && styles.subscribeButtonRecommended,
+                        isComingSoon && styles.subscribeButtonDisabled,
                       ]}
-                      onPress={() => handleSubscribe(planKey)}
-                      disabled={subscribing}
+                      onPress={() => !isComingSoon && handleSubscribe(planKey)}
+                      disabled={subscribing || isComingSoon}
                     >
                       {subscribing ? (
                         <ActivityIndicator
                           size="small"
                           color={isRecommended ? COLORS.white : COLORS.primary}
                         />
+                      ) : isComingSoon ? (
+                        <>
+                          <Ionicons
+                            name="time-outline"
+                            size={20}
+                            color={COLORS.gray}
+                          />
+                          <Text style={styles.subscribeButtonTextDisabled}>
+                            Próximamente
+                          </Text>
+                        </>
                       ) : (
                         <>
                           <Ionicons
@@ -1169,6 +1274,15 @@ const styles = StyleSheet.create({
   },
   subscribeButtonTextRecommended: {
     color: COLORS.white,
+  },
+  subscribeButtonDisabled: {
+    backgroundColor: COLORS.lightGray,
+    borderColor: COLORS.gray,
+  },
+  subscribeButtonTextDisabled: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.gray,
   },
   infoSection: {
     marginTop: 8,

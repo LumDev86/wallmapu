@@ -106,6 +106,9 @@ export interface SubscriptionStats {
   byPlan: {
     retailer: number;
     wholesaler: number;
+    basic: number;
+    advanced: number;
+    premium: number;
   };
   revenue: {
     monthlyProjected: number;
@@ -345,7 +348,7 @@ export const subscriptionsAPI = {
     return fetchAPI('/subscriptions/stats');
   },
 
-  activate: async (id: string, plan?: 'retailer' | 'wholesaler'): Promise<{ message: string; subscriptionId: string; plan: string }> => {
+  activate: async (id: string, plan?: string): Promise<{ message: string; subscriptionId: string; plan: string }> => {
     return fetchAPI(`/subscriptions/${id}/activate`, {
       method: 'PATCH',
       body: JSON.stringify(plan ? { plan } : {}),

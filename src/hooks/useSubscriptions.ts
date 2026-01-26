@@ -27,14 +27,24 @@ export function useSubscriptionStats() {
   });
 }
 
+type SubscriptionPlan = 'basic' | 'advanced' | 'premium' | 'retailer' | 'wholesaler';
+
+const PLAN_LABELS: Record<SubscriptionPlan, string> = {
+  basic: 'Básico',
+  advanced: 'Avanzado',
+  premium: 'Premium',
+  retailer: 'Minorista',
+  wholesaler: 'Mayorista',
+};
+
 export function useActivateSubscription() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ id, plan }: { id: string; plan?: 'retailer' | 'wholesaler' }) =>
+    mutationFn: ({ id, plan }: { id: string; plan?: SubscriptionPlan }) =>
       subscriptionsAPI.activate(id, plan),
     onSuccess: (data) => {
-      const planLabel = data.plan === 'wholesaler' ? 'Mayorista' : 'Minorista';
+      const planLabel = PLAN_LABELS[data.plan as SubscriptionPlan] || data.plan;
       toast({
         title: "Suscripción activada",
         description: `La suscripción ha sido activada como Plan ${planLabel}`

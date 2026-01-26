@@ -52,6 +52,9 @@ export class User {
   @Column({ nullable: true })
   address: string;
 
+  @Column({ length: 10, nullable: true })
+  postalCode: string;
+
   @Column({ type: 'decimal', precision: 10, scale: 7, nullable: true })
   latitude: number;
 

@@ -38,7 +38,7 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto) {
-    const { password, name, phone, role, province, city, address } = registerDto;
+    const { password, name, phone, role, province, city, address, postalCode } = registerDto;
 
     // Normalizar email: minúsculas y sin espacios
     const email = registerDto.email.toLowerCase().trim();
@@ -83,6 +83,7 @@ export class AuthService {
       province,
       city,
       address,
+      postalCode,
       latitude,
       longitude,
       emailVerificationToken,

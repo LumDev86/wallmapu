@@ -61,6 +61,9 @@ export class Shop {
   @Column({ nullable: true })
   city: string;
 
+  @Column({ length: 10 })
+  postalCode: string;
+
   @Column({ type: 'decimal', precision: 10, scale: 7 })
   latitude: number;
 

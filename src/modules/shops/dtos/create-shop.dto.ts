@@ -84,6 +84,15 @@ description: 'Ciudad o localidad',
 city: string;
 
 @ApiProperty({
+example: '1414',
+description: 'Código postal (obligatorio)',
+})
+@IsString({ message: 'El código postal debe ser un texto' })
+@MinLength(1, { message: 'El código postal es obligatorio' })
+@Transform(({ value }) => value?.trim())
+postalCode: string;
+
+@ApiProperty({
 enum: ShopType,
 example: ShopType.RETAILER,
 description:

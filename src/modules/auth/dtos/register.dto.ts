@@ -104,4 +104,16 @@ export class RegisterDto {
   @IsOptional()
   @MaxLength(255, { message: 'El domicilio no puede tener más de 255 caracteres' })
   address?: string;
+
+  @ApiProperty({
+    example: '1414',
+    description: 'Código postal (obligatorio)',
+  })
+  @IsString({ message: 'El código postal debe ser un texto' })
+  @IsNotEmpty({ message: 'El código postal es obligatorio' })
+  @MaxLength(10, { message: 'El código postal no puede tener más de 10 caracteres' })
+  @Matches(/^[A-Za-z0-9]+$/, {
+    message: 'El código postal solo puede contener letras y números',
+  })
+  postalCode: string;
 }

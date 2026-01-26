@@ -25,6 +25,9 @@ export class OwnerBasicDto {
   address?: string;
 
   @ApiProperty({ required: false })
+  postalCode?: string;
+
+  @ApiProperty({ required: false })
   latitude?: number;
 
   @ApiProperty({ required: false })
@@ -54,6 +57,7 @@ export class OwnerBasicDto {
       province: user.province,
       city: user.city,
       address: user.address,
+      postalCode: user.postalCode,
       latitude: user.latitude,
       longitude: user.longitude,
       role: user.role,
@@ -116,6 +120,9 @@ export class ShopResponseDto {
 
   @ApiProperty({ required: false })
   city?: string;
+
+  @ApiProperty()
+  postalCode: string;
 
   @ApiProperty()
   latitude: number;
@@ -242,6 +249,7 @@ export class ShopResponseDto {
       address: shop.address,
       province: shop.province,
       city: shop.city,
+      postalCode: shop.postalCode,
       latitude: shop.latitude,
       longitude: shop.longitude,
       type: shop.type,

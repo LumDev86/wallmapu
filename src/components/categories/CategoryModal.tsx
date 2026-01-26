@@ -19,10 +19,26 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, Upload, X, ImageIcon } from "lucide-react";
+import { Loader2, Upload, X } from "lucide-react";
 import { Category } from "@/services/api";
 import { useCreateCategory, useUpdateCategory } from "@/hooks/useCategories";
 import { uploadCategoryImage } from "@/services/supabase";
+
+// Emojis predefinidos para subcategorías de mascotas/veterinaria
+const EMOJI_CATEGORIES = {
+  "Perros": ["🐕", "🐶", "🐩", "🦮", "🐕‍🦺", "🦴", "🐾"],
+  "Gatos": ["🐈", "🐱", "🐈‍⬛", "😺", "😸", "🙀", "😻"],
+  "Roedores": ["🐹", "🐭", "🐰", "🐇", "🐿️", "🦔"],
+  "Aves": ["🐦", "🦜", "🐤", "🐥", "🦆", "🦉", "🦅", "🐧"],
+  "Peces y acuáticos": ["🐠", "🐟", "🐡", "🦈", "🐙", "🦑", "🐚", "🦐"],
+  "Reptiles": ["🐢", "🦎", "🐍", "🐊", "🦖", "🦕"],
+  "Granja": ["🐴", "🐮", "🐷", "🐑", "🐐", "🦙", "🐔", "🦃"],
+  "Salud y medicina": ["💊", "💉", "🩺", "🏥", "❤️‍🩹", "🩹", "⚕️", "🔬"],
+  "Alimentación": ["🥩", "🍖", "🦴", "🥣", "🍲", "🥫", "🌾", "🥕"],
+  "Higiene y cuidado": ["🛁", "✂️", "🧴", "🪮", "🧽", "🪥", "💅", "🧹"],
+  "Accesorios": ["🏠", "🛏️", "🧸", "🎾", "🎀", "👔", "🎒", "📿"],
+  "Transporte": ["🚗", "✈️", "🧳", "📦", "🏕️"],
+};
 
 interface CategoryModalProps {
   open: boolean;
@@ -260,7 +276,55 @@ export function CategoryModal({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          {/* Selector de ícono/emoji para subcategorías */}
+          {(parentCategory || selectedParentId || category?.parentId) && (
+            <div className="space-y-2">
+              <Label>Ícono</Label>
+              <div className="flex items-center gap-2 mb-2">
+                <div className="h-12 w-12 rounded-lg border-2 border-dashed border-border flex items-center justify-center text-2xl bg-muted/50">
+                  {icon || "?"}
+                </div>
+                {icon && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setIcon("")}
+                    className="text-muted-foreground"
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Quitar
+                  </Button>
+                )}
+              </div>
+              <div className="max-h-48 overflow-y-auto rounded-lg border border-border bg-muted/30 p-2">
+                {Object.entries(EMOJI_CATEGORIES).map(([categoryName, emojis]) => (
+                  <div key={categoryName} className="mb-2">
+                    <p className="text-xs font-medium text-muted-foreground mb-1 px-1">
+                      {categoryName}
+                    </p>
+                    <div className="flex flex-wrap gap-1">
+                      {emojis.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          onClick={() => setIcon(emoji)}
+                          className={`h-8 w-8 rounded-md text-lg hover:bg-primary/20 transition-colors flex items-center justify-center ${
+                            icon === emoji ? "bg-primary/30 ring-2 ring-primary" : "hover:bg-muted"
+                          }`}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Ícono manual para categorías principales */}
+          {!parentCategory && !selectedParentId && !category?.parentId && (
             <div className="space-y-2">
               <Label htmlFor="icon">Ícono (emoji)</Label>
               <Input
@@ -271,18 +335,18 @@ export function CategoryModal({
                 maxLength={4}
               />
             </div>
+          )}
 
-            <div className="space-y-2">
-              <Label htmlFor="order">Orden</Label>
-              <Input
-                id="order"
-                type="number"
-                value={order}
-                onChange={(e) => setOrder(e.target.value)}
-                placeholder="0"
-                min="0"
-              />
-            </div>
+          <div className="space-y-2">
+            <Label htmlFor="order">Orden</Label>
+            <Input
+              id="order"
+              type="number"
+              value={order}
+              onChange={(e) => setOrder(e.target.value)}
+              placeholder="0"
+              min="0"
+            />
           </div>
 
           {/* Selector de categoría padre (solo si no viene de parentCategory) */}

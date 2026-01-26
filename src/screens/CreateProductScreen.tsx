@@ -616,7 +616,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
       </ScrollView>
 
       {/* Submit Button */}
-      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) + 16 }]}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 20) + 24 }]}>
         <TouchableOpacity
           style={[styles.submitButton, loading && styles.submitButtonDisabled]}
           onPress={handleSubmit}
@@ -830,7 +830,7 @@ const styles = StyleSheet.create({
     color: COLORS.white,
   },
   bottomPadding: {
-    height: 40,
+    height: 60,
   },
   pickerOverlay: {
     position: 'absolute',

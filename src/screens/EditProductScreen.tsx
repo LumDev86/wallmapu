@@ -652,7 +652,7 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
           </TouchableOpacity>
         </View>
 
-        <View style={styles.bottomPadding} />
+        <View style={[styles.bottomPadding, { paddingBottom: Math.max(insets.bottom, 20) + 24 }]} />
       </ScrollView>
 
       {/* Category Picker Modal */}
@@ -971,7 +971,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   bottomPadding: {
-    height: 40,
+    height: 60,
   },
   // Modal styles
   pickerOverlay: {

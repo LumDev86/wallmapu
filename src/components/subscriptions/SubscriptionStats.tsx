@@ -45,10 +45,17 @@ export function SubscriptionStats() {
           <TrendingUp className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats.byPlan.retailer + stats.byPlan.wholesaler}</div>
+          <div className="text-2xl font-bold">
+            {(stats.byPlan.basic || 0) + (stats.byPlan.advanced || 0) + (stats.byPlan.premium || 0) + (stats.byPlan.retailer || 0) + (stats.byPlan.wholesaler || 0)}
+          </div>
           <p className="text-xs text-muted-foreground">
-            {stats.byPlan.retailer} minoristas, {stats.byPlan.wholesaler} mayoristas
+            {stats.byPlan.basic || 0} básico, {stats.byPlan.advanced || 0} avanzado, {stats.byPlan.premium || 0} premium
           </p>
+          {(stats.byPlan.retailer > 0 || stats.byPlan.wholesaler > 0) && (
+            <p className="text-xs text-muted-foreground mt-1">
+              Legacy: {stats.byPlan.retailer || 0} min., {stats.byPlan.wholesaler || 0} may.
+            </p>
+          )}
         </CardContent>
       </Card>
 

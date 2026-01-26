@@ -30,7 +30,7 @@ export default function SubscriptionsPage() {
 
   // Estado para el diálogo de activación manual
   const [activatingSubId, setActivatingSubId] = useState<string | null>(null);
-  const [selectedPlanForActivation, setSelectedPlanForActivation] = useState<'retailer' | 'wholesaler'>('retailer');
+  const [selectedPlanForActivation, setSelectedPlanForActivation] = useState<string>('basic');
 
   const { data, isLoading } = useSubscriptions({
     search: search || undefined,
@@ -67,11 +67,15 @@ export default function SubscriptionsPage() {
   };
 
   const getPlanBadge = (plan: string) => {
-    const labels: Record<string, string> = {
-      retailer: "Minorista",
-      wholesaler: "Mayorista",
+    const config: Record<string, { label: string; class: string }> = {
+      retailer: { label: "Minorista", class: "" },
+      wholesaler: { label: "Mayorista", class: "" },
+      basic: { label: "Básico", class: "bg-blue-500/10 text-blue-700" },
+      advanced: { label: "Avanzado", class: "bg-purple-500/10 text-purple-700" },
+      premium: { label: "Premium", class: "bg-amber-500/10 text-amber-700" },
     };
-    return <Badge variant="outline">{labels[plan] || plan}</Badge>;
+    const { label, class: className } = config[plan] || { label: plan, class: "" };
+    return <Badge variant="outline" className={className}>{label}</Badge>;
   };
 
   return (
@@ -114,8 +118,11 @@ export default function SubscriptionsPage() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
-                <SelectItem value="retailer">Minorista</SelectItem>
-                <SelectItem value="wholesaler">Mayorista</SelectItem>
+                <SelectItem value="basic">Básico</SelectItem>
+                <SelectItem value="advanced">Avanzado</SelectItem>
+                <SelectItem value="premium">Premium</SelectItem>
+                <SelectItem value="retailer">Minorista (legacy)</SelectItem>
+                <SelectItem value="wholesaler">Mayorista (legacy)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -192,7 +199,7 @@ export default function SubscriptionsPage() {
                           onOpenChange={(open) => {
                             if (open) {
                               setActivatingSubId(sub.id);
-                              setSelectedPlanForActivation(sub.plan as 'retailer' | 'wholesaler');
+                              setSelectedPlanForActivation(sub.plan || 'basic');
                             } else {
                               setActivatingSubId(null);
                             }
@@ -234,14 +241,17 @@ export default function SubscriptionsPage() {
                                     </label>
                                     <Select
                                       value={selectedPlanForActivation}
-                                      onValueChange={(v) => setSelectedPlanForActivation(v as 'retailer' | 'wholesaler')}
+                                      onValueChange={(v) => setSelectedPlanForActivation(v)}
                                     >
                                       <SelectTrigger className="w-full">
                                         <SelectValue />
                                       </SelectTrigger>
                                       <SelectContent>
-                                        <SelectItem value="retailer">Minorista ($18.000)</SelectItem>
-                                        <SelectItem value="wholesaler">Mayorista ($20.000)</SelectItem>
+                                        <SelectItem value="basic">Básico ($9.999)</SelectItem>
+                                        <SelectItem value="advanced">Avanzado ($14.999)</SelectItem>
+                                        <SelectItem value="premium">Premium ($19.999)</SelectItem>
+                                        <SelectItem value="retailer">Minorista - legacy ($9.999)</SelectItem>
+                                        <SelectItem value="wholesaler">Mayorista - legacy ($9.999)</SelectItem>
                                       </SelectContent>
                                     </Select>
                                   </div>

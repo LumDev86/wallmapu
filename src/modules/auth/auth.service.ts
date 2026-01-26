@@ -38,7 +38,10 @@ export class AuthService {
   }
 
   async register(registerDto: RegisterDto) {
-    const { email, password, name, phone, role, province, city, address } = registerDto;
+    const { password, name, phone, role, province, city, address } = registerDto;
+
+    // Normalizar email: minúsculas y sin espacios
+    const email = registerDto.email.toLowerCase().trim();
 
     const existingUser = await this.userRepository.findOne({
       where: { email },
@@ -85,7 +88,15 @@ export class AuthService {
       emailVerificationToken,
     });
 
-    await this.userRepository.save(user);
+    try {
+      await this.userRepository.save(user);
+    } catch (error: any) {
+      // Manejar error de constraint único (condición de carrera)
+      if (error.code === '23505' || error.message?.includes('duplicate key')) {
+        throw new ConflictException('El email ya está registrado');
+      }
+      throw error;
+    }
 
     /** -------------------------------------------
      ** Envío de correo deshabilitado temporalmente
@@ -108,7 +119,10 @@ export class AuthService {
   }
 
   async login(loginDto: LoginDto) {
-    const { email, password } = loginDto;
+    const { password } = loginDto;
+
+    // Normalizar email: minúsculas y sin espacios
+    const email = loginDto.email.toLowerCase().trim();
 
     const user = await this.userRepository.findOne({
       where: { email },
@@ -152,7 +166,13 @@ export class AuthService {
         throw new UnauthorizedException('Token de Google inválido');
       }
 
-      const { email, name } = payload;
+      const { name } = payload;
+      // Normalizar email: minúsculas y sin espacios
+      const email = payload.email?.toLowerCase().trim();
+
+      if (!email) {
+        throw new UnauthorizedException('No se pudo obtener el email de Google');
+      }
 
       // Buscar si el usuario ya existe
       let user = await this.userRepository.findOne({
@@ -173,12 +193,25 @@ export class AuthService {
         user = this.userRepository.create({
           email,
           password: hashedPassword,
-          name: name || email?.split('@')[0] || 'Usuario',
+          name: name || email.split('@')[0] || 'Usuario',
           role: UserRole.CLIENT,
           isEmailVerified: true, // Google ya verificó el email
         });
 
-        await this.userRepository.save(user);
+        try {
+          await this.userRepository.save(user);
+        } catch (error: any) {
+          // Manejar error de constraint único (condición de carrera)
+          if (error.code === '23505' || error.message?.includes('duplicate key')) {
+            // El usuario fue creado por otra petición concurrente, buscarlo
+            user = await this.userRepository.findOne({ where: { email } });
+            if (!user) {
+              throw new ConflictException('Error al crear usuario');
+            }
+          } else {
+            throw error;
+          }
+        }
       }
 
       const token = this.generateToken(user);
@@ -198,7 +231,8 @@ export class AuthService {
   }
 
   async forgotPassword(forgotPasswordDto: ForgotPasswordDto) {
-    const { email } = forgotPasswordDto;
+    // Normalizar email: minúsculas y sin espacios
+    const email = forgotPasswordDto.email.toLowerCase().trim();
 
     const user = await this.userRepository.findOne({
       where: { email },

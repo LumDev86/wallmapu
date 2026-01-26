@@ -28,6 +28,7 @@ export class SubscriptionsService {
     private shopRepo: Repository<Shop>,
 
     private mpService: MercadoPagoService,
+    private mailService: MailService,
   ) {}
 
   // -------------------------------------------------------------
@@ -87,16 +88,35 @@ export class SubscriptionsService {
     await this.subsRepo.save(sub);
 
     // Si el usuario tiene shops → activarlos y generar código único
-    const shops = await this.shopRepo.find({ where: { owner: { id: sub.userId } } });
+    const shops = await this.shopRepo.find({
+      where: { owner: { id: sub.userId } },
+      relations: ['owner'],
+    });
     for (const shop of shops) {
       shop.status = ShopStatus.ACTIVE;
 
       // Generar código único si no tiene uno
-      if (!shop.shopCode) {
+      const isNewCode = !shop.shopCode;
+      if (isNewCode) {
         shop.shopCode = await this.generateUniqueShopCode();
       }
 
       await this.shopRepo.save(shop);
+
+      // Enviar email con el código de tienda si es nuevo
+      if (isNewCode && shop.owner?.email) {
+        try {
+          await this.mailService.sendShopCodeEmail({
+            to: shop.owner.email,
+            ownerName: shop.owner.name || 'Comerciante',
+            shopName: shop.name,
+            shopCode: shop.shopCode,
+          });
+        } catch (error) {
+          // No fallar si el email no se envía
+          console.error(`Error enviando email de código de tienda: ${error.message}`);
+        }
+      }
     }
 
     return sub;

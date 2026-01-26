@@ -70,6 +70,16 @@ export class MailService {
     await this.sendMail(data.to, '✅ Pago de Suscripción Confirmado - Wall-Mapu', html);
   }
 
+  async sendShopCodeEmail(data: {
+    to: string;
+    ownerName: string;
+    shopName: string;
+    shopCode: string;
+  }) {
+    const html = this.shopCodeTemplate(data.ownerName, data.shopName, data.shopCode);
+    await this.sendMail(data.to, `🏪 Tu Código de Tienda: ${data.shopCode} - Wall-Mapu`, html);
+  }
+
   async sendOrderConfirmationEmail(data: {
     to: string;
     name: string;
@@ -175,6 +185,60 @@ export class MailService {
               </div>
             </div>
             <p>Tu tienda ahora está visible en el mapa de Wall-Mapu y los usuarios podrán encontrarte fácilmente.</p>
+          </div>
+          <div class="footer">
+            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>¿Necesitas ayuda? Contáctanos en soporte@wallmapu.app</p>
+          </div>
+        </div>
+      </body>
+      </html>
+    `;
+  }
+
+  private shopCodeTemplate(ownerName: string, shopName: string, shopCode: string): string {
+    return `
+      <!DOCTYPE html>
+      <html>
+      <head>
+        <meta charset="utf-8">
+        <style>
+          body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
+          .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+          .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; border-radius: 10px 10px 0 0; }
+          .content { background: #f9f9f9; padding: 30px; border-radius: 0 0 10px 10px; }
+          .code-box { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; border-radius: 10px; text-align: center; margin: 25px 0; }
+          .code { font-size: 36px; font-weight: bold; letter-spacing: 4px; margin: 10px 0; }
+          .code-label { font-size: 14px; opacity: 0.9; }
+          .info-box { background: #e0e7ff; border-left: 4px solid #667eea; padding: 15px; margin: 20px 0; border-radius: 0 5px 5px 0; }
+          .footer { text-align: center; margin-top: 30px; color: #888; font-size: 12px; }
+        </style>
+      </head>
+      <body>
+        <div class="container">
+          <div class="header">
+            <h1>🏪 ¡Tu Tienda está Activa!</h1>
+          </div>
+          <div class="content">
+            <p>Hola <strong>${ownerName}</strong>,</p>
+            <p>¡Felicitaciones! Tu tienda <strong>"${shopName}"</strong> ahora está activa en Wall-Mapu.</p>
+
+            <div class="code-box">
+              <div class="code-label">Tu Código Único de Tienda</div>
+              <div class="code">${shopCode}</div>
+              <div class="code-label">Guarda este código, es único e intransferible</div>
+            </div>
+
+            <div class="info-box">
+              <strong>📌 ¿Para qué sirve este código?</strong>
+              <ul style="margin: 10px 0 0 0; padding-left: 20px;">
+                <li>Identifica de forma única tu tienda en Wall-Mapu</li>
+                <li>Los clientes pueden buscarte usando este código</li>
+                <li>Lo necesitarás para soporte técnico</li>
+              </ul>
+            </div>
+
+            <p>Tu tienda ya es visible en el mapa y los usuarios pueden encontrarte. ¡Mucho éxito con tu negocio!</p>
           </div>
           <div class="footer">
             <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>

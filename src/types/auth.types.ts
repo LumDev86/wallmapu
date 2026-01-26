@@ -9,6 +9,7 @@ export interface User {
   province: string | null;
   city: string | null;
   address: string | null;
+  postalCode: string | null;
   latitude: number | null;
   longitude: number | null;
   role: UserRole;
@@ -37,6 +38,7 @@ export interface RegisterRequest {
   password: string;
   name: string;
   phone: string;
+  postalCode: string;
   role: UserRole;
   // Campos para tiendas
   province?: string;
@@ -78,6 +80,7 @@ export interface UpdateLocationRequest {
   province?: string;
   city?: string;
   address?: string;
+  postalCode?: string;
   latitude?: number;
   longitude?: number;
 }

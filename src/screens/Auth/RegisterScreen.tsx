@@ -52,6 +52,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
+  const [postalCode, setPostalCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -85,8 +86,13 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   const { register } = useAuth();
 
   const validateForm = () => {
-    if (!name || !email || !phone || !password || !confirmPassword) {
+    if (!name || !email || !phone || !postalCode || !password || !confirmPassword) {
       Alert.alert('Error', 'Por favor completa todos los campos obligatorios');
+      return false;
+    }
+
+    if (!/^[A-Za-z0-9]+$/.test(postalCode)) {
+      Alert.alert('Error', 'El código postal solo puede contener letras y números');
       return false;
     }
 
@@ -296,6 +302,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
         name,
         email,
         phone,
+        postalCode,
         password,
         role,
       };
@@ -386,6 +393,20 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               value={phone}
               onChangeText={setPhone}
               keyboardType="phone-pad"
+            />
+          </View>
+
+          <Text style={styles.label}>Código Postal</Text>
+          <View style={styles.inputContainer}>
+            <Ionicons name="location-outline" size={20} color="#999" />
+            <TextInput
+              style={styles.input}
+              placeholder="Ej: 1414"
+              placeholderTextColor={COLORS.placeholder}
+              value={postalCode}
+              onChangeText={setPostalCode}
+              autoCapitalize="characters"
+              maxLength={10}
             />
           </View>
 

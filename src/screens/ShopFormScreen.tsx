@@ -74,6 +74,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
   const [address, setAddress] = useState('');
   const [province, setProvince] = useState('');
   const [city, setCity] = useState('');
+  const [postalCode, setPostalCode] = useState('');
   const [latitude, setLatitude] = useState<number | undefined>();
   const [longitude, setLongitude] = useState<number | undefined>();
 
@@ -148,6 +149,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
         if (shop.address) setAddress(shop.address);
         if (shop.province) setProvince(shop.province);
         if (shop.city) setCity(shop.city);
+        if (shop.postalCode) setPostalCode(shop.postalCode);
         if (shop.latitude) setLatitude(parseFloat(shop.latitude));
         if (shop.longitude) setLongitude(parseFloat(shop.longitude));
 
@@ -250,6 +252,16 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
 
     if (!city.trim()) {
       Alert.alert('Error', 'La ciudad es requerida');
+      return false;
+    }
+
+    if (!postalCode.trim()) {
+      Alert.alert('Error', 'El código postal es requerido');
+      return false;
+    }
+
+    if (!/^[A-Za-z0-9]+$/.test(postalCode)) {
+      Alert.alert('Error', 'El código postal solo puede contener letras y números');
       return false;
     }
 
@@ -367,6 +379,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
         address: address.trim(),
         province: province.trim(),
         city: city.trim(),
+        postalCode: postalCode.trim(),
         latitude: latitude,
         longitude: longitude,
         phone: phone.trim() || undefined,
@@ -705,6 +718,26 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                 ) : null}
               </View>
             )}
+
+            {/* Código Postal */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>
+                Código Postal <Text style={styles.required}>*</Text>
+              </Text>
+              <View style={styles.inputContainer}>
+                <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Ej: 1414"
+                  placeholderTextColor={COLORS.placeholder}
+                  value={postalCode}
+                  onChangeText={setPostalCode}
+                  autoCapitalize="characters"
+                  maxLength={10}
+                  editable={!loading}
+                />
+              </View>
+            </View>
           </View>
 
           {/* Contact Information Section */}

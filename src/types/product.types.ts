@@ -41,6 +41,7 @@ export interface Shop {
   address: string;
   province: string;
   city: string;
+  postalCode: string;
   latitude: string;
   longitude: string;
   type: 'retailer' | 'wholesaler';
@@ -181,6 +182,7 @@ export interface CreateShopRequest {
   address: string;
   province: string;
   city: string;
+  postalCode: string;
   type: 'retailer' | 'wholesaler';
   category?: ShopCategory;
   phone?: string;
@@ -213,6 +215,7 @@ export interface UpdateShopRequest {
   address?: string;
   province?: string;
   city?: string;
+  postalCode?: string;
   type?: 'retailer' | 'wholesaler';
   category?: ShopCategory;
   phone?: string;

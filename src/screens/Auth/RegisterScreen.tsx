@@ -333,8 +333,8 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
 
   const roleOptions: { value: UserRole; label: string }[] = [
     { value: 'client', label: 'Cliente' },
-    { value: 'retailer', label: 'Minorista' },
-    { value: 'wholesaler', label: 'Mayorista' },
+    { value: 'retailer', label: 'Mi Tienda' },
+    { value: 'wholesaler', label: 'Mi Empresa' },
   ];
 
   return (

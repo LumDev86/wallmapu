@@ -13,8 +13,13 @@ import { User } from '../../users/entities/user.entity';
 import { Shop } from '../../shops/entities/shop.entity';
 
 export enum SubscriptionPlan {
+  // Planes legacy (mantener para compatibilidad)
   RETAILER = 'retailer',
   WHOLESALER = 'wholesaler',
+  // Nuevos planes
+  BASIC = 'basic',         // $9,999 - Funciones actuales
+  ADVANCED = 'advanced',   // Destacado en mapa, prioridad búsqueda, estadísticas
+  PREMIUM = 'premium',     // Futuro: CRM, dashboard web
 }
 
 export enum SubscriptionStatus {

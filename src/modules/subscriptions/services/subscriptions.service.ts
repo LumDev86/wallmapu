@@ -14,10 +14,30 @@ import { MailService } from 'src/mail/mail.service';
 
 @Injectable()
 export class SubscriptionsService {
-  // Precios fijos
-  private readonly PLAN_PRICES = {
-    retailer: 18000,
-    wholesaler: 20000,
+  // Precios fijos por plan
+  private readonly PLAN_PRICES: Record<string, number> = {
+    // Planes legacy
+    retailer: 9999,
+    wholesaler: 9999,
+    // Nuevos planes
+    basic: 9999,       // Funciones básicas
+    advanced: 14999,   // Destacado en mapa, prioridad búsqueda, estadísticas
+    premium: 19999,    // Futuro: CRM, dashboard web
+  };
+
+  // Características por plan
+  private readonly PLAN_FEATURES: Record<string, {
+    highlighted: boolean;      // Destacado en mapa
+    searchPriority: boolean;   // Prioridad en búsqueda
+    advancedStats: boolean;    // Estadísticas avanzadas
+    crmAccess: boolean;        // Acceso a CRM (futuro)
+    dashboardWeb: boolean;     // Dashboard web (futuro)
+  }> = {
+    retailer: { highlighted: false, searchPriority: false, advancedStats: false, crmAccess: false, dashboardWeb: false },
+    wholesaler: { highlighted: false, searchPriority: false, advancedStats: false, crmAccess: false, dashboardWeb: false },
+    basic: { highlighted: false, searchPriority: false, advancedStats: false, crmAccess: false, dashboardWeb: false },
+    advanced: { highlighted: true, searchPriority: true, advancedStats: true, crmAccess: false, dashboardWeb: false },
+    premium: { highlighted: true, searchPriority: true, advancedStats: true, crmAccess: true, dashboardWeb: true },
   };
 
   constructor(
@@ -87,13 +107,23 @@ export class SubscriptionsService {
 
     await this.subsRepo.save(sub);
 
-    // Si el usuario tiene shops → activarlos y generar código único
+    // Si el usuario tiene shops → activarlos, aplicar características del plan y generar código único
     const shops = await this.shopRepo.find({
       where: { owner: { id: sub.userId } },
       relations: ['owner'],
     });
+
+    // Obtener características del plan
+    const planFeatures = this.PLAN_FEATURES[sub.plan] || this.PLAN_FEATURES.basic;
+
     for (const shop of shops) {
       shop.status = ShopStatus.ACTIVE;
+
+      // Aplicar características del plan a la tienda
+      shop.subscriptionPlan = sub.plan;
+      shop.isHighlighted = planFeatures.highlighted;
+      shop.hasSearchPriority = planFeatures.searchPriority;
+      shop.hasAdvancedStats = planFeatures.advancedStats;
 
       // Generar código único si no tiene uno
       const isNewCode = !shop.shopCode;
@@ -419,7 +449,7 @@ export class SubscriptionsService {
     const cancelled = await this.subsRepo.count({ where: { status: SubscriptionStatus.CANCELLED } });
     const expired = await this.subsRepo.count({ where: { status: SubscriptionStatus.EXPIRED } });
 
-    // Contar por plan (solo activas)
+    // Contar por plan (solo activas) - Planes legacy
     const retailerActive = await this.subsRepo.count({
       where: { plan: SubscriptionPlan.RETAILER, status: SubscriptionStatus.ACTIVE },
     });
@@ -427,8 +457,24 @@ export class SubscriptionsService {
       where: { plan: SubscriptionPlan.WHOLESALER, status: SubscriptionStatus.ACTIVE },
     });
 
+    // Contar nuevos planes (solo activas)
+    const basicActive = await this.subsRepo.count({
+      where: { plan: SubscriptionPlan.BASIC, status: SubscriptionStatus.ACTIVE },
+    });
+    const advancedActive = await this.subsRepo.count({
+      where: { plan: SubscriptionPlan.ADVANCED, status: SubscriptionStatus.ACTIVE },
+    });
+    const premiumActive = await this.subsRepo.count({
+      where: { plan: SubscriptionPlan.PREMIUM, status: SubscriptionStatus.ACTIVE },
+    });
+
     // Calcular ingresos mensuales proyectados (solo suscripciones activas)
-    const monthlyRevenue = retailerActive * this.PLAN_PRICES.retailer + wholesalerActive * this.PLAN_PRICES.wholesaler;
+    const monthlyRevenue =
+      retailerActive * this.PLAN_PRICES.retailer +
+      wholesalerActive * this.PLAN_PRICES.wholesaler +
+      basicActive * this.PLAN_PRICES.basic +
+      advancedActive * this.PLAN_PRICES.advanced +
+      premiumActive * this.PLAN_PRICES.premium;
 
     // Calcular tasa de renovación (subscripciones con autoRenew activo)
     const withAutoRenew = await this.subsRepo.count({
@@ -445,8 +491,13 @@ export class SubscriptionsService {
         expired,
       },
       byPlan: {
+        // Planes legacy
         retailer: retailerActive,
         wholesaler: wholesalerActive,
+        // Nuevos planes
+        basic: basicActive,
+        advanced: advancedActive,
+        premium: premiumActive,
       },
       revenue: {
         monthlyProjected: monthlyRevenue,
@@ -485,6 +536,65 @@ export class SubscriptionsService {
       message: 'Códigos generados exitosamente',
       generated: generatedShops.length,
       shops: generatedShops,
+    };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 OBTENER PLANES DISPONIBLES
+  // -------------------------------------------------------------
+  getAvailablePlans() {
+    return {
+      plans: [
+        {
+          id: 'basic',
+          name: 'Básico',
+          price: this.PLAN_PRICES.basic,
+          currency: 'ARS',
+          description: 'Plan básico para comenzar tu negocio en Wall-Mapu',
+          features: [
+            'Presencia en el mapa',
+            'Perfil de tienda completo',
+            'Gestión de productos',
+            'Recepción de pedidos',
+            'Código único de tienda',
+          ],
+          highlighted: false,
+          recommended: false,
+        },
+        {
+          id: 'advanced',
+          name: 'Avanzado',
+          price: this.PLAN_PRICES.advanced,
+          currency: 'ARS',
+          description: 'Más visibilidad y herramientas para hacer crecer tu negocio',
+          features: [
+            'Todo lo del plan Básico',
+            '⭐ Destacado en el mapa',
+            '🔍 Prioridad en búsquedas',
+            '📊 Estadísticas avanzadas',
+            '📈 Reportes de rendimiento',
+          ],
+          highlighted: true,
+          recommended: true,
+        },
+        {
+          id: 'premium',
+          name: 'Premium',
+          price: this.PLAN_PRICES.premium,
+          currency: 'ARS',
+          description: 'La experiencia completa para profesionales',
+          features: [
+            'Todo lo del plan Avanzado',
+            '💼 Acceso a CRM',
+            '🖥️ Dashboard web',
+            '📧 Email marketing',
+            '🎯 Campañas promocionales',
+          ],
+          highlighted: false,
+          recommended: false,
+          comingSoon: true,
+        },
+      ],
     };
   }
 }

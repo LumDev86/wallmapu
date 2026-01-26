@@ -32,14 +32,27 @@ import { RolesGuard } from '../../../common/guards/roles.guard';
 
 @ApiTags('Subscriptions')
 @Controller('subscriptions')
-@ApiBearerAuth('JWT-auth')
-@UseGuards(JwtAuthGuard, RolesGuard)
 export class SubscriptionsController {
   constructor(private readonly service: SubscriptionsService) {}
 
   // -------------------------------------------------------------
+  // 🔵 OBTENER PLANES DISPONIBLES (PÚBLICO)
+  // -------------------------------------------------------------
+  @Get('plans')
+  @ApiOperation({ summary: 'Obtener planes de suscripción disponibles' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Lista de planes disponibles con precios y características',
+  })
+  getPlans() {
+    return this.service.getAvailablePlans();
+  }
+
+  // -------------------------------------------------------------
   // 🔵 CREAR SUSCRIPCIÓN
   // -------------------------------------------------------------
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Post()
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
   @ApiBearerAuth('JWT-auth')

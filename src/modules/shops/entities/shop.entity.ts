@@ -168,6 +168,20 @@ export class Shop {
   @Column({ type: 'varchar', length: 10, nullable: true, unique: true })
   shopCode: string;
 
+  // Características del plan de suscripción
+  @Column({ default: false })
+  isHighlighted: boolean; // Destacado en mapa (plan advanced/premium)
+
+  @Column({ default: false })
+  hasSearchPriority: boolean; // Prioridad en búsqueda (plan advanced/premium)
+
+  @Column({ default: false })
+  hasAdvancedStats: boolean; // Estadísticas avanzadas (plan advanced/premium)
+
+  // Plan actual de la tienda (para referencia rápida)
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  subscriptionPlan: string;
+
   // Relaciones
   @ManyToOne(() => User, (user) => user.shops)
   owner: User;

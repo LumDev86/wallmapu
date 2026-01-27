@@ -55,6 +55,10 @@ export class Product {
   @Column()
   shopId: string;
 
+  // Código único de la tienda (copiado de Shop para métricas y filtrado)
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  shopCode: string;
+
   @ManyToOne(() => Category, (category) => category.products)
   @JoinColumn({ name: 'categoryId' })
   category: Category;

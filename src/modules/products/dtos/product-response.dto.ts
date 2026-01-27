@@ -112,6 +112,9 @@ export class ProductResponseDto {
   @ApiProperty()
   isActive: boolean;
 
+  @ApiProperty({ required: false, description: 'Código único de la tienda' })
+  shopCode?: string;
+
   @ApiProperty({ type: () => ShopBasicDto, required: false })
   shop?: ShopBasicDto;
 
@@ -138,6 +141,7 @@ export class ProductResponseDto {
       characteristics: product.characteristics,
       images: product.images || [],
       isActive: product.isActive,
+      shopCode: product.shopCode,
       createdAt: product.createdAt,
       updatedAt: product.updatedAt,
     };

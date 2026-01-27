@@ -58,6 +58,7 @@ export class ProductsService {
     const product = this.productRepository.create({
       ...createProductDto,
       shopId,
+      shopCode: shop.shopCode, // Copiar código de tienda para métricas y filtrado
     });
 
     const savedProduct = await this.productRepository.save(product);

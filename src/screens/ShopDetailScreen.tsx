@@ -44,6 +44,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   // Estados para secciones colapsables
   const [scheduleExpanded, setScheduleExpanded] = useState(false);
   const [fiscalExpanded, setFiscalExpanded] = useState(false);
+  const [expandedCategoryId, setExpandedCategoryId] = useState<string | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -74,12 +75,16 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
       const shopRes = await shopService.getById(shopId);
       setShop(shopRes);
 
-      // Obtener categorías del backend
+      // Obtener categorías del backend (con subcategorías)
       try {
         const categoriesRes = await categoryService.getAll();
-        // Solo categorías principales (sin parentId) y activas
+        // Solo categorías principales (sin parentId) y activas, con sus subcategorías
         const mainCategories = categoriesRes.categories
           .filter(cat => !cat.parentId && cat.isActive)
+          .map(cat => ({
+            ...cat,
+            subcategories: cat.subcategories?.filter(sub => sub.isActive).sort((a, b) => a.order - b.order) || []
+          }))
           .sort((a, b) => a.order - b.order);
         setCategories(mainCategories);
       } catch (e) {
@@ -289,37 +294,93 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
           </TouchableOpacity>
         </View>
 
-        {/* Sección de Categorías mejorada */}
+        {/* Sección de Categorías con jerarquía */}
         <View style={styles.sectionContainer}>
           <View style={styles.sectionHeader}>
             <Ionicons name="pricetags-outline" size={20} color={COLORS.primary} />
             <Text style={styles.sectionTitle}>Categorías</Text>
+            {totalProducts > 0 && (
+              <Text style={styles.sectionSubtitle}>
+                {totalProducts} producto{totalProducts !== 1 ? 's' : ''}
+              </Text>
+            )}
           </View>
 
           {categories.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={styles.categoriesScroll}
-              contentContainerStyle={styles.categoriesScrollContent}
-            >
+            <View style={styles.categoriesHierarchy}>
               {categories.map((category) => (
-                <TouchableOpacity
-                  key={category.id}
-                  style={styles.categoryChip}
-                  onPress={() => {
-                    navigation.navigate('ProductList', {
-                      shopId: shop.id,
-                      title: category.name,
-                      shopName: shop.name,
-                      categoryId: category.id,
-                    });
-                  }}
-                >
-                  <Text style={styles.categoryChipText}>{category.name}</Text>
-                </TouchableOpacity>
+                <View key={category.id}>
+                  {/* Categoría principal */}
+                  <TouchableOpacity
+                    style={styles.categoryRow}
+                    onPress={() => {
+                      if (category.subcategories && category.subcategories.length > 0) {
+                        // Tiene subcategorías: expandir/colapsar
+                        setExpandedCategoryId(
+                          expandedCategoryId === category.id ? null : category.id
+                        );
+                      } else {
+                        // No tiene subcategorías: ir directo a productos
+                        navigation.navigate('ProductList', {
+                          shopId: shop.id,
+                          title: category.name,
+                          shopName: shop.name,
+                          categoryId: category.id,
+                        });
+                      }
+                    }}
+                  >
+                    <View style={styles.categoryRowLeft}>
+                      <Text style={styles.categoryIcon}>{category.icon || '📦'}</Text>
+                      <Text style={styles.categoryRowText}>{category.name}</Text>
+                    </View>
+                    <Ionicons
+                      name={
+                        category.subcategories && category.subcategories.length > 0
+                          ? expandedCategoryId === category.id
+                            ? 'chevron-up'
+                            : 'chevron-down'
+                          : 'chevron-forward'
+                      }
+                      size={20}
+                      color="#999"
+                    />
+                  </TouchableOpacity>
+
+                  {/* Subcategorías (expandibles) */}
+                  {expandedCategoryId === category.id &&
+                    category.subcategories &&
+                    category.subcategories.length > 0 && (
+                      <View style={styles.subcategoriesContainer}>
+                        {category.subcategories.map((subcategory) => (
+                          <TouchableOpacity
+                            key={subcategory.id}
+                            style={styles.subcategoryRow}
+                            onPress={() => {
+                              navigation.navigate('ProductList', {
+                                shopId: shop.id,
+                                title: subcategory.name,
+                                shopName: shop.name,
+                                categoryId: subcategory.id,
+                              });
+                            }}
+                          >
+                            <View style={styles.subcategoryRowLeft}>
+                              <Text style={styles.subcategoryIcon}>
+                                {subcategory.icon || '•'}
+                              </Text>
+                              <Text style={styles.subcategoryRowText}>
+                                {subcategory.name}
+                              </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color="#ccc" />
+                          </TouchableOpacity>
+                        ))}
+                      </View>
+                    )}
+                </View>
               ))}
-            </ScrollView>
+            </View>
           ) : (
             <View style={styles.noCategoriesContainer}>
               <Ionicons name="folder-open-outline" size={40} color="#ccc" />
@@ -342,10 +403,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
               <View style={styles.catalogButtonLeft}>
                 <Ionicons name="grid-outline" size={22} color={COLORS.primary} />
                 <View style={styles.catalogButtonTextContainer}>
-                  <Text style={styles.catalogButtonText}>Ver Catálogo Completo</Text>
-                  <Text style={styles.catalogButtonCount}>
-                    {totalProducts} producto{totalProducts !== 1 ? 's' : ''}
-                  </Text>
+                  <Text style={styles.catalogButtonText}>Ver Todo el Catálogo</Text>
                 </View>
               </View>
               <Ionicons name="chevron-forward" size={24} color={COLORS.primary} />
@@ -798,28 +856,67 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.text,
   },
+  sectionSubtitle: {
+    fontSize: 12,
+    color: '#999',
+    marginLeft: 'auto',
+  },
 
-  // Categorías horizontales
-  categoriesScroll: {
-    paddingVertical: 12,
+  // Categorías con jerarquía
+  categoriesHierarchy: {
+    paddingBottom: 8,
   },
-  categoriesScrollContent: {
+  categoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
     paddingHorizontal: 16,
-    gap: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
   },
-  categoryChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    marginRight: 10,
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
+  categoryRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
   },
-  categoryChipText: {
-    color: COLORS.primary,
+  categoryIcon: {
+    fontSize: 20,
+  },
+  categoryRowText: {
+    fontSize: 15,
     fontWeight: '600',
+    color: COLORS.text,
+  },
+  subcategoriesContainer: {
+    backgroundColor: '#FAFAFA',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  subcategoryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingLeft: 52,
+    paddingRight: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+  },
+  subcategoryRowLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    flex: 1,
+  },
+  subcategoryIcon: {
+    fontSize: 16,
+    color: '#666',
+  },
+  subcategoryRowText: {
     fontSize: 14,
+    color: '#555',
   },
   noCategoriesContainer: {
     alignItems: 'center',

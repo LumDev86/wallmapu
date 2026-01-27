@@ -221,6 +221,15 @@ export const authService = {
   },
 
   /**
+   * Registrar push token del dispositivo
+   * PATCH /api/auth/push-token
+   */
+  updatePushToken: async (pushToken: string): Promise<{ message: string }> => {
+    const response = await api.patch<{ message: string }>('/auth/push-token', { pushToken });
+    return response.data;
+  },
+
+  /**
    * Cerrar sesión (local)
    */
   logout: async (): Promise<void> => {

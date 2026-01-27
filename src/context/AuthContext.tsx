@@ -1,7 +1,9 @@
-import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
+import React, { createContext, useState, useContext, useEffect, useRef, ReactNode } from 'react';
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
 import { authService } from '../services/api';
+import { registerForPushNotificationsAsync, savePushToken } from '../services/notifications';
 import { User, LoginRequest, RegisterRequest } from '../types/auth.types';
 
 interface AuthContextData {
@@ -30,10 +32,43 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [showWelcome, setShowWelcome] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
   const [isGoogleSignInAvailable, setIsGoogleSignInAvailable] = useState(false);
+  const notificationListener = useRef<Notifications.EventSubscription>();
+  const responseListener = useRef<Notifications.EventSubscription>();
 
   useEffect(() => {
     initializeAuth();
+
+    // Listener para notificaciones recibidas en foreground
+    notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
+      console.log('Notificacion recibida:', notification.request.content.title);
+    });
+
+    // Listener para cuando el usuario toca una notificacion
+    responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
+      console.log('Notificacion tocada:', response.notification.request.content.data);
+    });
+
+    return () => {
+      if (notificationListener.current) {
+        Notifications.removeNotificationSubscription(notificationListener.current);
+      }
+      if (responseListener.current) {
+        Notifications.removeNotificationSubscription(responseListener.current);
+      }
+    };
   }, []);
+
+  const registerPushToken = async () => {
+    try {
+      const token = await registerForPushNotificationsAsync();
+      if (token) {
+        await savePushToken(token);
+        console.log('Push token registrado:', token.substring(0, 30) + '...');
+      }
+    } catch (error) {
+      console.warn('No se pudo registrar push token:', error);
+    }
+  };
 
   const initializeAuth = async () => {
     try {
@@ -65,6 +100,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const storedUser = await authService.getStoredUser();
       if (storedUser) {
         setUser(JSON.parse(storedUser));
+        // Registrar push token al restaurar sesion
+        registerPushToken();
       }
     } catch (error) {
       console.error('❌ Error initializing auth:', error);
@@ -79,6 +116,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setUser(response.user);
       setIsNewUser(false);
       setShowWelcome(true);
+      registerPushToken();
     } catch (error) {
       throw error;
     }
@@ -97,6 +135,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       setUser(response.user);
       setIsNewUser(true);
       setShowWelcome(true);
+      registerPushToken();
       return { needsCompletion: isClient };
     } catch (error) {
       throw error;
@@ -137,6 +176,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         // Asumimos que es usuario existente con Google (login)
         setIsNewUser(false);
         setShowWelcome(true);
+        registerPushToken();
       } else {
         console.error('No idToken found. UserInfo:', JSON.stringify(userInfo, null, 2));
         throw new Error('No se pudo obtener el ID token de Google');

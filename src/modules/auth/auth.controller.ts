@@ -22,6 +22,7 @@ import { ResetPasswordDto } from './dtos/reset-password.dto';
 import { UpdateLocationDto } from './dtos/update-location.dto';
 import { UpdateProfileDto } from '../users/dtos/update-profile.dto';
 import { GoogleLoginDto } from './dtos/google-login.dto';
+import { UpdatePushTokenDto } from './dtos/update-push-token.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
@@ -202,5 +203,26 @@ export class AuthController {
     @Body() updateProfileDto: UpdateProfileDto,
   ) {
     return this.authService.updateProfile(user.id, updateProfileDto);
+  }
+
+  // -------------------------
+  // UPDATE PUSH TOKEN
+  // -------------------------
+  @Patch('push-token')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Registrar push token del dispositivo',
+    description: 'Guarda el Expo Push Token del dispositivo para recibir notificaciones push.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Push token registrado exitosamente.',
+  })
+  async updatePushToken(
+    @CurrentUser() user: User,
+    @Body() dto: UpdatePushTokenDto,
+  ) {
+    return this.authService.updatePushToken(user.id, dto.pushToken);
   }
 }

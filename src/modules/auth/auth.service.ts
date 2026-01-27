@@ -349,6 +349,23 @@ export class AuthService {
     };
   }
 
+  async updatePushToken(userId: string, pushToken: string) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    user.pushToken = pushToken;
+    await this.userRepository.save(user);
+
+    return {
+      message: 'Push token registrado exitosamente',
+    };
+  }
+
   async validateUser(userId: string) {
     const user = await this.userRepository.findOne({
       where: { id: userId },

@@ -81,6 +81,9 @@ export class Subscription {
   @Column({ nullable: true })
   shopId: string;
 
+  @Column({ type: 'timestamp', nullable: true })
+  lastExpirationNotification: Date;
+
   @CreateDateColumn()
   createdAt: Date;
 

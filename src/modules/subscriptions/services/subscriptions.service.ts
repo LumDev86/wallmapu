@@ -1,12 +1,14 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Between, LessThanOrEqual, MoreThanOrEqual, In } from 'typeorm';
+import { Cron } from '@nestjs/schedule';
 
 import { Subscription, SubscriptionStatus, SubscriptionPlan } from '../entities/subscription.entity';
 import { Shop } from '../../shops/entities/shop.entity';
 import { ShopStatus } from '../../shops/entities/shop.entity';
 
 import { MercadoPagoService } from '../../../common/services/mercadopago.service';
+import { PushNotificationService } from '../../../common/services/push-notification.service';
 import { CreateSubscriptionDto } from '../dtos/create-subscription.dto';
 import { FilterSubscriptionsDto } from '../dtos/filter-subscriptions.dto';
 import { User } from '../../users/entities/user.entity';
@@ -14,6 +16,8 @@ import { MailService } from 'src/mail/mail.service';
 
 @Injectable()
 export class SubscriptionsService {
+  private readonly logger = new Logger(SubscriptionsService.name);
+
   // Precios fijos por plan
   private readonly PLAN_PRICES: Record<string, number> = {
     // Planes legacy
@@ -49,6 +53,7 @@ export class SubscriptionsService {
 
     private mpService: MercadoPagoService,
     private mailService: MailService,
+    private pushNotificationService: PushNotificationService,
   ) {}
 
   // -------------------------------------------------------------
@@ -537,6 +542,102 @@ export class SubscriptionsService {
       generated: generatedShops.length,
       shops: generatedShops,
     };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CRON: NOTIFICACIONES DE VENCIMIENTO DE SUSCRIPCION
+  // Se ejecuta todos los dias a las 9:00 AM (Argentina)
+  // -------------------------------------------------------------
+  @Cron('0 9 * * *', { timeZone: 'America/Argentina/Buenos_Aires' })
+  async handleSubscriptionExpirationNotifications() {
+    this.logger.log('Ejecutando cron de notificaciones de vencimiento...');
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const notificationDays = [7, 3, 0];
+    let totalNotified = 0;
+
+    for (const daysAhead of notificationDays) {
+      const targetDate = new Date(today);
+      targetDate.setDate(targetDate.getDate() + daysAhead);
+
+      const startOfDay = new Date(targetDate);
+      startOfDay.setHours(0, 0, 0, 0);
+
+      const endOfDay = new Date(targetDate);
+      endOfDay.setHours(23, 59, 59, 999);
+
+      // Buscar suscripciones activas que vencen en la fecha objetivo
+      const subscriptions = await this.subsRepo.find({
+        where: {
+          status: SubscriptionStatus.ACTIVE,
+          nextPaymentDate: Between(startOfDay, endOfDay),
+        },
+        relations: ['user'],
+      });
+
+      for (const sub of subscriptions) {
+        // Evitar duplicados: verificar que no se notifico hoy
+        if (sub.lastExpirationNotification) {
+          const lastNotif = new Date(sub.lastExpirationNotification);
+          lastNotif.setHours(0, 0, 0, 0);
+          if (lastNotif.getTime() === today.getTime()) {
+            continue;
+          }
+        }
+
+        const user = sub.user;
+        if (!user) continue;
+
+        const nextPaymentFormatted = new Date(sub.nextPaymentDate).toLocaleDateString('es-AR', {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        });
+
+        // Enviar email
+        try {
+          await this.mailService.sendSubscriptionExpirationEmail({
+            to: user.email,
+            name: user.name || 'Usuario',
+            plan: sub.plan,
+            daysRemaining: daysAhead,
+            nextPaymentDate: nextPaymentFormatted,
+          });
+        } catch (error) {
+          this.logger.error(`Error enviando email de vencimiento a ${user.email}: ${error.message}`);
+        }
+
+        // Enviar push notification si tiene token
+        if (user.pushToken) {
+          const pushTitle = daysAhead === 0
+            ? 'Tu suscripcion vence hoy'
+            : `Tu suscripcion vence en ${daysAhead} dias`;
+          const pushBody = daysAhead === 0
+            ? 'Renova ahora para no perder tu presencia en Wall-Mapu.'
+            : `Tu plan ${sub.plan} vence el ${nextPaymentFormatted}. Asegurate de renovar.`;
+
+          try {
+            await this.pushNotificationService.sendPushNotification(
+              user.pushToken,
+              pushTitle,
+              pushBody,
+              { type: 'subscription_expiration', subscriptionId: sub.id, daysRemaining: daysAhead },
+            );
+          } catch (error) {
+            this.logger.error(`Error enviando push a usuario ${user.id}: ${error.message}`);
+          }
+        }
+
+        // Marcar como notificado
+        sub.lastExpirationNotification = new Date();
+        await this.subsRepo.save(sub);
+        totalNotified++;
+      }
+    }
+
+    this.logger.log(`Cron de vencimiento finalizado. ${totalNotified} notificaciones enviadas.`);
   }
 
   // -------------------------------------------------------------

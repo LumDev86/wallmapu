@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Resend } from 'resend';
 import { verifyEmailTemplate } from './templates/verify-email.template';
 import { resetPasswordTemplate } from './templates/reset-password.template';
+import { subscriptionExpirationTemplate } from './templates/subscription-expiration.template';
 
 @Injectable()
 export class MailService {
@@ -98,6 +99,27 @@ export class MailService {
       `🛒 Pedido Confirmado #${data.orderId.substring(0, 8).toUpperCase()} - Wall-Mapu`,
       html,
     );
+  }
+
+  async sendSubscriptionExpirationEmail(data: {
+    to: string;
+    name: string;
+    plan: string;
+    daysRemaining: number;
+    nextPaymentDate: string;
+  }) {
+    const html = subscriptionExpirationTemplate({
+      name: data.name,
+      plan: data.plan,
+      daysRemaining: data.daysRemaining,
+      nextPaymentDate: data.nextPaymentDate,
+    });
+
+    const subject = data.daysRemaining === 0
+      ? '🚨 Tu suscripcion vence HOY - Wall-Mapu'
+      : `⚠️ Tu suscripcion vence en ${data.daysRemaining} dias - Wall-Mapu`;
+
+    await this.sendMail(data.to, subject, html);
   }
 
   private welcomeEmailTemplate(name: string): string {

@@ -106,6 +106,9 @@ export class User {
   @Column({ default: true })
   isActive: boolean;
 
+  @Column({ nullable: true })
+  pushToken: string;
+
   // Relaciones
   @OneToMany(() => Shop, (shop) => shop.owner)
   shops: Shop[];

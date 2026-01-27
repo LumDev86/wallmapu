@@ -35,8 +35,8 @@ interface PlanDetails {
 // Precios de PRUEBA - Cambiar a precios reales para producción
 const IS_TEST_MODE = true;
 
-// Planes disponibles para mostrar en la UI (excluye los legacy)
-const AVAILABLE_PLANS: SubscriptionPlan[] = ['basic', 'advanced', 'premium'];
+// Planes disponibles para mostrar en la UI (excluye los legacy y premium que es futuro)
+const AVAILABLE_PLANS: SubscriptionPlan[] = ['basic', 'advanced'];
 
 const PLANS: Record<SubscriptionPlan, PlanDetails> = {
   // Nuevos planes
@@ -674,9 +674,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                 <Text style={styles.changePlanTitle}>
                   {(subscription.plan === 'basic' || subscription.plan === 'retailer' || subscription.plan === 'wholesaler')
                     ? 'Mejorar tu Plan'
-                    : subscription.plan === 'advanced'
-                      ? 'Otros Planes'
-                      : '¡Tienes el mejor plan!'}
+                    : '¡Tienes el mejor plan!'}
                 </Text>
 
                 {(subscription.plan === 'basic' || subscription.plan === 'retailer' || subscription.plan === 'wholesaler') ? (
@@ -748,11 +746,11 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       <Text style={styles.upgradeButtonText}>Cambiar a Avanzado</Text>
                     </TouchableOpacity>
                   </View>
-                ) : subscription.plan === 'advanced' ? (
-                  // Usuario tiene plan Avanzado - Mostrar opciones
+                ) : (
+                  // Usuario tiene plan Avanzado o Premium - Mostrar que tiene el mejor plan
                   <View style={styles.bestPlanCard}>
-                    <Ionicons name="star" size={48} color={COLORS.primary} />
-                    <Text style={styles.bestPlanTitle}>Plan Avanzado Activo</Text>
+                    <Ionicons name="trophy" size={48} color={COLORS.primary} />
+                    <Text style={styles.bestPlanTitle}>¡Tienes el mejor plan!</Text>
                     <Text style={styles.bestPlanDescription}>
                       Disfrutas de destacado en mapa, prioridad en búsquedas y estadísticas avanzadas.
                     </Text>
@@ -792,53 +790,6 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                         }}
                       >
                         <Text style={styles.downgradeLink}>Cambiar a Plan Básico</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                ) : (
-                  // Usuario tiene plan Premium - Mostrar que tiene el mejor plan
-                  <View style={styles.bestPlanCard}>
-                    <Ionicons name="trophy" size={48} color={COLORS.primary} />
-                    <Text style={styles.bestPlanTitle}>¡Tienes el mejor plan!</Text>
-                    <Text style={styles.bestPlanDescription}>
-                      Ya cuentas con todas las funcionalidades premium disponibles.
-                    </Text>
-
-                    <View style={styles.downgradeOption}>
-                      <Text style={styles.downgradeText}>
-                        ¿Necesitas reducir tu plan?
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => {
-                          Alert.alert(
-                            'Cambiar de Plan',
-                            'Para cambiar a un plan inferior, primero debes cancelar tu suscripción actual.\n\n¿Deseas continuar?',
-                            [
-                              { text: 'Cancelar', style: 'cancel' },
-                              {
-                                text: 'Sí, cancelar plan',
-                                style: 'destructive',
-                                onPress: async () => {
-                                  try {
-                                    setLoading(true);
-                                    await subscriptionService.cancel(subscription.id);
-                                    Alert.alert(
-                                      'Plan cancelado',
-                                      'Tu suscripción actual ha sido cancelada. Ahora puedes elegir otro plan.',
-                                      [{ text: 'OK', onPress: () => fetchData() }]
-                                    );
-                                  } catch (error: any) {
-                                    Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
-                                  } finally {
-                                    setLoading(false);
-                                  }
-                                },
-                              },
-                            ]
-                          );
-                        }}
-                      >
-                        <Text style={styles.downgradeLink}>Cambiar de plan</Text>
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -885,7 +836,6 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
               {AVAILABLE_PLANS.map((planKey) => {
                 const plan = PLANS[planKey];
                 const isRecommended = planKey === 'advanced';
-                const isComingSoon = planKey === 'premium';
 
                 return (
                   <View key={planKey} style={styles.planCard}>
@@ -930,27 +880,15 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       style={[
                         styles.subscribeButton,
                         isRecommended && styles.subscribeButtonRecommended,
-                        isComingSoon && styles.subscribeButtonDisabled,
                       ]}
-                      onPress={() => !isComingSoon && handleSubscribe(planKey)}
-                      disabled={subscribing || isComingSoon}
+                      onPress={() => handleSubscribe(planKey)}
+                      disabled={subscribing}
                     >
                       {subscribing ? (
                         <ActivityIndicator
                           size="small"
                           color={isRecommended ? COLORS.white : COLORS.primary}
                         />
-                      ) : isComingSoon ? (
-                        <>
-                          <Ionicons
-                            name="time-outline"
-                            size={20}
-                            color={COLORS.gray}
-                          />
-                          <Text style={styles.subscribeButtonTextDisabled}>
-                            Próximamente
-                          </Text>
-                        </>
                       ) : (
                         <>
                           <Ionicons

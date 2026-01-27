@@ -120,7 +120,6 @@ export default function SubscriptionsPage() {
                 <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="basic">Básico</SelectItem>
                 <SelectItem value="advanced">Avanzado</SelectItem>
-                <SelectItem value="premium">Premium</SelectItem>
                 <SelectItem value="retailer">Minorista (legacy)</SelectItem>
                 <SelectItem value="wholesaler">Mayorista (legacy)</SelectItem>
               </SelectContent>
@@ -249,7 +248,6 @@ export default function SubscriptionsPage() {
                                       <SelectContent>
                                         <SelectItem value="basic">Básico ($9.999)</SelectItem>
                                         <SelectItem value="advanced">Avanzado ($14.999)</SelectItem>
-                                        <SelectItem value="premium">Premium ($19.999)</SelectItem>
                                         <SelectItem value="retailer">Minorista - legacy ($9.999)</SelectItem>
                                         <SelectItem value="wholesaler">Mayorista - legacy ($9.999)</SelectItem>
                                       </SelectContent>

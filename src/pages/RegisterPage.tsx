@@ -14,7 +14,7 @@ export default function RegisterPage() {
     email: "",
     password: "",
     confirmPassword: "",
-    phone: "",
+    phone: "+54",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -29,6 +29,10 @@ export default function RegisterPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
+    if (name === 'phone' && !value.startsWith('+54')) {
+      setFormData((prev) => ({ ...prev, phone: '+54' }));
+      return;
+    }
     setFormData((prev) => ({ ...prev, [name]: value }));
 
     if (name === "password") {

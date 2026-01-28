@@ -38,27 +38,41 @@ export class AnalyticsService {
     today.setHours(0, 0, 0, 0);
     const tomorrow = new Date(today);
     tomorrow.setDate(tomorrow.getDate() + 1);
-    this.newUsersToday = await this.userRepository.count({
-      where: { createdAt: Between(today, tomorrow) },
-    });
+    this.newUsersToday = await this.userRepository
+      .createQueryBuilder('user')
+      .where('user.createdAt BETWEEN :today AND :tomorrow', { today, tomorrow })
+      .andWhere('user.role != :adminRole', { adminRole: UserRole.ADMIN })
+      .getCount();
   }
 
   async getDashboardMetrics() {
     await this.updateNewUsersToday();
-    const totalUsers = await this.userRepository.count();
+    // Excluir admins de todas las métricas de usuarios
+    const totalUsers = await this.userRepository
+      .createQueryBuilder('user')
+      .where('user.role != :adminRole', { adminRole: UserRole.ADMIN })
+      .getCount();
     const clients = await this.userRepository.count({ where: { role: UserRole.CLIENT } });
     const retailers = await this.userRepository.count({ where: { role: UserRole.RETAILER } });
     const wholesalers = await this.userRepository.count({ where: { role: UserRole.WHOLESALER } });
-    const activeUsers = await this.userRepository.count({ where: { isActive: true } });
+    const activeUsers = await this.userRepository
+      .createQueryBuilder('user')
+      .where('user.isActive = :isActive', { isActive: true })
+      .andWhere('user.role != :adminRole', { adminRole: UserRole.ADMIN })
+      .getCount();
     const now = new Date();
     const last7Days = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
     const last30Days = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-    const newUsers7Days = await this.userRepository.count({
-      where: { createdAt: MoreThanOrEqual(last7Days) },
-    });
-    const newUsers30Days = await this.userRepository.count({
-      where: { createdAt: MoreThanOrEqual(last30Days) },
-    });
+    const newUsers7Days = await this.userRepository
+      .createQueryBuilder('user')
+      .where('user.createdAt >= :last7Days', { last7Days })
+      .andWhere('user.role != :adminRole', { adminRole: UserRole.ADMIN })
+      .getCount();
+    const newUsers30Days = await this.userRepository
+      .createQueryBuilder('user')
+      .where('user.createdAt >= :last30Days', { last30Days })
+      .andWhere('user.role != :adminRole', { adminRole: UserRole.ADMIN })
+      .getCount();
     const totalSubscriptions = await this.subscriptionRepository.count();
     const activeSubscriptions = await this.subscriptionRepository.count({
       where: { status: SubscriptionStatus.ACTIVE },
@@ -95,10 +109,12 @@ export class AnalyticsService {
   }
 
   async getUserStats() {
+    // Excluir admins de las estadísticas por rol
     const usersByRole = await this.userRepository
       .createQueryBuilder('user')
       .select('user.role', 'role')
       .addSelect('COUNT(*)', 'count')
+      .where('user.role != :adminRole', { adminRole: UserRole.ADMIN })
       .groupBy('user.role')
       .getRawMany();
     const usersWithSubscription = await this.userRepository
@@ -120,11 +136,13 @@ export class AnalyticsService {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
     startDate.setHours(0, 0, 0, 0);
+    // Excluir admins de la tendencia de registro
     const users = await this.userRepository
       .createQueryBuilder('user')
       .select("DATE(user.createdAt AT TIME ZONE 'America/Argentina/Buenos_Aires')", 'date')
       .addSelect('COUNT(*)', 'count')
       .where('user.createdAt >= :startDate', { startDate })
+      .andWhere('user.role != :adminRole', { adminRole: UserRole.ADMIN })
       .groupBy('date')
       .orderBy('date', 'ASC')
       .getRawMany();
@@ -155,11 +173,13 @@ export class AnalyticsService {
   }
 
   async getUsersByProvince() {
+    // Excluir admins de la distribución por provincia
     const users = await this.userRepository
       .createQueryBuilder('user')
       .select('user.province', 'province')
       .addSelect('COUNT(*)', 'count')
       .where('user.province IS NOT NULL')
+      .andWhere('user.role != :adminRole', { adminRole: UserRole.ADMIN })
       .groupBy('user.province')
       .orderBy('count', 'DESC')
       .getRawMany();

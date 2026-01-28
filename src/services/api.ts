@@ -1050,7 +1050,7 @@ export const ticketService = {
 
   /**
    * Obtener todos los tickets del usuario autenticado
-   * GET /api/tickets
+   * GET /api/tickets/my-tickets
    */
   getAll: async (params?: {
     status?: string;
@@ -1059,7 +1059,7 @@ export const ticketService = {
     page?: number;
     limit?: number;
   }): Promise<TicketsResponse> => {
-    const response = await api.get<TicketsResponse>('/tickets', { params });
+    const response = await api.get<TicketsResponse>('/tickets/my-tickets', { params });
     return response.data;
   },
 

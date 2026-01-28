@@ -43,6 +43,12 @@ export class AuthService {
     // Normalizar email: minúsculas y sin espacios
     const email = registerDto.email.toLowerCase().trim();
 
+    // El código postal es obligatorio para roles que no sean admin
+    const userRole = role || UserRole.CLIENT;
+    if (userRole !== UserRole.ADMIN && !postalCode) {
+      throw new BadRequestException('El código postal es obligatorio');
+    }
+
     const existingUser = await this.userRepository.findOne({
       where: { email },
     });

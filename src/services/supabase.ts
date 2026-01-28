@@ -107,31 +107,20 @@ export const uploadImage = async (
   options: UploadOptions
 ): Promise<string> => {
   try {
-    console.log('=== SUPABASE UPLOAD START ===');
-    console.log('Supabase URL:', SUPABASE_URL ? SUPABASE_URL.substring(0, 30) + '...' : 'NOT SET');
-    console.log('Supabase Key:', SUPABASE_ANON_KEY ? 'SET (length: ' + SUPABASE_ANON_KEY.length + ')' : 'NOT SET');
-    console.log('URI:', uri);
-    console.log('Type:', type);
-    console.log('Options:', JSON.stringify(options));
-
     if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
       throw new Error('Supabase no está configurado. Verifica las variables de entorno EXPO_PUBLIC_SUPABASE_URL y EXPO_PUBLIC_SUPABASE_ANON_KEY');
     }
 
     // Generate file name from URI
     const fileName = uri.split('/').pop() || `image_${Date.now()}.jpg`;
-    console.log('📝 File name:', fileName);
 
     // Generate storage path
     const storagePath = generateStoragePath(type, fileName, options);
-    console.log('📁 Storage path:', storagePath);
 
     // Get MIME type
     const contentType = getMimeType(fileName);
-    console.log('📄 Content type:', contentType);
 
     // Fetch the image from local URI
-    console.log('📥 Fetching image from local URI...');
     const imageResponse = await fetch(uri);
 
     if (!imageResponse.ok) {
@@ -139,7 +128,6 @@ export const uploadImage = async (
     }
 
     const blob = await imageResponse.blob();
-    console.log('📦 Blob size:', blob.size, 'bytes');
 
     if (blob.size === 0) {
       throw new Error('Image file is empty');
@@ -147,11 +135,8 @@ export const uploadImage = async (
 
     // Build Supabase Storage API URL
     const uploadUrl = `${SUPABASE_URL}/storage/v1/object/${BUCKET_NAME}/${storagePath}`;
-    console.log('🌐 Upload URL:', uploadUrl);
-    console.log('🪣 Bucket name:', BUCKET_NAME);
 
     // Upload to Supabase using fetch
-    console.log('⬆️ Uploading to Supabase...');
     const uploadResponse = await fetch(uploadUrl, {
       method: 'POST',
       headers: {
@@ -163,12 +148,8 @@ export const uploadImage = async (
       body: blob,
     });
 
-    console.log('📊 Upload response status:', uploadResponse.status);
-
     if (!uploadResponse.ok) {
       const errorText = await uploadResponse.text();
-      console.error('❌ Upload error response:', errorText);
-      console.error('❌ Status code:', uploadResponse.status);
 
       // Parse error for better messages
       try {
@@ -191,21 +172,12 @@ export const uploadImage = async (
       }
     }
 
-    const uploadData = await uploadResponse.json();
-    console.log('Upload successful:', JSON.stringify(uploadData));
+    await uploadResponse.json();
 
     // Build public URL
     const publicUrl = `${SUPABASE_URL}/storage/v1/object/public/${BUCKET_NAME}/${storagePath}`;
-
-    console.log('=== SUPABASE UPLOAD SUCCESS ===');
-    console.log('Public URL:', publicUrl);
     return publicUrl;
   } catch (error: any) {
-    console.error('❌❌❌ SUPABASE UPLOAD ERROR ❌❌❌');
-    console.error('Error completo:', JSON.stringify(error, null, 2));
-    console.error('Error message:', error?.message || 'No message');
-    console.error('Error name:', error?.name || 'No name');
-    console.error('Error stack:', error?.stack || 'No stack');
     throw error;
   }
 };
@@ -222,14 +194,11 @@ export const uploadMultipleImages = async (
   type: ImageType,
   options: UploadOptions
 ): Promise<string[]> => {
-  console.log(`Uploading ${images.length} images...`);
-
   const urls: string[] = [];
 
   // Upload sequentially to avoid overwhelming the connection
   for (let i = 0; i < images.length; i++) {
     const image = images[i];
-    console.log(`Uploading image ${i + 1}/${images.length}...`);
     const url = await uploadImage(image.uri, type, { ...options, index: i });
     urls.push(url);
   }
@@ -262,14 +231,9 @@ export const deleteImage = async (publicUrl: string): Promise<void> => {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Error deleting image:', errorText);
       throw new Error(`Failed to delete image: ${response.status}`);
     }
-
-    console.log('Image deleted successfully:', path);
   } catch (error) {
-    console.error('Error deleting image:', error);
     throw error;
   }
 };

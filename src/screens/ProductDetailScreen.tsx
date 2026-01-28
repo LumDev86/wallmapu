@@ -48,7 +48,6 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
   // Refrescar producto cuando vuelve a la pantalla (después de editar)
   useFocusEffect(
     useCallback(() => {
-      console.log('🔄 ProductDetailScreen - useFocusEffect ejecutado para productId:', productId);
       fetchProduct();
     }, [productId])
   );
@@ -56,21 +55,13 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
   const fetchProduct = async () => {
     try {
       setLoading(true);
-      console.log('🔍 Cargando producto con ID:', productId);
       const response = await productService.getById(productId);
-      console.log('✅ Producto cargado:', response);
-      console.log('📋 Estructura del producto:', JSON.stringify(response, null, 2));
       setProduct(response);
     } catch (error: any) {
-      console.error('❌ Error fetching product:', error);
-      console.error('❌ Error response:', error.response?.data);
-      console.error('❌ Error status:', error.response?.status);
-      console.error('❌ Product ID que causó el error:', productId);
-
       const errorMessage = error.response?.data?.message || error.message || 'No se pudo cargar el producto';
       Alert.alert(
         'Error',
-        `No se pudo cargar el producto.\n\n${errorMessage}\n\nID: ${productId}`,
+        `No se pudo cargar el producto.\n\n${errorMessage}`,
         [
           {
             text: 'OK',
@@ -108,7 +99,6 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
         ]
       );
     } catch (error: any) {
-      console.error('❌ Error al agregar al carrito:', error);
 
       // Verificar si es error de tienda diferente
       if (error.response?.data?.data?.code === 'DIFFERENT_SHOP') {
@@ -155,7 +145,6 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
                     ]
                   );
                 } catch (clearError: any) {
-                  console.error('❌ Error al vaciar y agregar:', clearError);
                   const errorMessage = clearError.response?.data?.message || 'No se pudo procesar la operación';
                   Alert.alert('Error', errorMessage);
                 } finally {
@@ -212,7 +201,6 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
                 ]
               );
             } catch (error: any) {
-              console.error('❌ Error al eliminar producto:', error);
               Alert.alert('Error', error.response?.data?.message || 'No se pudo eliminar el producto');
               setLoading(false);
             }

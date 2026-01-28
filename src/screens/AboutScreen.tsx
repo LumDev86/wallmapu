@@ -55,7 +55,7 @@ const AboutScreen = () => {
               resizeMode="contain"
             />
           </View>
-          <Text style={styles.appName}>Wall-Mapu</Text>
+          <Text style={styles.appName}>wallmapu</Text>
           <Text style={styles.appTagline}>
             Marketplace de productos para mascotas
           </Text>
@@ -69,7 +69,7 @@ const AboutScreen = () => {
           <Text style={styles.sectionTitle}>Sobre la aplicación</Text>
           <View style={styles.card}>
             <Text style={styles.description}>
-              Wall-Mapu es una plataforma que conecta a dueños de mascotas con tiendas
+              wallmapu es una plataforma que conecta a dueños de mascotas con tiendas
               locales de productos para animales. Encuentra alimentos, accesorios,
               medicamentos y mucho más cerca de tu ubicación.
             </Text>
@@ -182,7 +182,7 @@ const AboutScreen = () => {
         {/* Footer */}
         <View style={styles.footer}>
           <Text style={styles.copyright}>
-            © {new Date().getFullYear()} Wall-Mapu. Todos los derechos reservados.
+            © {new Date().getFullYear()} wallmapu. Todos los derechos reservados.
           </Text>
           <Text style={styles.madeWith}>
             Hecho con ❤️ en Argentina

@@ -109,7 +109,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           />
         </View>
 
-        <Text style={styles.title}>¡Bienvenido a Wallmapu!</Text>
+        <Text style={styles.title}>¡Bienvenido a wallmapu!</Text>
         <Text style={styles.subtitle}>
           Todo para tu mascota a un click de distancia.
         </Text>

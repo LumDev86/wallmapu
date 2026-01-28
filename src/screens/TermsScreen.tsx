@@ -37,7 +37,7 @@ const TermsScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Aceptación de los Términos</Text>
           <Text style={styles.paragraph}>
-            Al acceder y utilizar la aplicación Wall-Mapu, usted acepta estar sujeto a estos
+            Al acceder y utilizar la aplicación wallmapu, usted acepta estar sujeto a estos
             Términos y Condiciones de Uso. Si no está de acuerdo con alguna parte de estos
             términos, no podrá acceder al servicio.
           </Text>
@@ -46,7 +46,7 @@ const TermsScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>2. Descripción del Servicio</Text>
           <Text style={styles.paragraph}>
-            Wall-Mapu es una plataforma digital que conecta a usuarios con tiendas de productos
+            wallmapu es una plataforma digital que conecta a usuarios con tiendas de productos
             para mascotas. El servicio permite:
           </Text>
           <View style={styles.bulletList}>
@@ -86,7 +86,7 @@ const TermsScreen = () => {
           <Text style={styles.subTitle}>4.3 Distribuidores</Text>
           <Text style={styles.paragraph}>
             Los distribuidores mayoristas requieren un código de autorización proporcionado por
-            Wall-Mapu para registrarse. Este código es intransferible y puede ser revocado en
+            wallmapu para registrarse. Este código es intransferible y puede ser revocado en
             caso de incumplimiento.
           </Text>
         </View>
@@ -122,7 +122,7 @@ const TermsScreen = () => {
           <Text style={styles.sectionTitle}>7. Propiedad Intelectual</Text>
           <Text style={styles.paragraph}>
             Todo el contenido de la aplicación, incluyendo textos, gráficos, logotipos, iconos y
-            software, es propiedad de Wall-Mapu o sus licenciantes y está protegido por las leyes
+            software, es propiedad de wallmapu o sus licenciantes y está protegido por las leyes
             de propiedad intelectual.
           </Text>
         </View>
@@ -130,7 +130,7 @@ const TermsScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>8. Limitación de Responsabilidad</Text>
           <Text style={styles.paragraph}>
-            Wall-Mapu actúa como intermediario entre usuarios y comercios. No somos responsables de:
+            wallmapu actúa como intermediario entre usuarios y comercios. No somos responsables de:
           </Text>
           <View style={styles.bulletList}>
             <Text style={styles.bulletItem}>• La calidad de los productos ofrecidos por comercios</Text>

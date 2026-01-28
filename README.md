@@ -1,6 +1,6 @@
-# Wallmapu 🐾
+# wallmapu 🐾
 
-Wallmapu es una aplicación móvil de marketplace para productos de mascotas, desarrollada con React Native y Expo. Conecta a clientes con tiendas minoristas y mayoristas especializadas en productos para mascotas.
+wallmapu es una aplicación móvil de marketplace para productos de mascotas, desarrollada con React Native y Expo. Conecta a clientes con tiendas minoristas y mayoristas especializadas en productos para mascotas.
 
 ## 🚀 Características
 
@@ -47,7 +47,7 @@ Wallmapu es una aplicación móvil de marketplace para productos de mascotas, de
 1. **Clona el repositorio**
    ```bash
    git clone <url-del-repositorio>
-   cd font-Wallmapu
+   cd font-wallmapu
    ```
 
 2. **Instala las dependencias**
@@ -63,7 +63,7 @@ Wallmapu es una aplicación móvil de marketplace para productos de mascotas, de
    Edita el archivo `.env` con tus valores:
    ```env
    EXPO_PUBLIC_API_URL=https://your-api-url.com/api
-   EXPO_PUBLIC_APP_NAME=Wallmapu
+   EXPO_PUBLIC_APP_NAME=wallmapu
    EXPO_PUBLIC_APP_VERSION=1.0.0
    EXPO_PUBLIC_ENV=development
    ```
@@ -135,7 +135,7 @@ npx expo start --ios
 ## 🗂️ Estructura del Proyecto
 
 ```
-font-Wallmapu/
+font-wallmapu/
 ├── src/
 │   ├── components/          # Componentes reutilizables
 │   │   ├── CategoryCard.tsx
@@ -230,7 +230,7 @@ El proyecto utiliza variables de entorno para configuración:
 | Variable | Descripción | Ejemplo |
 |----------|-------------|---------|
 | `EXPO_PUBLIC_API_URL` | URL del backend | `https://api.example.com/api` |
-| `EXPO_PUBLIC_APP_NAME` | Nombre de la app | `Wallmapu` |
+| `EXPO_PUBLIC_APP_NAME` | Nombre de la app | `wallmapu` |
 | `EXPO_PUBLIC_APP_VERSION` | Versión | `1.0.0` |
 | `EXPO_PUBLIC_ENV` | Entorno | `development`, `production` |
 
@@ -301,7 +301,7 @@ Este proyecto es privado y confidencial.
 
 ## 👥 Equipo
 
-Desarrollado para el marketplace de productos para mascotas Wallmapu.
+Desarrollado para el marketplace de productos para mascotas wallmapu.
 
 ## 📞 Soporte
 

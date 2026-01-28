@@ -37,7 +37,7 @@ const PrivacyPolicyScreen = () => {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>1. Introducción</Text>
           <Text style={styles.paragraph}>
-            En Wall-Mapu nos comprometemos a proteger su privacidad. Esta Política de Privacidad
+            En wallmapu nos comprometemos a proteger su privacidad. Esta Política de Privacidad
             explica cómo recopilamos, usamos, divulgamos y protegemos su información personal
             cuando utiliza nuestra aplicación móvil.
           </Text>
@@ -191,7 +191,7 @@ const PrivacyPolicyScreen = () => {
             <Text style={styles.contactLabel}>Email:</Text>
             <Text style={styles.contactValue}>privacidad@wallmapu.app</Text>
             <Text style={styles.contactLabel}>Responsable de Datos:</Text>
-            <Text style={styles.contactValue}>Wall-Mapu S.R.L.</Text>
+            <Text style={styles.contactValue}>wallmapu S.R.L.</Text>
             <Text style={styles.contactLabel}>Dirección:</Text>
             <Text style={styles.contactValue}>Concepción del Uruguay, Entre Ríos, Argentina</Text>
           </View>

@@ -26,8 +26,8 @@ const faqs: FAQ[] = [
   {
     id: '1',
     category: 'general',
-    question: '¿Qué es Wall-Mapu?',
-    answer: 'Wall-Mapu es una plataforma que conecta a dueños de mascotas con tiendas locales de productos para animales. Puedes encontrar alimentos, accesorios, medicamentos y más cerca de tu ubicación.',
+    question: '¿Qué es wallmapu?',
+    answer: 'wallmapu es una plataforma que conecta a dueños de mascotas con tiendas locales de productos para animales. Puedes encontrar alimentos, accesorios, medicamentos y más cerca de tu ubicación.',
   },
   {
     id: '2',
@@ -69,7 +69,7 @@ const faqs: FAQ[] = [
     id: '8',
     category: 'orders',
     question: '¿Cómo funciona el proceso de compra?',
-    answer: 'Actualmente Wall-Mapu te permite encontrar tiendas y productos. Para realizar compras, debes contactar directamente a la tienda a través de los datos de contacto que aparecen en su perfil.',
+    answer: 'Actualmente wallmapu te permite encontrar tiendas y productos. Para realizar compras, debes contactar directamente a la tienda a través de los datos de contacto que aparecen en su perfil.',
   },
 ];
 
@@ -99,14 +99,14 @@ const HelpSupportScreen = () => {
 
   const openWhatsApp = () => {
     const phoneNumber = '+5493442000000'; // Número de soporte
-    const message = encodeURIComponent('Hola, necesito ayuda con la app Wall-Mapu');
+    const message = encodeURIComponent('Hola, necesito ayuda con la app wallmapu');
     Linking.openURL(`https://wa.me/${phoneNumber}?text=${message}`);
   };
 
   const openEmail = () => {
-    const subject = encodeURIComponent('Soporte Wall-Mapu');
+    const subject = encodeURIComponent('Soporte wallmapu');
     const body = encodeURIComponent(`
-Hola equipo de Wall-Mapu,
+Hola equipo de wallmapu,
 
 [Describe tu consulta aquí]
 

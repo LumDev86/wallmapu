@@ -76,7 +76,7 @@ Por favor, crea un archivo .env basado en .env.example y configura todas las var
 
   return {
     API_URL: apiUrl,
-    APP_NAME: process.env.EXPO_PUBLIC_APP_NAME || 'Wallmapu',
+    APP_NAME: process.env.EXPO_PUBLIC_APP_NAME || 'wallmapu',
     APP_VERSION: process.env.EXPO_PUBLIC_APP_VERSION || '1.0.0',
     ENV: (process.env.EXPO_PUBLIC_ENV || 'development') as any,
     GOOGLE_MAPS_API_KEY: googleKey,

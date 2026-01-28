@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Wallmapu",
+    "name": "wallmapu",
     "slug": "wallmapu",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -26,8 +26,8 @@
         "googleMapsApiKey": "REDACTED_GOOGLE_MAPS_API_KEY"
       },
       "infoPlist": {
-        "NSLocationWhenInUseUsageDescription": "Wallmapu necesita acceso a tu ubicación para mostrarte tiendas cercanas",
-        "NSLocationAlwaysAndWhenInUseUsageDescription": "Wallmapu necesita acceso a tu ubicación para mostrarte tiendas cercanas",
+        "NSLocationWhenInUseUsageDescription": "wallmapu necesita acceso a tu ubicación para mostrarte tiendas cercanas",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "wallmapu necesita acceso a tu ubicación para mostrarte tiendas cercanas",
         "LSApplicationQueriesSchemes": [
           "whatsapp"
         ]
@@ -57,7 +57,7 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "Wallmapu necesita acceso a tu ubicación para mostrarte tiendas cercanas"
+          "locationAlwaysAndWhenInUsePermission": "wallmapu necesita acceso a tu ubicación para mostrarte tiendas cercanas"
         }
       ],
       "expo-web-browser",

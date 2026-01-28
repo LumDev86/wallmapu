@@ -34,7 +34,7 @@ interface BannerCarouselProps {
 const defaultBanners: Banner[] = [
   {
     id: '1',
-    title: '¡Bienvenido a Wallmapu!',
+    title: '¡Bienvenido a wallmapu!',
     subtitle: 'Encuentra todo para tu mascota',
     backgroundColor: COLORS.primary,
   },

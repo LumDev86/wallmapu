@@ -216,7 +216,7 @@ export function generateTickets(users: User[]): Ticket[] {
 // Generate activity logs
 export function generateActivityLogs(subscriptions: Subscription[], tickets: Ticket[]): ActivityLog[] {
   const logs: ActivityLog[] = [];
-  const admins = ['admin@crm.com', 'superadmin@crm.com'];
+  const admins = ['admin@crm.com'];
   
   subscriptions.slice(0, 30).forEach(sub => {
     if (sub.status === 'cancelled') {

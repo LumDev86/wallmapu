@@ -137,7 +137,7 @@ export function AppSidebar() {
                 {admin?.name}
               </p>
               <p className="truncate text-xs text-sidebar-muted">
-                {admin?.role === 'super_admin' ? 'Super Admin' : 'Admin'}
+                Administrador
               </p>
             </div>
           )}

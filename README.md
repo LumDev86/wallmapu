@@ -95,10 +95,6 @@ Para acceder al sistema de demostración, puedes usar las siguientes credenciale
 - **Email**: `admin@crm.com`
 - **Password**: `admin123`
 
-### Super Administrador
-- **Email**: `superadmin@crm.com`
-- **Password**: `super123`
-
 ## 📁 Estructura del Proyecto
 
 ```

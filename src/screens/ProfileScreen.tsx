@@ -431,10 +431,27 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
               label="Configuración"
               onPress={() => navigation.navigate('Settings')}
             />
+          </View>
+        </View>
+
+        {/* Legal e Información */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Legal e Información</Text>
+          <View style={styles.card}>
             <MenuOption
               icon="help-circle-outline"
-              label="Ayuda y Soporte"
+              label="Preguntas Frecuentes"
               onPress={() => navigation.navigate('HelpSupport')}
+            />
+            <MenuOption
+              icon="document-text-outline"
+              label="Términos y Condiciones"
+              onPress={() => navigation.navigate('Terms')}
+            />
+            <MenuOption
+              icon="shield-checkmark-outline"
+              label="Política de Privacidad"
+              onPress={() => navigation.navigate('PrivacyPolicy')}
             />
             <MenuOption
               icon="information-circle-outline"

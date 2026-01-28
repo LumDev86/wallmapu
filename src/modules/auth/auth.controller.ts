@@ -14,6 +14,7 @@ import {
   ApiResponse,
   ApiBearerAuth,
 } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dtos/register.dto';
 import { LoginDto } from './dtos/login.dto';
@@ -36,6 +37,7 @@ export class AuthController {
   // REGISTRO
   // -------------------------
   @Post('register')
+  @Throttle({ default: { ttl: 60000, limit: 3 } })
   @ApiOperation({
     summary: 'Registrar nuevo usuario',
     description: 'Crea una nueva cuenta de usuario con email y contraseña. Retorna un token JWT para autenticación inmediata. El email debe ser único en el sistema.'
@@ -56,6 +58,7 @@ export class AuthController {
   // LOGIN
   // -------------------------
   @Post('login')
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Iniciar sesión',
@@ -78,6 +81,7 @@ export class AuthController {
   // GOOGLE LOGIN
   // -------------------------
   @Post('google')
+  @Throttle({ default: { ttl: 60000, limit: 5 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Iniciar sesión con Google',
@@ -99,6 +103,7 @@ export class AuthController {
   // FORGOT PASSWORD
   // -------------------------
   @Post('forgot-password')
+  @Throttle({ default: { ttl: 60000, limit: 3 } })
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary: 'Solicitar recuperación de contraseña',

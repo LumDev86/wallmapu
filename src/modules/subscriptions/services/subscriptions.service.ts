@@ -615,7 +615,7 @@ export class SubscriptionsService {
             ? 'Tu suscripcion vence hoy'
             : `Tu suscripcion vence en ${daysAhead} dias`;
           const pushBody = daysAhead === 0
-            ? 'Renova ahora para no perder tu presencia en Wall-Mapu.'
+            ? 'Renova ahora para no perder tu presencia en wallmapu.'
             : `Tu plan ${sub.plan} vence el ${nextPaymentFormatted}. Asegurate de renovar.`;
 
           try {
@@ -651,7 +651,7 @@ export class SubscriptionsService {
           name: 'Básico',
           price: this.PLAN_PRICES.basic,
           currency: 'ARS',
-          description: 'Plan básico para comenzar tu negocio en Wall-Mapu',
+          description: 'Plan básico para comenzar tu negocio en wallmapu',
           features: [
             'Presencia en el mapa',
             'Perfil de tienda completo',

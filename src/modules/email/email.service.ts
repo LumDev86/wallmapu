@@ -23,7 +23,7 @@ export class EmailService {
     }
 
     this.resend = new Resend(apiKey);
-    this.fromEmail = this.configService.get<string>('EMAIL_FROM', 'Wall-Mapu <noreply@wallmapu.app>');
+    this.fromEmail = this.configService.get<string>('EMAIL_FROM', 'wallmapu <noreply@wallmapu.app>');
 
     this.logger.log('✅ Email service initialized with Resend');
   }
@@ -81,22 +81,22 @@ export class EmailService {
       <body>
         <div class="container">
           <div class="header">
-            <h1>🐾 ¡Bienvenido a Wall-Mapu!</h1>
+            <h1>🐾 ¡Bienvenido a wallmapu!</h1>
           </div>
           <div class="content">
             <p>Hola <strong>${name}</strong>,</p>
-            <p>¡Gracias por registrarte en Wall-Mapu! Estamos emocionados de tenerte con nosotros.</p>
-            <p>Con Wall-Mapu puedes:</p>
+            <p>¡Gracias por registrarte en wallmapu! Estamos emocionados de tenerte con nosotros.</p>
+            <p>Con wallmapu puedes:</p>
             <ul>
               <li>🗺️ Encontrar tiendas de mascotas cerca de ti</li>
               <li>🛒 Descubrir productos para tu mascota</li>
               <li>💼 Si tienes una tienda, promocionarla en nuestra plataforma</li>
             </ul>
             <p>¡Comienza a explorar ahora!</p>
-            <a href="https://wallmapu.app" class="button">Explorar Wall-Mapu</a>
+            <a href="https://wallmapu.app" class="button">Explorar wallmapu</a>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>Si tienes alguna pregunta, contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>
@@ -106,7 +106,7 @@ export class EmailService {
 
     return this.sendEmail({
       to: email,
-      subject: '🐾 ¡Bienvenido a Wall-Mapu!',
+      subject: '🐾 ¡Bienvenido a wallmapu!',
       html,
     });
   }
@@ -139,7 +139,7 @@ export class EmailService {
           </div>
           <div class="content">
             <p>Hola <strong>${name}</strong>,</p>
-            <p>Recibimos una solicitud para restablecer tu contraseña de Wall-Mapu.</p>
+            <p>Recibimos una solicitud para restablecer tu contraseña de wallmapu.</p>
             <p>Haz clic en el botón de abajo para crear una nueva contraseña:</p>
             <a href="${resetUrl}" class="button">Restablecer Contraseña</a>
             <div class="warning">
@@ -154,7 +154,7 @@ export class EmailService {
             <p style="word-break: break-all; color: #667eea;">${resetUrl}</p>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>Si tienes problemas, contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>
@@ -164,7 +164,7 @@ export class EmailService {
 
     return this.sendEmail({
       to: email,
-      subject: '🔐 Recuperación de Contraseña - Wall-Mapu',
+      subject: '🔐 Recuperación de Contraseña - wallmapu',
       html,
     });
   }
@@ -207,7 +207,7 @@ export class EmailService {
             <div class="success-box">
               <strong>✅ Tu pago ha sido procesado exitosamente</strong>
             </div>
-            <p>Gracias por suscribirte al plan <strong>${planName}</strong> de Wall-Mapu.</p>
+            <p>Gracias por suscribirte al plan <strong>${planName}</strong> de wallmapu.</p>
 
             <div class="details">
               <h3>📋 Detalles de la Suscripción</h3>
@@ -225,12 +225,12 @@ export class EmailService {
               </div>
             </div>
 
-            <p>Tu tienda ahora está visible en el mapa de Wall-Mapu y los usuarios podrán encontrarte fácilmente.</p>
+            <p>Tu tienda ahora está visible en el mapa de wallmapu y los usuarios podrán encontrarte fácilmente.</p>
 
             <a href="https://wallmapu.app/mi-tienda" class="button">Ver Mi Tienda</a>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>¿Necesitas ayuda? Contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>
@@ -240,7 +240,7 @@ export class EmailService {
 
     return this.sendEmail({
       to: email,
-      subject: '✅ Pago de Suscripción Confirmado - Wall-Mapu',
+      subject: '✅ Pago de Suscripción Confirmado - wallmapu',
       html,
     });
   }
@@ -283,7 +283,7 @@ export class EmailService {
             <div class="success-box">
               <strong>✅ Tu pedido ha sido confirmado y está en proceso</strong>
             </div>
-            <p>Gracias por tu compra en Wall-Mapu. Hemos recibido tu orden y la estamos procesando.</p>
+            <p>Gracias por tu compra en wallmapu. Hemos recibido tu orden y la estamos procesando.</p>
 
             <div class="details">
               <h3>📋 Detalles del Pedido</h3>
@@ -306,7 +306,7 @@ export class EmailService {
             <a href="https://wallmapu.app/mis-pedidos" class="button">Ver Mis Pedidos</a>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>¿Tienes preguntas? Contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>
@@ -316,7 +316,7 @@ export class EmailService {
 
     return this.sendEmail({
       to: email,
-      subject: `🛒 Pedido Confirmado #${orderId.substring(0, 8).toUpperCase()} - Wall-Mapu`,
+      subject: `🛒 Pedido Confirmado #${orderId.substring(0, 8).toUpperCase()} - wallmapu`,
       html,
     });
   }

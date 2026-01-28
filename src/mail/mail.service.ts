@@ -13,7 +13,7 @@ export class MailService {
 
   constructor(private configService: ConfigService) {
     this.resend = new Resend(process.env.RESEND_API_KEY as string);
-    this.from = this.configService.get<string>('mail.from') ?? 'Wall-Mapu <noreply@wallmapu.app>';
+    this.from = this.configService.get<string>('mail.from') ?? 'wallmapu <noreply@wallmapu.app>';
     this.logger.log('✅ Mail service initialized with Resend');
   }
 
@@ -58,7 +58,7 @@ export class MailService {
 
   async sendWelcomeEmail(data: { to: string; name: string }) {
     const html = this.welcomeEmailTemplate(data.name);
-    await this.sendMail(data.to, '🐾 ¡Bienvenido a Wall-Mapu!', html);
+    await this.sendMail(data.to, '🐾 ¡Bienvenido a wallmapu!', html);
   }
 
   async sendSubscriptionPaymentEmail(data: {
@@ -68,7 +68,7 @@ export class MailService {
     amount: number;
   }) {
     const html = this.subscriptionPaymentTemplate(data.name, data.plan, data.amount);
-    await this.sendMail(data.to, '✅ Pago de Suscripción Confirmado - Wall-Mapu', html);
+    await this.sendMail(data.to, '✅ Pago de Suscripción Confirmado - wallmapu', html);
   }
 
   async sendShopCodeEmail(data: {
@@ -78,7 +78,7 @@ export class MailService {
     shopCode: string;
   }) {
     const html = this.shopCodeTemplate(data.ownerName, data.shopName, data.shopCode);
-    await this.sendMail(data.to, `🏪 Tu Código de Tienda: ${data.shopCode} - Wall-Mapu`, html);
+    await this.sendMail(data.to, `🏪 Tu Código de Tienda: ${data.shopCode} - wallmapu`, html);
   }
 
   async sendOrderConfirmationEmail(data: {
@@ -96,7 +96,7 @@ export class MailService {
     );
     await this.sendMail(
       data.to,
-      `🛒 Pedido Confirmado #${data.orderId.substring(0, 8).toUpperCase()} - Wall-Mapu`,
+      `🛒 Pedido Confirmado #${data.orderId.substring(0, 8).toUpperCase()} - wallmapu`,
       html,
     );
   }
@@ -116,8 +116,8 @@ export class MailService {
     });
 
     const subject = data.daysRemaining === 0
-      ? '🚨 Tu suscripcion vence HOY - Wall-Mapu'
-      : `⚠️ Tu suscripcion vence en ${data.daysRemaining} dias - Wall-Mapu`;
+      ? '🚨 Tu suscripcion vence HOY - wallmapu'
+      : `⚠️ Tu suscripcion vence en ${data.daysRemaining} dias - wallmapu`;
 
     await this.sendMail(data.to, subject, html);
   }
@@ -139,12 +139,12 @@ export class MailService {
       <body>
         <div class="container">
           <div class="header">
-            <h1>🐾 ¡Bienvenido a Wall-Mapu!</h1>
+            <h1>🐾 ¡Bienvenido a wallmapu!</h1>
           </div>
           <div class="content">
             <p>Hola <strong>${name}</strong>,</p>
-            <p>¡Gracias por registrarte en Wall-Mapu! Estamos emocionados de tenerte con nosotros.</p>
-            <p>Con Wall-Mapu puedes:</p>
+            <p>¡Gracias por registrarte en wallmapu! Estamos emocionados de tenerte con nosotros.</p>
+            <p>Con wallmapu puedes:</p>
             <ul>
               <li>🗺️ Encontrar tiendas de mascotas cerca de ti</li>
               <li>🛒 Descubrir productos para tu mascota</li>
@@ -153,7 +153,7 @@ export class MailService {
             <p>¡Comienza a explorar ahora!</p>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>Si tienes alguna pregunta, contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>
@@ -190,7 +190,7 @@ export class MailService {
             <div class="success-box">
               <strong>✅ Tu pago ha sido procesado exitosamente</strong>
             </div>
-            <p>Gracias por suscribirte al plan <strong>${planName}</strong> de Wall-Mapu.</p>
+            <p>Gracias por suscribirte al plan <strong>${planName}</strong> de wallmapu.</p>
             <div class="details">
               <h3>📋 Detalles de la Suscripción</h3>
               <div class="details-row">
@@ -206,10 +206,10 @@ export class MailService {
                 <span style="color: #10b981;">Activo</span>
               </div>
             </div>
-            <p>Tu tienda ahora está visible en el mapa de Wall-Mapu y los usuarios podrán encontrarte fácilmente.</p>
+            <p>Tu tienda ahora está visible en el mapa de wallmapu y los usuarios podrán encontrarte fácilmente.</p>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>¿Necesitas ayuda? Contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>
@@ -243,7 +243,7 @@ export class MailService {
           </div>
           <div class="content">
             <p>Hola <strong>${ownerName}</strong>,</p>
-            <p>¡Felicitaciones! Tu tienda <strong>"${shopName}"</strong> ahora está activa en Wall-Mapu.</p>
+            <p>¡Felicitaciones! Tu tienda <strong>"${shopName}"</strong> ahora está activa en wallmapu.</p>
 
             <div class="code-box">
               <div class="code-label">Tu Código Único de Tienda</div>
@@ -254,7 +254,7 @@ export class MailService {
             <div class="info-box">
               <strong>📌 ¿Para qué sirve este código?</strong>
               <ul style="margin: 10px 0 0 0; padding-left: 20px;">
-                <li>Identifica de forma única tu tienda en Wall-Mapu</li>
+                <li>Identifica de forma única tu tienda en wallmapu</li>
                 <li>Los clientes pueden buscarte usando este código</li>
                 <li>Lo necesitarás para soporte técnico</li>
               </ul>
@@ -263,7 +263,7 @@ export class MailService {
             <p>Tu tienda ya es visible en el mapa y los usuarios pueden encontrarte. ¡Mucho éxito con tu negocio!</p>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>¿Necesitas ayuda? Contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>
@@ -305,7 +305,7 @@ export class MailService {
             <div class="success-box">
               <strong>✅ Tu pedido ha sido confirmado y está en proceso</strong>
             </div>
-            <p>Gracias por tu compra en Wall-Mapu. Hemos recibido tu orden y la estamos procesando.</p>
+            <p>Gracias por tu compra en wallmapu. Hemos recibido tu orden y la estamos procesando.</p>
             <div class="details">
               <h3>📋 Detalles del Pedido</h3>
               <div class="details-row">
@@ -324,7 +324,7 @@ export class MailService {
             <p>El vendedor se pondrá en contacto contigo pronto para coordinar la entrega.</p>
           </div>
           <div class="footer">
-            <p>Wall-Mapu - Tu plataforma de confianza para mascotas 🐾</p>
+            <p>wallmapu - Tu plataforma de confianza para mascotas 🐾</p>
             <p>¿Tienes preguntas? Contáctanos en soporte@wallmapu.app</p>
           </div>
         </div>

@@ -409,7 +409,7 @@ export class OrdersService {
     let message = `Hola *${shop.name}*!
 
 `;
-    message += `Pedido desde *Wallmapu*
+    message += `Pedido desde *wallmapu*
 
 `;
     message += `*ORDEN #${order.id.substring(0, 8)}*

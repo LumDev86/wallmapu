@@ -166,7 +166,7 @@ export class PdfReportService {
       .fontSize(8)
       .font('Helvetica')
       .text(
-        'Generado por CRM WallMapu - Sistema de Gestión',
+        'Generado por CRM wallmapu - Sistema de Gestión',
         doc.page.margins.left,
         pageHeight - bottomMargin + 10,
         {

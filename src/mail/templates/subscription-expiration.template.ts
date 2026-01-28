@@ -59,7 +59,7 @@ export function subscriptionExpirationTemplate(data: {
         <div class="content">
           <p>Hola <strong>${name}</strong>,</p>
           <div class="alert-box">
-            <strong>${urgencyIcon} ${daysRemaining === 0 ? 'Tu suscripcion vence hoy. Renova para no perder tu presencia en Wall-Mapu.' : `Quedan ${daysRemaining} dias para que venza tu suscripcion.`}</strong>
+            <strong>${urgencyIcon} ${daysRemaining === 0 ? 'Tu suscripcion vence hoy. Renova para no perder tu presencia en wallmapu.' : `Quedan ${daysRemaining} dias para que venza tu suscripcion.`}</strong>
           </div>
           <div class="details">
             <h3>Detalles de tu Suscripcion</h3>
@@ -80,7 +80,7 @@ export function subscriptionExpirationTemplate(data: {
           <p>Si tenes la renovacion automatica activada, el cobro se realizara automaticamente.</p>
         </div>
         <div class="footer">
-          <p>Wall-Mapu - Tu plataforma de confianza para mascotas</p>
+          <p>wallmapu - Tu plataforma de confianza para mascotas</p>
           <p>Si necesitas ayuda, contactanos en soporte@wallmapu.app</p>
         </div>
       </div>

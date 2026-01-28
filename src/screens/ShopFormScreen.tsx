@@ -79,7 +79,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
   const [longitude, setLongitude] = useState<number | undefined>();
 
   // Contacto
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState('+54');
   const [whatsapp, setWhatsapp] = useState('');
   const [email, setEmail] = useState('');
   const [notificationEmail, setNotificationEmail] = useState('');
@@ -754,7 +754,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                   placeholder="+5491112345678"
                   placeholderTextColor={COLORS.placeholder}
                   value={phone}
-                  onChangeText={setPhone}
+                  onChangeText={(text) => setPhone(text.startsWith('+54') ? text : '+54')}
                   keyboardType="phone-pad"
                   editable={!loading}
                 />

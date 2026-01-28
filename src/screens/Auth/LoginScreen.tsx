@@ -14,6 +14,7 @@ import {
   Image,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS } from '../../constants/colors';
 
@@ -27,6 +28,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const { login, loginWithGoogle, clearData } = useAuth();
+  const insets = useSafeAreaInsets();
 
   const getErrorMessage = (error: any): string => {
     const message = error.response?.data?.message;
@@ -100,7 +102,11 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.logoContainer}>
           <Image
             source={require('../../../assets/images/wallmapu-logo.png')}
@@ -190,14 +196,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             <Text style={styles.clearDataText}>Limpiar datos guardados</Text>
           </TouchableOpacity>
         </View>
-
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>¿No tienes una cuenta?</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-            <Text style={styles.registerLink}>Regístrate aquí</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
+
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+        <Text style={styles.footerText}>¿No tienes una cuenta?</Text>
+        <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+          <Text style={styles.registerLink}>Regístrate aquí</Text>
+        </TouchableOpacity>
+      </View>
     </KeyboardAvoidingView>
   );
 };
@@ -209,16 +215,18 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    padding: 20,
+    paddingHorizontal: 20,
+    paddingTop: 20,
+    paddingBottom: 10,
   },
   logoContainer: {
     alignItems: 'center',
-    marginTop: 40,
-    marginBottom: 30,
+    marginTop: 20,
+    marginBottom: 16,
   },
   logo: {
-    width: 150,
-    height: 150,
+    width: 140,
+    height: 140,
   },
   title: {
     fontSize: 28,
@@ -231,11 +239,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     color: COLORS.gray,
-    marginBottom: 40,
+    marginBottom: 24,
     paddingHorizontal: 20,
   },
   form: {
-    marginBottom: 30,
+    marginBottom: 10,
   },
   label: {
     fontSize: 16,
@@ -330,8 +338,11 @@ const styles = StyleSheet.create({
   },
   footer: {
     alignItems: 'center',
-    marginTop: 'auto',
-    paddingBottom: 20,
+    paddingTop: 16,
+    paddingBottom: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+    backgroundColor: COLORS.white,
   },
   footerText: {
     fontSize: 16,

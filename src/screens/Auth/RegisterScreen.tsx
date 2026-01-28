@@ -51,7 +51,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   // Datos básicos
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
+  const [phone, setPhone] = useState('+54');
   const [postalCode, setPostalCode] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -391,7 +391,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               placeholder="+5491112345678"
               placeholderTextColor={COLORS.placeholder}
               value={phone}
-              onChangeText={setPhone}
+              onChangeText={(text) => setPhone(text.startsWith('+54') ? text : '+54')}
               keyboardType="phone-pad"
             />
           </View>

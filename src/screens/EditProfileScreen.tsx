@@ -35,7 +35,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
 
   // Form state
   const [name, setName] = useState(user?.name || '');
-  const [phone, setPhone] = useState(user?.phone || '');
+  const [phone, setPhone] = useState(user?.phone || '+54');
   const [province, setProvince] = useState(user?.province || '');
   const [city, setCity] = useState(user?.city || '');
   const [address, setAddress] = useState(user?.address || '');
@@ -349,7 +349,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
                 <TextInput
                   style={styles.input}
                   value={phone}
-                  onChangeText={setPhone}
+                  onChangeText={(text) => setPhone(text.startsWith('+54') ? text : '+54')}
                   placeholder="Teléfono"
                   placeholderTextColor={COLORS.placeholder}
                   keyboardType="phone-pad"

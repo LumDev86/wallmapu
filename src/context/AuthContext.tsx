@@ -40,12 +40,12 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     // Listener para notificaciones recibidas en foreground
     notificationListener.current = Notifications.addNotificationReceivedListener(notification => {
-      console.log('Notificacion recibida:', notification.request.content.title);
+      // Notificacion recibida en foreground
     });
 
     // Listener para cuando el usuario toca una notificacion
     responseListener.current = Notifications.addNotificationResponseReceivedListener(response => {
-      console.log('Notificacion tocada:', response.notification.request.content.data);
+      // Notificacion tocada por el usuario
     });
 
     return () => {
@@ -63,10 +63,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const token = await registerForPushNotificationsAsync();
       if (token) {
         await savePushToken(token);
-        console.log('Push token registrado:', token.substring(0, 30) + '...');
+        // Push token registrado
       }
-    } catch (error) {
-      console.warn('No se pudo registrar push token:', error);
+    } catch {
+      // No se pudo registrar push token
     }
   };
 
@@ -86,25 +86,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             scopes: ['profile', 'email'],
           });
           setIsGoogleSignInAvailable(true);
-          console.log('✅ Google Sign-In configured successfully');
+          // Google Sign-In configured
         } catch (googleError) {
-          console.warn('⚠️ Error configuring Google Sign-In:', googleError);
+          // Google Sign-In not available
           setIsGoogleSignInAvailable(false);
         }
       } else if (isExpoGo) {
-        console.log('ℹ️ Running in Expo Go - Google Sign-In not available');
+        // Running in Expo Go - Google Sign-In not available
         setIsGoogleSignInAvailable(false);
       }
 
-      // Cargar datos almacenados
+      // Cargar datos almacenados y validar con el backend
       const storedUser = await authService.getStoredUser();
       if (storedUser) {
-        setUser(JSON.parse(storedUser));
-        // Registrar push token al restaurar sesion
-        registerPushToken();
+        try {
+          const validatedUser = await authService.getMe();
+          setUser(validatedUser);
+          registerPushToken();
+        } catch {
+          await authService.clearStorage();
+          setUser(null);
+        }
       }
     } catch (error) {
-      console.error('❌ Error initializing auth:', error);
+      // Error initializing auth
     } finally {
       setLoading(false);
     }
@@ -159,18 +164,10 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // Sign in
       const userInfo = await GoogleSignin.signIn();
 
-      console.log('Google Sign-In Response:', {
-        hasData: !!userInfo.data,
-        userEmail: userInfo.data?.user?.email,
-        allKeys: Object.keys(userInfo),
-      });
-
       // Get the ID token from the correct path
       const idToken = userInfo.data?.idToken;
 
       if (idToken) {
-        console.log('Sending idToken to backend...');
-        // Send to backend
         const response = await authService.loginWithGoogle(idToken);
         setUser(response.user);
         // Asumimos que es usuario existente con Google (login)
@@ -178,11 +175,9 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         setShowWelcome(true);
         registerPushToken();
       } else {
-        console.error('No idToken found. UserInfo:', JSON.stringify(userInfo, null, 2));
         throw new Error('No se pudo obtener el ID token de Google');
       }
     } catch (error: any) {
-      console.error('Error en Google login:', error);
       throw error;
     }
   };
@@ -191,8 +186,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       await authService.logout();
       setUser(null);
-    } catch (error) {
-      console.error('Error logging out:', error);
+    } catch {
+      // Error logging out
     }
   };
 
@@ -200,24 +195,17 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       await authService.clearStorage();
       setUser(null);
-    } catch (error) {
-      console.error('Error clearing data:', error);
+    } catch {
+      // Error clearing data
     }
   };
 
   const refreshUser = async () => {
     try {
-      console.log('🔄 Refreshing user data...');
       const updatedUser = await authService.getMe();
-      console.log('✅ User refreshed successfully:', {
-        id: updatedUser.id,
-        name: updatedUser.name,
-        email: updatedUser.email,
-        role: updatedUser.role,
-      });
       setUser(updatedUser);
     } catch (error) {
-      console.error('❌ Error refreshing user:', error);
+      // Error refreshing user
     }
   };
 

@@ -5,7 +5,7 @@ interface RegisterData {
   email: string;
   password: string;
   name: string;
-  phone: string;
+  phone?: string;
   role: string;
   province?: string;
   city?: string;
@@ -65,8 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (data: RegisterData): Promise<{ success: boolean; error?: string }> => {
     try {
-      if (!data.email || !data.password || !data.name || !data.phone) {
-        return { success: false, error: 'Todos los campos son obligatorios' };
+      if (!data.email || !data.password || !data.name) {
+        return { success: false, error: 'Nombre, email y contraseña son obligatorios' };
       }
 
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -74,9 +74,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return { success: false, error: 'Formato de email inválido' };
       }
 
-      const phoneRegex = /^(\+?\d{2,3})?\d{8,15}$/;
-      if (!phoneRegex.test(data.phone.replace(/\s|-/g, ''))) {
-        return { success: false, error: 'Formato de teléfono inválido. Ingresa al menos 8 dígitos' };
+      // Validar teléfono solo si se proporciona
+      if (data.phone && data.phone.trim()) {
+        const phoneRegex = /^(\+?\d{2,3})?\d{8,15}$/;
+        if (!phoneRegex.test(data.phone.replace(/\s|-/g, ''))) {
+          return { success: false, error: 'Formato de teléfono inválido. Ingresa al menos 8 dígitos' };
+        }
       }
 
       await authAPI.register(data);

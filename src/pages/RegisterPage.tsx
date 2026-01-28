@@ -14,7 +14,7 @@ export default function RegisterPage() {
     email: "",
     password: "",
     confirmPassword: "",
-    phone: "+54",
+    phone: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -29,10 +29,6 @@ export default function RegisterPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    if (name === 'phone' && !value.startsWith('+54')) {
-      setFormData((prev) => ({ ...prev, phone: '+54' }));
-      return;
-    }
     setFormData((prev) => ({ ...prev, [name]: value }));
 
     if (name === "password") {
@@ -163,19 +159,18 @@ export default function RegisterPage() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone">Teléfono</Label>
+                <Label htmlFor="phone">Teléfono (opcional)</Label>
                 <Input
                   id="phone"
                   name="phone"
                   type="tel"
-                  placeholder="Ej: +5491112345678 o 1112345678"
+                  placeholder="Ej: +5491112345678"
                   value={formData.phone}
                   onChange={handleInputChange}
-                  required
                   className="h-11"
                 />
                 <p className="text-xs text-muted-foreground">
-                  Puedes usar el formato: +54..., 54... o solo números
+                  Incluye el código de país si lo deseas
                 </p>
               </div>
             </div>

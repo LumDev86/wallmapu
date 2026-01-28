@@ -1,5 +1,5 @@
 // Base API URL
-const API_URL = 'https://wall-mapuapi-production.up.railway.app/api';
+const API_URL = import.meta.env.VITE_API_URL;
 
 // Tipos
 export interface UserShop {

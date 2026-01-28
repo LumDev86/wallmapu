@@ -121,8 +121,8 @@ export default function RegisterPage() {
           <div className="mb-8">
             <div className="flex h-24 w-24 items-center justify-center rounded-xl overflow-hidden bg-white shadow-lg">
               <img
-                src="/Logo-WallMapu.png"
-                alt="WallMapu Logo"
+                src="/logo-wallmapu.png"
+                alt="wallmapu Logo"
                 className="h-full w-full object-contain p-2"
               />
             </div>
@@ -131,7 +131,7 @@ export default function RegisterPage() {
           <div className="mb-6">
             <h1 className="text-3xl font-bold text-foreground">Crear cuenta</h1>
             <p className="mt-2 text-muted-foreground">
-              Completa el formulario para registrarte en WallMapu CRM
+              Completa el formulario para registrarte en wallmapu CRM
             </p>
           </div>
 
@@ -301,15 +301,15 @@ export default function RegisterPage() {
           {/* Logo Grande */}
           <div className="mx-auto mb-12 flex h-48 w-48 items-center justify-center rounded-3xl overflow-hidden bg-white shadow-2xl p-6">
             <img
-              src="/Logo-WallMapu.png"
-              alt="WallMapu Logo"
+              src="/logo-wallmapu.png"
+              alt="wallmapu Logo"
               className="h-full w-full object-contain"
             />
           </div>
 
           <div className="rounded-2xl bg-sidebar-accent/40 backdrop-blur-sm border border-sidebar-border/50 p-8">
             <h2 className="text-4xl font-bold text-sidebar-foreground mb-6">
-              Únete a WallMapu CRM
+              Únete a wallmapu CRM
             </h2>
             <p className="text-xl text-sidebar-muted leading-relaxed mb-8">
               Gestiona tu negocio de manera eficiente con nuestra plataforma integral

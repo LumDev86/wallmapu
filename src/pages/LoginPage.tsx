@@ -10,7 +10,7 @@ import { toast } from "@/hooks/use-toast";
 
 const carouselSlides = [
   {
-    title: "WallMapu CRM",
+    title: "wallmapu CRM",
     description: "Gestiona usuarios, suscripciones y soporte desde un solo lugar",
     icon: Users,
   },
@@ -77,8 +77,8 @@ export default function LoginPage() {
           <div className="mb-8">
             <div className="flex h-24 w-24 items-center justify-center rounded-xl overflow-hidden bg-white shadow-lg">
               <img
-                src="/Logo-WallMapu.png"
-                alt="WallMapu Logo"
+                src="/logo-wallmapu.png"
+                alt="wallmapu Logo"
                 className="h-full w-full object-contain p-2"
               />
             </div>
@@ -167,8 +167,8 @@ export default function LoginPage() {
           {/* Logo Grande */}
           <div className="mx-auto mb-16 flex h-48 w-48 items-center justify-center rounded-3xl overflow-hidden bg-white shadow-2xl p-6">
             <img
-              src="/Logo-WallMapu.png"
-              alt="WallMapu Logo"
+              src="/logo-wallmapu.png"
+              alt="wallmapu Logo"
               className="h-full w-full object-contain"
             />
           </div>

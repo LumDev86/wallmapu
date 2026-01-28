@@ -1,7 +1,7 @@
-# WallMapu CRM
+# wallmapu CRM
 
 <div align="center">
-  <img src="public/Logo-WallMapu.png" alt="WallMapu Logo" width="200"/>
+  <img src="public/logo-wallmapu.png" alt="wallmapu Logo" width="200"/>
 
   <p align="center">
     <strong>Sistema de gestión integral para tu negocio</strong>
@@ -104,7 +104,7 @@ Para acceder al sistema de demostración, puedes usar las siguientes credenciale
 ```
 CRM-WallMapu/
 ├── public/
-│   └── Logo-WallMapu.png      # Logo de la aplicación
+│   └── logo-wallmapu.png      # Logo de la aplicación
 ├── src/
 │   ├── components/
 │   │   ├── dashboard/          # Componentes del dashboard
@@ -193,7 +193,7 @@ colors: {
 ```
 
 ### Logo
-Para cambiar el logo, reemplaza el archivo `public/Logo-WallMapu.png` manteniendo el mismo nombre.
+Para cambiar el logo, reemplaza el archivo `public/logo-wallmapu.png` manteniendo el mismo nombre.
 
 ## 🗺️ Roadmap
 
@@ -227,7 +227,7 @@ Para reportar problemas o solicitar nuevas características, por favor abre un i
 ---
 
 <div align="center">
-  <p>Desarrollado con ❤️ por el equipo WallMapu</p>
+  <p>Desarrollado con ❤️ por el equipo wallmapu</p>
   <p>
     <a href="#wallmapu-crm">Volver arriba ⬆️</a>
   </p>

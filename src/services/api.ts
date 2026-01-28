@@ -1,5 +1,5 @@
-// Base API URL (with fallback for production)
-const API_URL = import.meta.env.VITE_API_URL || 'https://wall-mapuapi-production.up.railway.app/api';
+// Base API URL
+const API_URL = 'https://wall-mapuapi-production.up.railway.app/api';
 
 // Tipos
 export interface UserShop {

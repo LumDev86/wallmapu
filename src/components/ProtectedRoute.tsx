@@ -8,14 +8,20 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user, logout } = useAuth();
   const navigate = useNavigate();
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
       navigate('/login', { replace: true });
+      return;
     }
-  }, [isAuthenticated, isLoading, navigate]);
+
+    if (!isLoading && isAuthenticated && user?.role !== 'admin') {
+      logout();
+      navigate('/login', { replace: true });
+    }
+  }, [isAuthenticated, isLoading, user, navigate, logout]);
 
   if (isLoading) {
     return (
@@ -25,7 +31,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
-  if (!isAuthenticated) {
+  if (!isAuthenticated || user?.role !== 'admin') {
     return null;
   }
 

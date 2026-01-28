@@ -3,8 +3,8 @@
  * Sube imágenes a Supabase Storage
  */
 
-const SUPABASE_URL = 'https://gdfiblfkfegyqbtvcewa.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImdkZmlibGZrZmVneXFidHZjZXdhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjI4ODE1MDYsImV4cCI6MjA3ODQ1NzUwNn0.8aMQCQARtOqXPv9ON7jD3RR8Efo5HWDCI0TmXkE5XTU';
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const BUCKET_NAME = 'Wall-MapuApi';
 
 /**

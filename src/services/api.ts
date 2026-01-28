@@ -1,5 +1,5 @@
 // Base API URL
-const API_URL = 'https://wall-mapuapi-production.up.railway.app/api';
+const API_URL = import.meta.env.VITE_API_URL;
 
 // Tipos
 export interface UserShop {
@@ -206,6 +206,11 @@ async function fetchAPI<T>(
   });
 
   if (!response.ok) {
+    if (response.status === 401) {
+      localStorage.removeItem('crm_admin');
+      window.location.href = '/login';
+      throw new Error('Sesion expirada');
+    }
     const error = await response.json().catch(() => ({ message: 'Error desconocido' }));
     throw new Error(error.message || `HTTP error! status: ${response.status}`);
   }

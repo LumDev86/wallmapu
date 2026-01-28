@@ -239,7 +239,7 @@ export class SubscriptionsService {
       }
 
       if (payment.status === 'approved') {
-        await this.activate(subscriptionId, payment);
+        await this.activate(subscriptionId);
         return { message: 'Subscription activated' };
       }
 

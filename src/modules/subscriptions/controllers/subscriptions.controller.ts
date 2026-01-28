@@ -286,7 +286,7 @@ export class SubscriptionsController {
     return {
       message: 'Suscripción activada exitosamente',
       subscriptionId: id,
-      plan: subscription.plan
+      plan: subscription!.plan
     };
   }
 

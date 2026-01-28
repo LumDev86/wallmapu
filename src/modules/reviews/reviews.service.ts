@@ -68,7 +68,7 @@ export class ReviewsService {
       relations: ['user'],
     });
 
-    return ReviewResponseDto.fromEntity(reviewWithRelations);
+    return ReviewResponseDto.fromEntity(reviewWithRelations!);
   }
 
   // ============================================

@@ -12,6 +12,7 @@ import {
   Switch,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { MainStackNavigationProp } from '../types/navigation.types';
 import { promotionalBannerService } from '../services/api';
@@ -28,6 +29,7 @@ const ManagePromotionalBannerScreen: React.FC<ManagePromotionalBannerScreenProps
   route,
 }) => {
   const { shop } = route.params;
+  const insets = useSafeAreaInsets();
 
   const [title, setTitle] = useState(shop.promotionalBanner?.title || '');
   const [subtitle, setSubtitle] = useState(shop.promotionalBanner?.subtitle || '');
@@ -234,7 +236,7 @@ const ManagePromotionalBannerScreen: React.FC<ManagePromotionalBannerScreenProps
       </ScrollView>
 
       {/* Save Button */}
-      <View style={styles.footer}>
+      <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <TouchableOpacity
           style={[styles.saveButton, loading && styles.saveButtonDisabled]}
           onPress={handleSave}

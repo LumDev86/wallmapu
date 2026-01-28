@@ -13,6 +13,7 @@ import {
   ToastAndroid,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { productService, cartService } from '../services/api';
 import { Product } from '../types/product.types';
 import { COLORS } from '../constants/colors';
@@ -30,6 +31,7 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
   const { productId } = route.params;
   const { user } = useAuth();
   const { refreshCart } = useCart();
+  const insets = useSafeAreaInsets();
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [addingToCart, setAddingToCart] = useState(false);
@@ -262,7 +264,7 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
         )}
       </View>
 
-      <ScrollView>
+      <ScrollView contentContainerStyle={{ paddingBottom: 16 }}>
         {/* Imágenes */}
         <View style={styles.imageContainer}>
           <ImageWithFallback
@@ -367,7 +369,7 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
 
       {/* Footer con botones - Solo visible si NO es el dueño */}
       {!isOwner && (
-        <View style={styles.footer}>
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <TouchableOpacity
             style={[styles.contactButton, !canAddToCart && styles.contactButtonFullWidth]}
             onPress={handleContactShop}

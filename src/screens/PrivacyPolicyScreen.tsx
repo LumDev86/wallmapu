@@ -191,7 +191,7 @@ const PrivacyPolicyScreen = () => {
             <Text style={styles.contactLabel}>Email:</Text>
             <Text style={styles.contactValue}>privacidad@wallmapu.app</Text>
             <Text style={styles.contactLabel}>Responsable de Datos:</Text>
-            <Text style={styles.contactValue}>wallmapu S.R.L.</Text>
+            <Text style={styles.contactValue}>WJL SAS</Text>
             <Text style={styles.contactLabel}>Dirección:</Text>
             <Text style={styles.contactValue}>Concepción del Uruguay, Entre Ríos, Argentina</Text>
           </View>

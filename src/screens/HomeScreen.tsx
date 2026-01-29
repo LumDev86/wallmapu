@@ -178,13 +178,13 @@ const HomeScreen = () => {
             longitude: userShopLocation.longitude,
             latitudeDelta: MAP_ZOOM.default,
             longitudeDelta: MAP_ZOOM.default,
-          }, 1000);
+          }, 800);
           logger.debug('📍 Mapa centrado en la tienda del usuario');
         }
-      }, 500);
+      }, 800);
     }
     // Si no tiene tienda pero tiene ubicación del dispositivo, centrar en el dispositivo
-    else if (deviceLocation && mapRef.current && !userShopLocation) {
+    else if (deviceLocation && mapRef.current) {
       setTimeout(() => {
         if (mapRef.current) {
           mapRef.current.animateToRegion({
@@ -192,10 +192,10 @@ const HomeScreen = () => {
             longitude: deviceLocation.coords.longitude,
             latitudeDelta: MAP_ZOOM.default,
             longitudeDelta: MAP_ZOOM.default,
-          }, 1000);
+          }, 800);
           logger.debug('📍 Mapa centrado en la ubicación del usuario');
         }
-      }, 500);
+      }, 800);
     }
   }, [deviceLocation, userShopLocation]);
 

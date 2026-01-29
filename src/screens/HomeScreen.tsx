@@ -315,7 +315,7 @@ const HomeScreen = () => {
       <ScrollView
         style={styles.container}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 100 }}
+        contentContainerStyle={{ paddingBottom: 20 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -561,7 +561,6 @@ const HomeScreen = () => {
           </View>
         )}
 
-        <View style={styles.bottomPadding} />
       </ScrollView>
     </View>
   );
@@ -974,9 +973,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     textAlign: 'center',
-  },
-  bottomPadding: {
-    height: 100,
   },
   // ============ ESTILOS VENDEDOR ============
   vendorBadge: {

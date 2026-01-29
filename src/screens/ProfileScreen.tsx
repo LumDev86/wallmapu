@@ -149,7 +149,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
         {/* Header con avatar */}
         <View style={styles.header}>
           <View style={styles.avatarContainer}>
@@ -469,7 +469,6 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.bottomPadding} />
       </ScrollView>
     </View>
   );
@@ -676,9 +675,6 @@ const styles = StyleSheet.create({
     color: '#FF3B30',
     fontSize: 16,
     fontWeight: '600',
-  },
-  bottomPadding: {
-    height: 100,
   },
   subscriptionActive: {
     flexDirection: 'row',

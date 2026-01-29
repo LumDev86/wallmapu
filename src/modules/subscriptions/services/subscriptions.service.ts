@@ -93,10 +93,18 @@ export class SubscriptionsService {
   // 🔵 ACTIVAR SUSCRIPCIÓN (Webhook de Mercado Pago o Manual)
   // -------------------------------------------------------------
   async activate(subscriptionId: string, data: { manual?: boolean; plan?: SubscriptionPlan } = {}) {
+    this.logger.log(`Activating subscription: ${subscriptionId}, manual: ${data.manual}, plan: ${data.plan}`);
+
     const sub = await this.subsRepo.findOne({ where: { id: subscriptionId } });
-    if (!sub) return null;
+    if (!sub) {
+      this.logger.error(`Subscription not found: ${subscriptionId}`);
+      return null;
+    }
+
+    this.logger.log(`Found subscription for user: ${sub.userId}`);
 
     sub.status = SubscriptionStatus.ACTIVE;
+    sub.startDate = sub.startDate || new Date(); // Establecer fecha de inicio si no existe
     sub.lastPaymentDate = new Date();
 
     // Si se especifica un plan diferente (activación manual), actualizarlo
@@ -111,6 +119,7 @@ export class SubscriptionsService {
     sub.nextPaymentDate = next;
 
     await this.subsRepo.save(sub);
+    this.logger.log(`Subscription ${subscriptionId} saved with status: ${sub.status}`);
 
     // Si el usuario tiene shops → activarlos, aplicar características del plan y generar código único
     const shops = await this.shopRepo.find({
@@ -118,10 +127,14 @@ export class SubscriptionsService {
       relations: ['owner'],
     });
 
+    this.logger.log(`Found ${shops.length} shops for user ${sub.userId}`);
+
     // Obtener características del plan
     const planFeatures = this.PLAN_FEATURES[sub.plan] || this.PLAN_FEATURES.basic;
 
     for (const shop of shops) {
+      this.logger.log(`Processing shop: ${shop.id} - ${shop.name}, current status: ${shop.status}, current code: ${shop.shopCode}`);
+
       shop.status = ShopStatus.ACTIVE;
 
       // Aplicar características del plan a la tienda
@@ -134,9 +147,11 @@ export class SubscriptionsService {
       const isNewCode = !shop.shopCode;
       if (isNewCode) {
         shop.shopCode = await this.generateUniqueShopCode();
+        this.logger.log(`Generated new shop code: ${shop.shopCode} for shop ${shop.name}`);
       }
 
       await this.shopRepo.save(shop);
+      this.logger.log(`Shop ${shop.name} saved with status: ${shop.status}, code: ${shop.shopCode}`);
 
       // Enviar email con el código de tienda si es nuevo
       if (isNewCode && shop.owner?.email) {
@@ -147,9 +162,9 @@ export class SubscriptionsService {
             shopName: shop.name,
             shopCode: shop.shopCode,
           });
+          this.logger.log(`Shop code email sent to ${shop.owner.email}`);
         } catch (error) {
-          // No fallar si el email no se envía
-          console.error(`Error enviando email de código de tienda: ${error.message}`);
+          this.logger.error(`Error enviando email de código de tienda: ${error.message}`);
         }
       }
     }

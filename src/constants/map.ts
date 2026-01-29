@@ -1,17 +1,18 @@
 // Configuración centralizada del mapa para toda la aplicación
 
-// Coordenadas fallback (solo se usan si no se puede obtener ubicación del usuario)
+// Coordenadas fallback: Buenos Aires, Argentina (solo se usan si no se puede obtener ubicación del usuario)
 export const FALLBACK_COORDINATES = {
-  latitude: -32.4827,
-  longitude: -58.2363,
+  latitude: -34.6037,
+  longitude: -58.3816,
 };
 
 // Zoom del mapa (latitudeDelta/longitudeDelta)
+// Aproximación: 0.01 ≈ 1km, 0.1 ≈ 10km, 0.2 ≈ 20km
 export const MAP_ZOOM = {
-  default: 0.05,        // Zoom por defecto (~5km de radio visual)
+  default: 0.15,        // Zoom por defecto (~15km de radio visual)
   close: 0.01,          // Zoom cercano para ver una tienda específica
-  medium: 0.03,         // Zoom medio
-  far: 0.1,             // Zoom alejado
+  medium: 0.05,         // Zoom medio (~5km)
+  far: 0.2,             // Zoom alejado (~20km)
 };
 
 // Radio de búsqueda de tiendas en kilómetros

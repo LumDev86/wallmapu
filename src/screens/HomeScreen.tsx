@@ -480,16 +480,16 @@ const HomeScreen = () => {
         {/* Stats */}
         <View style={styles.statsSection}>
           <View style={styles.statsRow}>
-            <TouchableOpacity style={styles.statCard} onPress={navigateToMap} activeOpacity={0.7}>
+            <View style={styles.statCard}>
               <Ionicons name="storefront-outline" size={28} color={COLORS.primary} />
               <Text style={styles.statNumber}>{`${totalShops}`}</Text>
               <Text style={styles.statLabel}>Tiendas</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.statCard} onPress={navigateToMap} activeOpacity={0.7}>
+            </View>
+            <View style={styles.statCard}>
               <Ionicons name="location-outline" size={28} color={COLORS.primary} />
               <Text style={styles.statNumber}>{`${totalShopsInRadius}`}</Text>
               <Text style={styles.statLabel}>A 20km</Text>
-            </TouchableOpacity>
+            </View>
           </View>
         </View>
 

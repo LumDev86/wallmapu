@@ -12,14 +12,28 @@ import {
   KeyboardAvoidingView,
   Platform,
   Image,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
+import DateTimePicker from '@react-native-community/datetimepicker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
-import { authService } from '../services/api';
+import { authService, userService } from '../services/api';
 import { COLORS } from '../constants/colors';
 import LocationPicker, { LocationData } from '../components/LocationPicker';
+
+// Tipos para mascotas
+interface Pet {
+  id: string;
+  type: 'dog' | 'cat' | 'other';
+  name: string;
+  breed: string;
+  age: string;
+}
+
+// Tipos para género
+type Gender = 'female' | 'male' | 'other' | '';
 
 interface EditProfileScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -43,6 +57,28 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
   const [longitude, setLongitude] = useState(user?.longitude || null);
   const [photo, setPhoto] = useState<string | null>(user?.photo || null);
   const [photoUri, setPhotoUri] = useState<string | null>(null); // URI local de la nueva foto
+
+  // Datos adicionales del perfil (solo para clientes)
+  const [birthDate, setBirthDate] = useState<Date | null>(
+    user?.birthDate ? new Date(user.birthDate) : null
+  );
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [gender, setGender] = useState<Gender>((user?.gender as Gender) || '');
+  const [barrio, setBarrio] = useState(user?.barrio || '');
+
+  // Mascotas
+  const [hasDogs, setHasDogs] = useState(user?.hasDogs || false);
+  const [hasCats, setHasCats] = useState(user?.hasCats || false);
+  const [hasOtherPets, setHasOtherPets] = useState(user?.hasOtherPets || false);
+  const [pets, setPets] = useState<Pet[]>(user?.pets || []);
+  const [showPetModal, setShowPetModal] = useState(false);
+  const [editingPet, setEditingPet] = useState<Pet | null>(null);
+  const [petForm, setPetForm] = useState<Omit<Pet, 'id'>>({
+    type: 'dog',
+    name: '',
+    breed: '',
+    age: '',
+  });
 
   // Loading state
   const [loading, setLoading] = useState(false);
@@ -104,6 +140,66 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
       city: '',
       address: '',
     });
+  };
+
+  // Funciones para fecha de nacimiento
+  const formatBirthDate = (date: Date) => {
+    return date.toLocaleDateString('es-AR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+  };
+
+  const handleDateChange = (event: any, selectedDate?: Date) => {
+    setShowDatePicker(Platform.OS === 'ios');
+    if (selectedDate) {
+      setBirthDate(selectedDate);
+    }
+  };
+
+  // Funciones para mascotas
+  const addPet = () => {
+    if (!petForm.name.trim()) {
+      Alert.alert('Error', 'Por favor ingresa el nombre de tu mascota');
+      return;
+    }
+
+    const newPet: Pet = {
+      id: editingPet?.id || Date.now().toString(),
+      ...petForm,
+    };
+
+    if (editingPet) {
+      setPets(pets.map(p => p.id === editingPet.id ? newPet : p));
+    } else {
+      setPets([...pets, newPet]);
+    }
+
+    resetPetForm();
+  };
+
+  const resetPetForm = () => {
+    setPetForm({ type: 'dog', name: '', breed: '', age: '' });
+    setEditingPet(null);
+    setShowPetModal(false);
+  };
+
+  const editPet = (pet: Pet) => {
+    setEditingPet(pet);
+    setPetForm({ type: pet.type, name: pet.name, breed: pet.breed, age: pet.age });
+    setShowPetModal(true);
+  };
+
+  const deletePet = (petId: string) => {
+    Alert.alert(
+      'Eliminar mascota',
+      '¿Estás seguro de eliminar esta mascota?',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Eliminar', style: 'destructive', onPress: () => setPets(pets.filter(p => p.id !== petId)) },
+      ]
+    );
   };
 
   // Manejador para seleccionar foto de perfil
@@ -184,6 +280,37 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
 
         console.log('📤 Enviando actualización de perfil:', profileData);
         await authService.updateProfile(profileData);
+      }
+
+      // Actualizar datos adicionales del perfil (solo para clientes)
+      if (!isVendor) {
+        const additionalData: any = {};
+
+        if (birthDate) {
+          additionalData.birthDate = birthDate.toISOString();
+        }
+        if (gender) {
+          additionalData.gender = gender;
+        }
+        if (barrio) {
+          additionalData.barrio = barrio;
+        }
+
+        // Tipos de mascotas
+        additionalData.hasDogs = hasDogs;
+        additionalData.hasCats = hasCats;
+        additionalData.hasOtherPets = hasOtherPets;
+
+        // Detalles de mascotas
+        if (pets.length > 0) {
+          additionalData.pets = pets;
+        }
+
+        // Solo enviar si hay datos para actualizar
+        if (Object.keys(additionalData).length > 0) {
+          console.log('📤 Enviando datos adicionales:', additionalData);
+          await userService.updateProfile(additionalData);
+        }
       }
 
       // Solo actualizar ubicación para clientes (no vendors)
@@ -358,6 +485,200 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
               </View>
             </View>
 
+            {/* Datos adicionales solo para clientes */}
+            {!isVendor && (
+              <>
+                {/* Sección de datos personales */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="person-outline" size={22} color={COLORS.primary} />
+                  <Text style={styles.sectionTitle}>Datos Personales</Text>
+                </View>
+
+                {/* Fecha de nacimiento */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Fecha de nacimiento</Text>
+                  <TouchableOpacity
+                    style={styles.datePickerButton}
+                    onPress={() => setShowDatePicker(true)}
+                    disabled={loading}
+                  >
+                    <Ionicons name="calendar-outline" size={20} color="#666" />
+                    <Text style={[styles.datePickerText, !birthDate && styles.placeholderText]}>
+                      {birthDate ? formatBirthDate(birthDate) : 'Seleccionar fecha'}
+                    </Text>
+                  </TouchableOpacity>
+
+                  {showDatePicker && (
+                    <DateTimePicker
+                      value={birthDate || new Date(2000, 0, 1)}
+                      mode="date"
+                      display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+                      onChange={handleDateChange}
+                      maximumDate={new Date()}
+                      minimumDate={new Date(1920, 0, 1)}
+                    />
+                  )}
+                </View>
+
+                {/* Género */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Género</Text>
+                  <View style={styles.genderContainer}>
+                    {[
+                      { value: 'female', label: 'Femenino', icon: 'female' },
+                      { value: 'male', label: 'Masculino', icon: 'male' },
+                      { value: 'other', label: 'Otro', icon: 'person' },
+                    ].map((option) => (
+                      <TouchableOpacity
+                        key={option.value}
+                        style={[
+                          styles.genderButton,
+                          gender === option.value && styles.genderButtonActive,
+                        ]}
+                        onPress={() => setGender(option.value as Gender)}
+                        disabled={loading}
+                      >
+                        <Ionicons
+                          name={option.icon as any}
+                          size={18}
+                          color={gender === option.value ? '#fff' : COLORS.primary}
+                        />
+                        <Text
+                          style={[
+                            styles.genderButtonText,
+                            gender === option.value && styles.genderButtonTextActive,
+                          ]}
+                        >
+                          {option.label}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </View>
+
+                {/* Barrio */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>Barrio</Text>
+                  <View style={styles.inputContainer}>
+                    <Ionicons name="home-outline" size={20} color="#666" style={styles.inputIcon} />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Tu barrio o zona"
+                      placeholderTextColor={COLORS.placeholder}
+                      value={barrio}
+                      onChangeText={setBarrio}
+                      editable={!loading}
+                    />
+                  </View>
+                </View>
+
+                {/* Sección de mascotas */}
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="paw-outline" size={22} color={COLORS.primary} />
+                  <Text style={styles.sectionTitle}>Mascotas</Text>
+                </View>
+
+                {/* Tipos de mascotas */}
+                <View style={styles.inputGroup}>
+                  <Text style={styles.label}>¿Tienes mascotas?</Text>
+                  <View style={styles.petTypesContainer}>
+                    <TouchableOpacity
+                      style={[styles.petTypeButton, hasDogs && styles.petTypeButtonActive]}
+                      onPress={() => setHasDogs(!hasDogs)}
+                      disabled={loading}
+                    >
+                      <Text style={styles.petTypeEmoji}>🐕</Text>
+                      <Text style={[styles.petTypeText, hasDogs && styles.petTypeTextActive]}>
+                        Perros
+                      </Text>
+                      {hasDogs && <Ionicons name="checkmark-circle" size={16} color="#fff" />}
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.petTypeButton, hasCats && styles.petTypeButtonActive]}
+                      onPress={() => setHasCats(!hasCats)}
+                      disabled={loading}
+                    >
+                      <Text style={styles.petTypeEmoji}>🐈</Text>
+                      <Text style={[styles.petTypeText, hasCats && styles.petTypeTextActive]}>
+                        Gatos
+                      </Text>
+                      {hasCats && <Ionicons name="checkmark-circle" size={16} color="#fff" />}
+                    </TouchableOpacity>
+
+                    <TouchableOpacity
+                      style={[styles.petTypeButton, hasOtherPets && styles.petTypeButtonActive]}
+                      onPress={() => setHasOtherPets(!hasOtherPets)}
+                      disabled={loading}
+                    >
+                      <Text style={styles.petTypeEmoji}>🐾</Text>
+                      <Text style={[styles.petTypeText, hasOtherPets && styles.petTypeTextActive]}>
+                        Otros
+                      </Text>
+                      {hasOtherPets && <Ionicons name="checkmark-circle" size={16} color="#fff" />}
+                    </TouchableOpacity>
+                  </View>
+                </View>
+
+                {/* Lista de mascotas */}
+                {(hasDogs || hasCats || hasOtherPets) && (
+                  <View style={styles.petsSection}>
+                    <View style={styles.petsSectionHeader}>
+                      <Text style={styles.petsSectionTitle}>Mis mascotas</Text>
+                      <TouchableOpacity
+                        style={styles.addPetButton}
+                        onPress={() => {
+                          setPetForm({
+                            type: hasDogs ? 'dog' : hasCats ? 'cat' : 'other',
+                            name: '',
+                            breed: '',
+                            age: '',
+                          });
+                          setShowPetModal(true);
+                        }}
+                        disabled={loading}
+                      >
+                        <Ionicons name="add-circle" size={24} color={COLORS.primary} />
+                        <Text style={styles.addPetButtonText}>Agregar</Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {pets.length === 0 ? (
+                      <Text style={styles.noPetsText}>
+                        Agrega los datos de tus mascotas (opcional)
+                      </Text>
+                    ) : (
+                      <View style={styles.petsList}>
+                        {pets.map((pet) => (
+                          <View key={pet.id} style={styles.petCard}>
+                            <View style={styles.petCardLeft}>
+                              <Text style={styles.petCardEmoji}>
+                                {pet.type === 'dog' ? '🐕' : pet.type === 'cat' ? '🐈' : '🐾'}
+                              </Text>
+                              <View>
+                                <Text style={styles.petCardName}>{pet.name}</Text>
+                                <Text style={styles.petCardDetails}>
+                                  {pet.breed ? pet.breed : 'Sin raza'} {pet.age ? `• ${pet.age}` : ''}
+                                </Text>
+                              </View>
+                            </View>
+                            <View style={styles.petCardActions}>
+                              <TouchableOpacity onPress={() => editPet(pet)} disabled={loading}>
+                                <Ionicons name="pencil" size={20} color={COLORS.primary} />
+                              </TouchableOpacity>
+                              <TouchableOpacity onPress={() => deletePet(pet.id)} disabled={loading}>
+                                <Ionicons name="trash-outline" size={20} color="#F44336" />
+                              </TouchableOpacity>
+                            </View>
+                          </View>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                )}
+              </>
+            )}
+
             {/* Nota informativa para vendors */}
             {isVendor && (
               <View style={styles.vendorLocationNote}>
@@ -447,6 +768,106 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
           </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
+
+      {/* Modal para agregar/editar mascota */}
+      <Modal
+        visible={showPetModal}
+        animationType="slide"
+        transparent={true}
+        onRequestClose={resetPetForm}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>
+                {editingPet ? 'Editar mascota' : 'Agregar mascota'}
+              </Text>
+              <TouchableOpacity onPress={resetPetForm}>
+                <Ionicons name="close" size={24} color={COLORS.text} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Tipo de mascota */}
+            <Text style={styles.modalLabel}>Tipo</Text>
+            <View style={styles.petTypeModalContainer}>
+              {[
+                { value: 'dog', label: 'Perro', emoji: '🐕', enabled: hasDogs },
+                { value: 'cat', label: 'Gato', emoji: '🐈', enabled: hasCats },
+                { value: 'other', label: 'Otro', emoji: '🐾', enabled: hasOtherPets },
+              ]
+                .filter((t) => t.enabled)
+                .map((option) => (
+                  <TouchableOpacity
+                    key={option.value}
+                    style={[
+                      styles.petTypeModalButton,
+                      petForm.type === option.value && styles.petTypeModalButtonActive,
+                    ]}
+                    onPress={() => setPetForm({ ...petForm, type: option.value as Pet['type'] })}
+                  >
+                    <Text style={styles.petTypeModalEmoji}>{option.emoji}</Text>
+                    <Text
+                      style={[
+                        styles.petTypeModalText,
+                        petForm.type === option.value && styles.petTypeModalTextActive,
+                      ]}
+                    >
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+            </View>
+
+            {/* Nombre */}
+            <Text style={styles.modalLabel}>Nombre *</Text>
+            <View style={styles.modalInputContainer}>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Nombre de tu mascota"
+                placeholderTextColor={COLORS.placeholder}
+                value={petForm.name}
+                onChangeText={(text) => setPetForm({ ...petForm, name: text })}
+              />
+            </View>
+
+            {/* Raza */}
+            <Text style={styles.modalLabel}>Raza</Text>
+            <View style={styles.modalInputContainer}>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Ej: Labrador, Siamés, etc."
+                placeholderTextColor={COLORS.placeholder}
+                value={petForm.breed}
+                onChangeText={(text) => setPetForm({ ...petForm, breed: text })}
+              />
+            </View>
+
+            {/* Edad */}
+            <Text style={styles.modalLabel}>Edad</Text>
+            <View style={styles.modalInputContainer}>
+              <TextInput
+                style={styles.modalInput}
+                placeholder="Ej: 2 años, 6 meses"
+                placeholderTextColor={COLORS.placeholder}
+                value={petForm.age}
+                onChangeText={(text) => setPetForm({ ...petForm, age: text })}
+              />
+            </View>
+
+            {/* Botones */}
+            <View style={styles.modalButtons}>
+              <TouchableOpacity style={styles.modalCancelButton} onPress={resetPetForm}>
+                <Text style={styles.modalCancelButtonText}>Cancelar</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalSaveButton} onPress={addPet}>
+                <Text style={styles.modalSaveButtonText}>
+                  {editingPet ? 'Guardar' : 'Agregar'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 };
@@ -679,6 +1100,257 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: COLORS.text,
     lineHeight: 20,
+  },
+  // Estilos para fecha de nacimiento
+  datePickerButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.inputBackground,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+    borderWidth: 1,
+    borderColor: 'transparent',
+    gap: 12,
+  },
+  datePickerText: {
+    fontSize: 16,
+    color: COLORS.text,
+  },
+  placeholderText: {
+    color: COLORS.placeholder,
+  },
+  // Estilos para género
+  genderContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  genderButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    gap: 6,
+  },
+  genderButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  genderButtonText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  genderButtonTextActive: {
+    color: '#fff',
+  },
+  // Estilos para mascotas
+  petTypesContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  petTypeButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    gap: 4,
+    backgroundColor: '#fff',
+  },
+  petTypeButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  petTypeEmoji: {
+    fontSize: 16,
+  },
+  petTypeText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  petTypeTextActive: {
+    color: '#fff',
+  },
+  petsSection: {
+    backgroundColor: '#F8F9FA',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  petsSectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  petsSectionTitle: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  addPetButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  addPetButtonText: {
+    color: COLORS.primary,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  noPetsText: {
+    fontSize: 13,
+    color: '#666',
+    textAlign: 'center',
+    fontStyle: 'italic',
+    paddingVertical: 16,
+  },
+  petsList: {
+    gap: 8,
+  },
+  petCard: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    padding: 12,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  petCardLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  petCardEmoji: {
+    fontSize: 24,
+  },
+  petCardName: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  petCardDetails: {
+    fontSize: 12,
+    color: '#666',
+  },
+  petCardActions: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  // Estilos para el modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  modalContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    padding: 24,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 24,
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: COLORS.text,
+  },
+  modalLabel: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: 8,
+  },
+  modalInputContainer: {
+    backgroundColor: COLORS.inputBackground,
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  modalInput: {
+    height: 50,
+    fontSize: 16,
+    color: COLORS.text,
+  },
+  petTypeModalContainer: {
+    flexDirection: 'row',
+    marginBottom: 16,
+    gap: 8,
+  },
+  petTypeModalButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    gap: 4,
+    backgroundColor: '#fff',
+  },
+  petTypeModalButtonActive: {
+    backgroundColor: COLORS.primary,
+  },
+  petTypeModalEmoji: {
+    fontSize: 20,
+  },
+  petTypeModalText: {
+    color: COLORS.primary,
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  petTypeModalTextActive: {
+    color: '#fff',
+  },
+  modalButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    marginTop: 8,
+  },
+  modalCancelButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    borderColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  modalCancelButtonText: {
+    color: COLORS.primary,
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  modalSaveButton: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 12,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+  },
+  modalSaveButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 

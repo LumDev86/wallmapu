@@ -483,25 +483,31 @@ export class SubscriptionsService {
   // 🔵 GENERAR CÓDIGOS PARA TIENDAS EXISTENTES
   // -------------------------------------------------------------
   async generateCodesForExistingShops() {
-    // Buscar tiendas activas sin código
-    const shopsWithoutCode = await this.shopRepo.find({
-      where: {
-        status: ShopStatus.ACTIVE,
-        shopCode: null as any,
-      },
-    });
+    this.logger.log('Generating codes for existing shops without code...');
+
+    // Buscar tiendas activas sin código usando QueryBuilder para manejar NULL correctamente
+    const shopsWithoutCode = await this.shopRepo
+      .createQueryBuilder('shop')
+      .where('shop.status = :status', { status: ShopStatus.ACTIVE })
+      .andWhere('(shop.shopCode IS NULL OR shop.shopCode = :empty)', { empty: '' })
+      .getMany();
+
+    this.logger.log(`Found ${shopsWithoutCode.length} shops without code`);
 
     const generatedShops: { id: string; name: string; shopCode: string }[] = [];
 
     for (const shop of shopsWithoutCode) {
       shop.shopCode = await this.generateUniqueShopCode();
       await this.shopRepo.save(shop);
+      this.logger.log(`Generated code ${shop.shopCode} for shop ${shop.name} (${shop.id})`);
       generatedShops.push({
         id: shop.id,
         name: shop.name,
         shopCode: shop.shopCode,
       });
     }
+
+    this.logger.log(`Total codes generated: ${generatedShops.length}`);
 
     return {
       message: 'Códigos generados exitosamente',

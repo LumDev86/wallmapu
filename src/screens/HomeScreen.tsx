@@ -58,23 +58,33 @@ const HomeScreen = () => {
   // Estado para la ubicación del dispositivo
   const [deviceLocation, setDeviceLocation] = useState<Location.LocationObject | null>(null);
   const [userShopCategory, setUserShopCategory] = useState<string | undefined>(undefined);
+  const [userShopLocation, setUserShopLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const mapRef = React.useRef<any>(null);
 
-  // Obtener la categoría de la tienda del usuario si es minorista o mayorista
+  // Obtener la tienda del usuario si es minorista o mayorista
   useEffect(() => {
-    const fetchUserShopCategory = async () => {
+    const fetchUserShop = async () => {
       if (user?.role === 'retailer' || user?.role === 'wholesaler') {
         try {
           const myShop = await shopService.getMyShop();
           if (myShop?.category) {
             setUserShopCategory(myShop.category);
           }
+          // Guardar la ubicación de la tienda para centrar el mapa
+          if (myShop?.latitude && myShop?.longitude) {
+            setUserShopLocation({
+              latitude: typeof myShop.latitude === 'string' ? parseFloat(myShop.latitude) : myShop.latitude,
+              longitude: typeof myShop.longitude === 'string' ? parseFloat(myShop.longitude) : myShop.longitude,
+            });
+            logger.debug('📍 Ubicación de la tienda del usuario:', myShop.latitude, myShop.longitude);
+          }
         } catch (error) {
-          logger.debug('No se pudo obtener la tienda del usuario');
+          logger.debug('No se pudo obtener la tienda del usuario (puede que no tenga tienda aún)');
+          setUserShopLocation(null);
         }
       }
     };
-    fetchUserShopCategory();
+    fetchUserShop();
   }, [user?.role]);
 
   // Banner por defecto cuando no hay banners dinámicos (personalizado según rol)
@@ -157,10 +167,24 @@ const HomeScreen = () => {
     getDeviceLocation();
   }, []);
 
-  // Centrar el mapa en la ubicación del usuario cuando se obtiene
+  // Centrar el mapa: priorizar ubicación de tienda para vendors, sino ubicación del dispositivo
   useEffect(() => {
-    if (deviceLocation && mapRef.current) {
-      // Pequeño delay para asegurar que el mapa esté completamente montado
+    // Si el usuario tiene tienda, centrar en la tienda
+    if (userShopLocation && mapRef.current) {
+      setTimeout(() => {
+        if (mapRef.current) {
+          mapRef.current.animateToRegion({
+            latitude: userShopLocation.latitude,
+            longitude: userShopLocation.longitude,
+            latitudeDelta: MAP_ZOOM.default,
+            longitudeDelta: MAP_ZOOM.default,
+          }, 1000);
+          logger.debug('📍 Mapa centrado en la tienda del usuario');
+        }
+      }, 500);
+    }
+    // Si no tiene tienda pero tiene ubicación del dispositivo, centrar en el dispositivo
+    else if (deviceLocation && mapRef.current && !userShopLocation) {
       setTimeout(() => {
         if (mapRef.current) {
           mapRef.current.animateToRegion({
@@ -169,10 +193,11 @@ const HomeScreen = () => {
             latitudeDelta: MAP_ZOOM.default,
             longitudeDelta: MAP_ZOOM.default,
           }, 1000);
+          logger.debug('📍 Mapa centrado en la ubicación del usuario');
         }
       }, 500);
     }
-  }, [deviceLocation]);
+  }, [deviceLocation, userShopLocation]);
 
   useEffect(() => {
     fetchClientData();
@@ -442,18 +467,23 @@ const HomeScreen = () => {
             <MapComponent
               ref={mapRef}
               shops={nearbyShops}
-              userLocation={deviceLocation ? {
-                latitude: deviceLocation.coords.latitude,
-                longitude: deviceLocation.coords.longitude,
-              } : (user?.latitude && user?.longitude ? {
-                latitude: typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude,
-                longitude: typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude,
-              } : undefined)}
+              userLocation={
+                // Prioridad: 1) Ubicación de la tienda, 2) Ubicación del dispositivo, 3) Ubicación del perfil
+                userShopLocation ? userShopLocation
+                : deviceLocation ? {
+                    latitude: deviceLocation.coords.latitude,
+                    longitude: deviceLocation.coords.longitude,
+                  }
+                : (user?.latitude && user?.longitude ? {
+                    latitude: typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude,
+                    longitude: typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude,
+                  } : undefined)
+              }
               userRole={user?.role}
               userShopCategory={userShopCategory}
               initialRegion={{
-                latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
-                longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),
+                latitude: userShopLocation?.latitude || deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
+                longitude: userShopLocation?.longitude || deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),
                 latitudeDelta: MAP_ZOOM.default,
                 longitudeDelta: MAP_ZOOM.default,
               }}

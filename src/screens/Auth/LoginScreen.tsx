@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
 import { COLORS } from '../../constants/colors';
+import { getErrorMessage } from '../../utils/errorHandling';
 
 interface LoginScreenProps {
   navigation: AuthStackNavigationProp<any>;
@@ -29,23 +30,6 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const { login, loginWithGoogle, clearData } = useAuth();
   const insets = useSafeAreaInsets();
-
-  const getErrorMessage = (error: any): string => {
-    const message = error.response?.data?.message;
-
-    // Si el mensaje es un array, unirlo en un string
-    if (Array.isArray(message)) {
-      return message.join('\n');
-    }
-
-    // Si es un string, devolverlo directamente
-    if (typeof message === 'string') {
-      return message;
-    }
-
-    // Mensaje por defecto
-    return 'Error al iniciar sesión. Por favor intenta nuevamente.';
-  };
 
   const handleLogin = async () => {
     if (!email || !password) {

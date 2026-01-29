@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { authService } from '../../services/api';
 import { COLORS } from '../../constants/colors';
+import { getErrorMessage } from '../../utils/errorHandling';
 
 interface ForgotPasswordScreenProps {
   navigation: AuthStackNavigationProp<any>;
@@ -25,23 +26,6 @@ const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({ navigation 
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [emailSent, setEmailSent] = useState(false);
-
-  const getErrorMessage = (error: any): string => {
-    const message = error.response?.data?.message;
-
-    // Si el mensaje es un array, unirlo en un string
-    if (Array.isArray(message)) {
-      return message.join('\n');
-    }
-
-    // Si es un string, devolverlo directamente
-    if (typeof message === 'string') {
-      return message;
-    }
-
-    // Mensaje por defecto
-    return 'Error al enviar el código. Por favor intenta nuevamente.';
-  };
 
   const validateEmail = (): boolean => {
     if (!email) {

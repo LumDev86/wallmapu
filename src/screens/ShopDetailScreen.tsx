@@ -21,6 +21,7 @@ import { useCart } from '../context/CartContext';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { LinearGradient } from 'expo-linear-gradient';
 import ReviewSection from '../components/ReviewSection';
+import { getDayName, formatCuit } from '../utils/formatters';
 
 interface ShopDetailScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -579,27 +580,6 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
       </ScrollView>
     </View>
   );
-};
-
-const getDayName = (day: string): string => {
-  const days: { [key: string]: string } = {
-    monday: 'Lunes',
-    tuesday: 'Martes',
-    wednesday: 'Miércoles',
-    thursday: 'Jueves',
-    friday: 'Viernes',
-    saturday: 'Sábado',
-    sunday: 'Domingo',
-  };
-  return days[day] || day;
-};
-
-const formatCuit = (cuit: string): string => {
-  const cleanCuit = cuit.replace(/\D/g, '');
-  if (cleanCuit.length === 11) {
-    return `${cleanCuit.slice(0, 2)}-${cleanCuit.slice(2, 10)}-${cleanCuit.slice(10)}`;
-  }
-  return cuit;
 };
 
 const getTaxTypeName = (taxType: string): string => {

@@ -17,9 +17,10 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shopService } from '../services/api';
-import { CreateShopRequest, ImageFile, Schedule, TaxType } from '../types/product.types';
+import { CreateShopRequest, ImageFile, Schedule, TaxType, DaySchedule } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import LocationPicker from '../components/LocationPicker';
+import { useAuth } from '../context/AuthContext';
 
 interface CreateShopScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -29,12 +30,6 @@ type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 's
 
 // Tipos de comercio
 type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios' | 'distribuidor';
-
-interface DaySchedule {
-  open: string;
-  close: string;
-  closed?: boolean;
-}
 
 // Configuración de categorías de tienda
 const SHOP_CATEGORIES: { value: ShopCategory; label: string; icon: string; description: string }[] = [
@@ -65,12 +60,19 @@ const DAYS_OF_WEEK: { key: DayOfWeek; label: string }[] = [
 
 const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
+
+  // Determinar tipo de tienda según rol del usuario
+  const getDefaultShopType = (): 'retailer' | 'wholesaler' => {
+    if (user?.role === 'wholesaler') return 'wholesaler';
+    return 'retailer';
+  };
 
   // Form state - Información básica
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [shopCategory, setShopCategory] = useState<ShopCategory>('petshop');
-  const [type, setType] = useState<'retailer' | 'wholesaler'>('retailer');
+  const [type, setType] = useState<'retailer' | 'wholesaler'>(getDefaultShopType());
   const [distributorCode, setDistributorCode] = useState('');
 
   // Ubicación

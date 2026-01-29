@@ -17,9 +17,10 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shopService } from '../services/api';
-import { CreateShopRequest, UpdateShopRequest, ImageFile, Schedule } from '../types/product.types';
+import { CreateShopRequest, UpdateShopRequest, ImageFile, Schedule, DaySchedule } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import LocationPicker from '../components/LocationPicker';
+import { useAuth } from '../context/AuthContext';
 
 interface ShopFormScreenProps {
   route: any;
@@ -40,12 +41,6 @@ const SHOP_CATEGORIES: { value: ShopCategory; label: string; icon: string; descr
   { value: 'distribuidor', label: 'Distribuidor', icon: 'cube', description: 'Distribución mayorista' },
 ];
 
-interface DaySchedule {
-  open: string;
-  close: string;
-  closed?: boolean;
-}
-
 const DAYS_OF_WEEK: { key: DayOfWeek; label: string }[] = [
   { key: 'monday', label: 'Lunes' },
   { key: 'tuesday', label: 'Martes' },
@@ -58,16 +53,23 @@ const DAYS_OF_WEEK: { key: DayOfWeek; label: string }[] = [
 
 const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
+  const { user } = useAuth();
 
   // Determinar si es crear o editar según los parámetros
   const shopId = route.params?.shopId;
   const isEditMode = !!shopId;
 
+  // Determinar tipo de tienda según rol del usuario
+  const getDefaultShopType = (): 'retailer' | 'wholesaler' => {
+    if (user?.role === 'wholesaler') return 'wholesaler';
+    return 'retailer';
+  };
+
   // Form state - Información básica
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [shopCategory, setShopCategory] = useState<ShopCategory>('petshop');
-  const [type, setType] = useState<'retailer' | 'wholesaler'>('retailer');
+  const [type, setType] = useState<'retailer' | 'wholesaler'>(getDefaultShopType());
   const [distributorCode, setDistributorCode] = useState('');
 
   // Ubicación

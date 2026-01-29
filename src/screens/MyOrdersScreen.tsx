@@ -14,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import { COLORS } from '../constants/colors';
 import { useAuth } from '../context/AuthContext';
 import ImageWithFallback from '../components/ImageWithFallback';
+import { formatPrice, formatDateTime } from '../utils/formatters';
 
 // Tipos para pedidos (preparados para cuando el backend lo implemente)
 interface OrderItem {
@@ -99,21 +100,6 @@ const MyOrdersScreen = () => {
     }
     return ['delivered', 'cancelled'].includes(order.status);
   });
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('es-AR', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const formatPrice = (price: number) => {
-    return `$${price.toLocaleString('es-AR')}`;
-  };
 
   if (loading) {
     return (
@@ -222,7 +208,7 @@ const MyOrdersScreen = () => {
               <OrderCard
                 key={order.id}
                 order={order}
-                formatDate={formatDate}
+                formatDate={formatDateTime}
                 formatPrice={formatPrice}
                 onPress={() => {
                   // TODO: Navegar al detalle del pedido

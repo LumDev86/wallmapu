@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Product } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import ImageWithFallback from './ImageWithFallback';
+import { formatPrice } from '../utils/formatters';
 
 interface ProductCardProps {
   product: Product;
@@ -18,10 +19,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   onAddToCart,
   showShopName = false
 }) => {
-  const formatPrice = (price: string) => {
-    return `$${parseFloat(price).toLocaleString('es-AR')}`;
-  };
-
   const handleAddToCart = (e: any) => {
     e.stopPropagation();
     if (onAddToCart && product.stock > 0) {

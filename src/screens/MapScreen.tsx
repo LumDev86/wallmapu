@@ -35,6 +35,7 @@ import {
 } from '../constants/map';
 import { shopService } from '../services/api';
 import { Shop } from '../types/product.types';
+import { PlacePrediction } from '../types/location.types';
 import MapComponent from '../components/MapComponent';
 
 
@@ -43,15 +44,6 @@ type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
 interface ShopWithDistance extends Shop {
   distance?: number;
   isOpenNow?: boolean;
-}
-
-interface PlacePrediction {
-  place_id: string;
-  description: string;
-  structured_formatting: {
-    main_text: string;
-    secondary_text: string;
-  };
 }
 
 interface UnifiedSearchResults {

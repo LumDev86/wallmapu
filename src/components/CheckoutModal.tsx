@@ -17,6 +17,7 @@ import { COLORS } from '../constants/colors';
 import { orderService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Cart } from '../types/cart.types';
+import { formatCuit } from '../utils/formatters';
 
 interface CheckoutModalProps {
   visible: boolean;
@@ -40,15 +41,6 @@ interface CheckoutModalProps {
 
 type DeliveryType = 'delivery' | 'pickup';
 type PaymentMethod = 'transferencia' | 'efectivo';
-
-// Función para formatear CUIT
-const formatCuit = (cuit: string): string => {
-  const cleanCuit = cuit.replace(/\D/g, '');
-  if (cleanCuit.length === 11) {
-    return `${cleanCuit.slice(0, 2)}-${cleanCuit.slice(2, 10)}-${cleanCuit.slice(10)}`;
-  }
-  return cuit;
-};
 
 const CheckoutModal: React.FC<CheckoutModalProps> = ({
   visible,

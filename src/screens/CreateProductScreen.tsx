@@ -17,7 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { productService, categoryService } from '../services/api';
-import { Category, ImageFile } from '../types/product.types';
+import { Category, ImageFile, ProductFormData, ProductFormErrors } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 
 const { width } = Dimensions.get('window');
@@ -27,33 +27,12 @@ interface CreateProductScreenProps {
   route: any;
 }
 
-interface FormData {
-  name: string;
-  description: string;
-  priceRetail: string;
-  priceWholesale: string;
-  stock: string;
-  sku: string;
-  barcode: string;
-  brand: string;
-  categoryId: string;
-  parentCategoryId: string;
-  subcategoryId: string;
-}
-
-interface FormErrors {
-  name?: string;
-  priceRetail?: string;
-  stock?: string;
-  categoryId?: string;
-}
-
 const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
   const { shopId } = route.params;
 
   // Form state
-  const [formData, setFormData] = useState<FormData>({
+  const [formData, setFormData] = useState<ProductFormData>({
     name: '',
     description: '',
     priceRetail: '',
@@ -69,7 +48,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
 
   const [images, setImages] = useState<ImagePicker.ImagePickerAsset[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
-  const [errors, setErrors] = useState<FormErrors>({});
+  const [errors, setErrors] = useState<ProductFormErrors>({});
   const [loading, setLoading] = useState(false);
   const [categoriesLoading, setCategoriesLoading] = useState(true);
   const [showCategoryPicker, setShowCategoryPicker] = useState(false);
@@ -128,10 +107,10 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
     setImages(images.filter((_, i) => i !== index));
   };
 
-  const handleInputChange = (field: keyof FormData, value: string) => {
+  const handleInputChange = (field: keyof ProductFormData, value: string) => {
     setFormData({ ...formData, [field]: value });
     // Clear error when user starts typing
-    if (errors[field as keyof FormErrors]) {
+    if (errors[field as keyof ProductFormErrors]) {
       setErrors({ ...errors, [field]: undefined });
     }
   };
@@ -143,7 +122,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
   };
 
   const validateForm = (): boolean => {
-    const newErrors: FormErrors = {};
+    const newErrors: ProductFormErrors = {};
 
     if (!formData.name.trim()) {
       newErrors.name = 'El nombre es requerido';

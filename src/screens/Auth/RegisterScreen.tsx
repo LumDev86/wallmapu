@@ -17,6 +17,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
+import { getErrorMessage } from '../../utils/errorHandling';
 
 // Importación condicional de react-native-maps
 let MapView: any = null;
@@ -33,18 +34,10 @@ try {
 }
 import { COLORS } from '../../constants/colors';
 import { UserRole } from '../../types/auth.types';
+import { PlacePrediction } from '../../types/location.types';
 
 interface RegisterScreenProps {
   navigation: AuthStackNavigationProp<any>;
-}
-
-interface PlacePrediction {
-  place_id: string;
-  description: string;
-  structured_formatting: {
-    main_text: string;
-    secondary_text: string;
-  };
 }
 
 const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
@@ -126,22 +119,6 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
     return true;
   };
 
-  const getErrorMessage = (error: any): string => {
-    const message = error.response?.data?.message;
-
-    // Si el mensaje es un array, unirlo en un string
-    if (Array.isArray(message)) {
-      return message.join('\n');
-    }
-
-    // Si es un string, devolverlo directamente
-    if (typeof message === 'string') {
-      return message;
-    }
-
-    // Mensaje por defecto
-    return 'Error al registrarse. Por favor intenta nuevamente.';
-  };
 
   const reverseGeocode = async (lat: number, lng: number) => {
     setLoadingLocation(true);

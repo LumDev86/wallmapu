@@ -97,6 +97,46 @@ export interface Schedule {
   };
 }
 
+/**
+ * Horario de un día con opción de cerrado (para formularios)
+ */
+export interface DaySchedule {
+  open: string;
+  close: string;
+  closed?: boolean;
+}
+
+// =============================================================================
+// FORM TYPES
+// =============================================================================
+
+/**
+ * Datos del formulario de producto (crear/editar)
+ */
+export interface ProductFormData {
+  name: string;
+  description: string;
+  priceRetail: string;
+  priceWholesale: string;
+  stock: string;
+  sku: string;
+  barcode: string;
+  brand: string;
+  categoryId: string;
+  parentCategoryId: string;
+  subcategoryId: string;
+}
+
+/**
+ * Errores de validación del formulario de producto
+ */
+export interface ProductFormErrors {
+  name?: string;
+  priceRetail?: string;
+  stock?: string;
+  categoryId?: string;
+}
+
 export interface Owner {
   id: string;
   email: string;

@@ -185,7 +185,7 @@ export class ShopsService {
       .leftJoinAndSelect('shop.products', 'product')
       // Join con owner y sus suscripciones para filtrar por suscripción activa
       .leftJoin('shop.owner', 'owner')
-      .leftJoin('owner.subscriptions', 'subscription', 'subscription.shopId = shop.id')
+      .leftJoin('owner.subscriptions', 'subscription', 'subscription.userId = owner.id')
       .where('shop.isActive = true')
       // ⭐ FILTRO PRINCIPAL: Solo mostrar tiendas con suscripción ACTIVA
       .andWhere('subscription.status = :subscriptionStatus', { subscriptionStatus: 'active' })

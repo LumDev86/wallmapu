@@ -29,6 +29,7 @@ import HomeHeader from '../components/HomeHeader';
 import MapComponent from '../components/MapComponent';
 import { addDistanceAndSort } from '../utils/geolocation';
 import * as Location from 'expo-location';
+import logger from '../utils/logger';
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
 
@@ -69,7 +70,7 @@ const HomeScreen = () => {
             setUserShopCategory(myShop.category);
           }
         } catch (error) {
-          console.log('No se pudo obtener la tienda del usuario');
+          logger.debug('No se pudo obtener la tienda del usuario');
         }
       }
     };
@@ -125,17 +126,17 @@ const HomeScreen = () => {
           // 1. Intentar obtener ubicación en caché primero (instantáneo)
           const cachedLocation = await Location.getLastKnownPositionAsync();
           if (cachedLocation) {
-            console.log('📍 Ubicación en caché obtenida instantáneamente');
+            logger.debug('📍 Ubicación en caché obtenida instantáneamente');
             setDeviceLocation(cachedLocation);
 
             // 2. En segundo plano, obtener ubicación precisa del GPS (sin bloquear)
             Location.getCurrentPositionAsync({
               accuracy: Location.Accuracy.Balanced,
             }).then((preciseLocation) => {
-              console.log('📍 Ubicación precisa del GPS obtenida');
+              logger.debug('📍 Ubicación precisa del GPS obtenida');
               setDeviceLocation(preciseLocation);
             }).catch((error) => {
-              console.log('Error obteniendo ubicación precisa:', error);
+              logger.debug('Error obteniendo ubicación precisa:', error);
             });
           } else {
             // Si no hay caché, esperar la ubicación del GPS
@@ -143,13 +144,13 @@ const HomeScreen = () => {
               accuracy: Location.Accuracy.Low,
             });
             setDeviceLocation(location);
-            console.log('📍 Ubicación del dispositivo obtenida:', location.coords);
+            logger.debug('📍 Ubicación del dispositivo obtenida:', location.coords);
           }
         } else {
-          console.log('⚠️ Permiso de ubicación denegado');
+          logger.warn('⚠️ Permiso de ubicación denegado');
         }
       } catch (error) {
-        console.error('❌ Error obteniendo ubicación:', error);
+        logger.error('❌ Error obteniendo ubicación:', error);
       }
     };
 
@@ -192,9 +193,9 @@ const HomeScreen = () => {
         const viewerRole = user?.role || 'client';
         const activeBanners = await bannerService.getActiveBanners(viewerRole);
         setDynamicBanners(activeBanners);
-        console.log('🎨 Banners activos cargados:', activeBanners.length, 'para rol:', viewerRole);
+        logger.debug('🎨 Banners activos cargados:', activeBanners.length, 'para rol:', viewerRole);
       } catch (bannerError) {
-        console.log('⚠️ No se pudieron cargar banners:', bannerError);
+        logger.warn('⚠️ No se pudieron cargar banners:', bannerError);
         setDynamicBanners([]);
       }
 
@@ -209,11 +210,11 @@ const HomeScreen = () => {
       if (isRetailer) {
         // Minoristas ven solo tiendas mayoristas (para abastecerse)
         shopParams.type = 'wholesaler';
-        console.log('👤 Usuario minorista - mostrando solo tiendas mayoristas');
+        logger.debug('👤 Usuario minorista - mostrando solo tiendas mayoristas');
       } else {
         // Clientes ven solo tiendas minoristas (para comprar)
         shopParams.type = 'retailer';
-        console.log('👤 Usuario cliente - mostrando solo tiendas minoristas');
+        logger.debug('👤 Usuario cliente - mostrando solo tiendas minoristas');
       }
 
       const [nearbyRes, featuredRes] = await Promise.all([
@@ -225,7 +226,7 @@ const HomeScreen = () => {
       const userLat = user?.latitude ? (typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude) : null;
       const userLng = user?.longitude ? (typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude) : null;
 
-      console.log('📍 Calculating distances for shops:', {
+      logger.debug('📍 Calculating distances for shops:', {
         userLat,
         userLng,
         totalShops: nearbyRes.data.length,
@@ -237,7 +238,7 @@ const HomeScreen = () => {
       const shopsWithDistance = addDistanceAndSort(nearbyRes.data, userLat, userLng, SEARCH_RADIUS_KM);
       const featuredShopsWithDistance = addDistanceAndSort(featuredRes.data, userLat, userLng, SEARCH_RADIUS_KM);
 
-      console.log('📊 Shops filtered by radius:', {
+      logger.debug('📊 Shops filtered by radius:', {
         totalInDB: nearbyRes.data.length,
         withinRadius: shopsWithDistance.length,
         radius: `${SEARCH_RADIUS_KM}km`,
@@ -251,15 +252,15 @@ const HomeScreen = () => {
       setNearbyShops(shopsWithDistance.slice(0, 10));
       setFeaturedShops(featuredShopsWithDistance.slice(0, 5));
 
-      console.log('✅ Shops loaded and sorted by distance', {
+      logger.debug('✅ Shops loaded and sorted by distance', {
         showing: {
           nearby: Math.min(10, shopsWithDistance.length),
           featured: Math.min(5, featuredShopsWithDistance.length),
         }
       });
     } catch (error: any) {
-      console.error('❌ Error fetching data:', error);
-      console.error('Error details:', {
+      logger.error('❌ Error fetching data:', error);
+      logger.error('Error details:', {
         message: error?.message,
         status: error?.response?.status,
         data: error?.response?.data,

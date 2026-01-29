@@ -116,6 +116,11 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
     latitude: number;
     longitude: number;
   } | null>(initialLocation ? { latitude: initialLocation.latitude, longitude: initialLocation.longitude } : null);
+  const [mapRegion, setMapRegion] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(initialLocation ? { latitude: initialLocation.latitude, longitude: initialLocation.longitude } : null);
+  const [isLoadingLocation, setIsLoadingLocation] = useState(false);
 
   const mapRef = useRef<any>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -240,7 +245,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
     }
   };
 
-  // Obtener ubicación actual del dispositivo
+  // Obtener ubicación actual del dispositivo y colocar marcador
   const getCurrentLocation = async () => {
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -249,7 +254,9 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
         return;
       }
 
-      const location = await Location.getCurrentPositionAsync({});
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
       const { latitude, longitude } = location.coords;
 
       // Reverse geocoding para obtener la dirección
@@ -270,6 +277,7 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
       setMarkerPosition({ latitude, longitude });
       setSelectedLocation(newLocation);
       setSearchQuery(formattedAddress);
+      setMapRegion({ latitude, longitude });
 
       // Animar el mapa a la ubicación actual
       if (mapRef.current && MapView) {
@@ -334,8 +342,33 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
     }
   };
 
-  // Abrir el modal
-  const openModal = () => {
+  // Obtener la ubicación actual del usuario
+  const getUserLocation = async (): Promise<{ latitude: number; longitude: number } | null> => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert(
+          'Permiso de ubicación',
+          'Necesitamos acceso a tu ubicación para centrar el mapa en tu posición actual.'
+        );
+        return null;
+      }
+
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      return {
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      };
+    } catch (error) {
+      console.log('Error obteniendo ubicación:', error);
+      return null;
+    }
+  };
+
+  // Abrir el modal y centrar en la ubicación actual del usuario
+  const openModal = async () => {
     if (!MapView) {
       Alert.alert(
         'Mapa no disponible',
@@ -344,17 +377,34 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
       );
       return;
     }
+
+    // Si no hay una ubicación ya seleccionada, obtener la ubicación actual del usuario
+    if (!mapRegion) {
+      setIsLoadingLocation(true);
+      const userLocation = await getUserLocation();
+      if (userLocation) {
+        setMapRegion(userLocation);
+      }
+      setIsLoadingLocation(false);
+    }
+
     setModalVisible(true);
   };
 
   return (
     <View>
       {/* Campo de entrada que abre el modal */}
-      <TouchableOpacity style={styles.inputButton} onPress={openModal}>
+      <TouchableOpacity style={styles.inputButton} onPress={openModal} disabled={isLoadingLocation}>
         <View style={styles.inputButtonContent}>
-          <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
+          {isLoadingLocation ? (
+            <ActivityIndicator size="small" color={COLORS.primary} style={styles.inputIcon} />
+          ) : (
+            <Ionicons name="location-outline" size={20} color="#999" style={styles.inputIcon} />
+          )}
           <View style={styles.inputTextContainer}>
-            {selectedLocation ? (
+            {isLoadingLocation ? (
+              <Text style={styles.inputPlaceholder}>Obteniendo ubicación...</Text>
+            ) : selectedLocation ? (
               <>
                 <Text style={styles.inputText} numberOfLines={1}>
                   {selectedLocation.address}
@@ -450,14 +500,14 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
 
           {/* Mapa */}
           <View style={styles.mapContainer}>
-            {MapView ? (
+            {MapView && mapRegion ? (
               <MapView
                 ref={mapRef}
                 provider={PROVIDER_GOOGLE}
                 style={styles.map}
                 initialRegion={{
-                  latitude: markerPosition?.latitude || -32.4827,
-                  longitude: markerPosition?.longitude || -58.2363,
+                  latitude: markerPosition?.latitude || mapRegion.latitude,
+                  longitude: markerPosition?.longitude || mapRegion.longitude,
                   latitudeDelta: 0.01,
                   longitudeDelta: 0.01,
                 }}
@@ -482,6 +532,11 @@ const LocationPicker: React.FC<LocationPickerProps> = ({
                   />
                 )}
               </MapView>
+            ) : !mapRegion ? (
+              <View style={styles.mapPlaceholder}>
+                <ActivityIndicator size="large" color={COLORS.primary} />
+                <Text style={styles.placeholderText}>Obteniendo tu ubicación...</Text>
+              </View>
             ) : (
               <View style={styles.mapPlaceholder}>
                 <Ionicons name="map-outline" size={64} color="#999" />

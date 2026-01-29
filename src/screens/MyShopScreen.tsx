@@ -106,10 +106,13 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
       fetchProducts(response.id);
       fetchSubscription(response.id);
     } catch (error: any) {
-      console.error('Error fetching my shop:', error);
       const status = error.response?.status;
       if (status === 404) {
+        // Usuario no tiene tienda aún - es un caso esperado, no un error
         setHasShop(false);
+      } else {
+        // Solo loguear errores inesperados
+        console.error('Error fetching my shop:', error);
       }
     } finally {
       setLoading(false);

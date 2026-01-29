@@ -77,6 +77,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
   const [address, setAddress] = useState('');
   const [province, setProvince] = useState('');
   const [city, setCity] = useState('');
+  const [postalCode, setPostalCode] = useState('');
   const [latitude, setLatitude] = useState<number | undefined>();
   const [longitude, setLongitude] = useState<number | undefined>();
 
@@ -167,6 +168,11 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
 
     if (!city.trim()) {
       Alert.alert('Error', 'La ciudad es requerida');
+      return false;
+    }
+
+    if (!postalCode.trim()) {
+      Alert.alert('Error', 'El código postal es requerido');
       return false;
     }
 
@@ -286,6 +292,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
         address: address.trim(),
         province: province.trim(),
         city: city.trim(),
+        postalCode: postalCode.trim(),
         latitude: latitude,
         longitude: longitude,
         phone: phone.trim() || undefined,
@@ -539,8 +546,28 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                 }
               />
               <Text style={styles.helperText}>
-                Busca tu tienda en el mapa para obtener la dirección exacta. El backend calculará automáticamente las coordenadas.
+                Busca tu tienda en el mapa para obtener la dirección exacta.
               </Text>
+            </View>
+
+            {/* Postal Code */}
+            <View style={styles.inputGroup}>
+              <Text style={styles.label}>
+                Código Postal <Text style={styles.required}>*</Text>
+              </Text>
+              <View style={styles.inputContainer}>
+                <Ionicons name="mail-outline" size={20} color="#999" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Ej: 1804"
+                  placeholderTextColor={COLORS.placeholder}
+                  value={postalCode}
+                  onChangeText={setPostalCode}
+                  keyboardType="numeric"
+                  maxLength={8}
+                  editable={!loading}
+                />
+              </View>
             </View>
           </View>
 

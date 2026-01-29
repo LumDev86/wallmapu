@@ -612,6 +612,9 @@ export const shopService = {
     if (data.latitude !== undefined) requestBody.latitude = data.latitude;
     if (data.longitude !== undefined) requestBody.longitude = data.longitude;
 
+    // Postal code - required by backend
+    if (data.postalCode) requestBody.postalCode = data.postalCode;
+
     // Optional fields accepted by backend
     if (data.description) requestBody.description = data.description;
     if (data.phone) requestBody.phone = data.phone;

@@ -573,7 +573,11 @@ const MapScreen = () => {
         {/* Header flotante sobre el mapa */}
         <View style={styles.floatingHeader}>
           <TouchableOpacity style={styles.locationButton}>
-            <Ionicons name="location" size={18} color="#fff" />
+            <Image
+              source={require('../../assets/images/icon-ubicacion.png')}
+              style={styles.locationIcon}
+              resizeMode="contain"
+            />
             <Text style={styles.locationText} numberOfLines={1}>
               {user?.city && user?.province
                 ? `${user.city}, ${user.province}`
@@ -918,6 +922,11 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 5,
+  },
+  locationIcon: {
+    width: 18,
+    height: 18,
+    tintColor: '#fff',
   },
   locationText: {
     color: '#fff',

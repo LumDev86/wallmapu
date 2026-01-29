@@ -130,11 +130,16 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
           setSubscription(null);
         }
       } catch (error: any) {
-        console.error('Error fetching subscription:', error);
-        console.error('Error status:', error.response?.status);
-        console.error('Error data:', error.response?.data);
-        // Error inesperado - mostrar como warning pero continuar
-        console.warn('Could not fetch subscription, continuing without it');
+        const status = error.response?.status;
+        if (status === 404) {
+          // Usuario no tiene suscripción aún - caso esperado
+          console.log('No subscription found for user (404)');
+        } else {
+          // Solo loguear errores inesperados
+          console.error('Error fetching subscription:', error);
+          console.error('Error status:', status);
+          console.error('Error data:', error.response?.data);
+        }
         setSubscription(null);
       }
     } catch (error: any) {

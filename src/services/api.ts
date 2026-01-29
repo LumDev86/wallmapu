@@ -26,7 +26,7 @@ export interface User {
 export interface Subscription {
   id: string;
   userId: string;
-  plan: 'retailer' | 'wholesaler';
+  plan: 'retailer' | 'wholesaler' | 'basic' | 'advanced' | 'premium';
   status: 'pending' | 'active' | 'cancelled' | 'expired' | 'paused' | 'failed';
   amount: number;
   startDate?: string;

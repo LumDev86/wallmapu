@@ -13,6 +13,7 @@ import {
   ScrollView,
   Modal,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { COLORS } from '../../constants/colors';
@@ -37,6 +38,7 @@ interface CompleteProfileScreenProps {
 
 const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigation }) => {
   const { setNeedsProfileCompletion } = useAuth();
+  const insets = useSafeAreaInsets();
 
   // Datos opcionales del cliente
   const [birthDate, setBirthDate] = useState<Date | null>(null);
@@ -210,7 +212,13 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={styles.container}
     >
-      <ScrollView contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20 }
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Header */}
         <View style={styles.headerSection}>
           <View style={styles.iconContainer}>
@@ -425,7 +433,7 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
         onRequestClose={resetPetForm}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
+          <View style={[styles.modalContent, { paddingBottom: Math.max(insets.bottom, 24) + 16 }]}>
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
                 {editingPet ? 'Editar mascota' : 'Agregar mascota'}
@@ -531,8 +539,7 @@ const styles = StyleSheet.create({
   },
   headerSection: {
     alignItems: 'center',
-    marginTop: 40,
-    marginBottom: 30,
+    marginBottom: 24,
   },
   iconContainer: {
     marginBottom: 16,
@@ -731,8 +738,8 @@ const styles = StyleSheet.create({
   },
   // Botones
   buttonsContainer: {
-    marginTop: 'auto',
-    paddingTop: 20,
+    marginTop: 20,
+    paddingTop: 10,
   },
   saveButton: {
     backgroundColor: COLORS.primary,
@@ -766,7 +773,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     color: COLORS.placeholder,
     fontSize: 13,
-    marginTop: 16,
+    marginTop: 12,
+    lineHeight: 18,
   },
   // Estilos para el modal
   modalOverlay: {
@@ -779,7 +787,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     padding: 24,
-    paddingBottom: 40,
   },
   modalHeader: {
     flexDirection: 'row',

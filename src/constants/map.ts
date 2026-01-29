@@ -9,7 +9,7 @@ export const FALLBACK_COORDINATES = {
 // Zoom del mapa (latitudeDelta/longitudeDelta)
 // Aproximación: 0.01 ≈ 1km, 0.1 ≈ 10km, 0.2 ≈ 20km
 export const MAP_ZOOM = {
-  default: 0.15,        // Zoom por defecto (~15km de radio visual)
+  default: 0.10,        // Zoom por defecto (~10km de radio visual)
   close: 0.01,          // Zoom cercano para ver una tienda específica
   medium: 0.05,         // Zoom medio (~5km)
   far: 0.2,             // Zoom alejado (~20km)

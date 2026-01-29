@@ -69,10 +69,13 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
       const subData = await subscriptionService.getMySubscription();
       setSubscription(subData);
     } catch (error: any) {
-      if (error.response?.status !== 404) {
+      const status = error.response?.status;
+      // 404 = no tiene suscripción (esperado)
+      // 500 = error del servidor (no bloquear la UI)
+      if (status !== 404 && status !== 500) {
         console.error('Error fetching subscription:', error);
       }
-      // Si no tiene suscripción, quedará null
+      // Si no tiene suscripción o hay error del servidor, quedará null
       setSubscription(null);
     } finally {
       setLoadingSubscription(false);

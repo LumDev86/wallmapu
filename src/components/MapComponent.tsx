@@ -49,6 +49,7 @@ interface MapComponentProps {
   shops: ShopWithDistance[];
   userLocation?: UserLocation | null;
   userRole?: 'client' | 'retailer' | 'wholesaler'; // Rol del usuario
+  userHasShop?: boolean; // Si el usuario tiene tienda creada
   userShopCategory?: string; // Categoría de la tienda del usuario (si tiene)
   initialRegion?: MapRegion;
   region?: MapRegion; // Region controlada (fuerza el zoom/posición)
@@ -68,6 +69,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
   shops,
   userLocation,
   userRole = 'client',
+  userHasShop = false,
   userShopCategory,
   initialRegion,
   region,
@@ -83,8 +85,9 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
   rotateEnabled = true,
 }, ref) => {
 
-  // Determinar si el usuario tiene tienda (es minorista o mayorista)
-  const isShopOwner = userRole === 'retailer' || userRole === 'wholesaler';
+  // El usuario es dueño de tienda solo si tiene una tienda creada
+  // Un comerciante sin tienda debe ver su ubicación como usuario normal
+  const isShopOwner = userHasShop;
   const userMarkerColor = isShopOwner
     ? getMarkerColor(userShopCategory, true)
     : MARKER_COLORS.user;

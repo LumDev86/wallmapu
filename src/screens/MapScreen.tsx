@@ -91,25 +91,37 @@ const MapScreen = () => {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [updatingLocation, setUpdatingLocation] = useState(false);
+  const [userHasShop, setUserHasShop] = useState(false);
   const [userShopCategory, setUserShopCategory] = useState<string | undefined>(undefined);
   const mapRef = useRef<any>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Obtener la categoría de la tienda del usuario si es minorista o mayorista
+  // Obtener información de la tienda del usuario si es minorista o mayorista
   useEffect(() => {
-    const fetchUserShopCategory = async () => {
+    const fetchUserShopInfo = async () => {
       if (user?.role === 'retailer' || user?.role === 'wholesaler') {
         try {
           const myShop = await shopService.getMyShop();
-          if (myShop?.category) {
-            setUserShopCategory(myShop.category);
+          // Solo si tiene tienda, marcar como dueño de tienda
+          if (myShop) {
+            setUserHasShop(true);
+            if (myShop.category) {
+              setUserShopCategory(myShop.category);
+            }
+          } else {
+            setUserHasShop(false);
           }
         } catch (error) {
+          // Si hay error (404 = no tiene tienda), no es dueño de tienda
           console.log('No se pudo obtener la tienda del usuario');
+          setUserHasShop(false);
         }
+      } else {
+        // Clientes no tienen tienda
+        setUserHasShop(false);
       }
     };
-    fetchUserShopCategory();
+    fetchUserShopInfo();
   }, [user?.role]);
 
   // Bottom Sheet Animation
@@ -542,6 +554,7 @@ const MapScreen = () => {
             longitude: deviceLocation.coords.longitude,
           } : null}
           userRole={user?.role}
+          userHasShop={userHasShop}
           userShopCategory={userShopCategory}
           initialRegion={{
             latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),

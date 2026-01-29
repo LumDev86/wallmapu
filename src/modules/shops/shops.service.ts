@@ -26,6 +26,8 @@ export class ShopsService {
     private shopRepository: Repository<Shop>,
     @InjectRepository(Product)
     private productRepository: Repository<Product>,
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
     private redisService: RedisService,
   ) {}
 
@@ -63,6 +65,15 @@ export class ShopsService {
     });
 
     const savedShop = await this.shopRepository.save(shop);
+
+    // Actualizar el rol del usuario según el tipo de tienda
+    const newRole = createShopDto.type === ShopType.WHOLESALER
+      ? UserRole.WHOLESALER
+      : UserRole.RETAILER;
+
+    if (owner.role !== newRole) {
+      await this.userRepository.update(owner.id, { role: newRole });
+    }
 
     await this.redisService.deleteKeysByPattern('shops:location:*');
 

@@ -398,7 +398,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
             {/* Retailer/Wholesaler Type */}
             <View style={styles.inputGroup}>
               <Text style={styles.label}>
-                Tipo de venta <Text style={styles.required}>*</Text>
+                Tipo de negocio <Text style={styles.required}>*</Text>
               </Text>
               <View style={styles.typeButtonsContainer}>
                 <TouchableOpacity
@@ -410,7 +410,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                   disabled={loading}
                 >
                   <Ionicons
-                    name="basket-outline"
+                    name="storefront-outline"
                     size={24}
                     color={type === 'retailer' ? COLORS.white : COLORS.primary}
                   />
@@ -420,7 +420,15 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                       type === 'retailer' && styles.typeButtonTextActive,
                     ]}
                   >
-                    Minorista
+                    Mi Tienda
+                  </Text>
+                  <Text
+                    style={[
+                      styles.typeButtonSubtext,
+                      type === 'retailer' && styles.typeButtonSubtextActive,
+                    ]}
+                  >
+                    Venta minorista
                   </Text>
                 </TouchableOpacity>
 
@@ -443,7 +451,15 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                       type === 'wholesaler' && styles.typeButtonTextActive,
                     ]}
                   >
-                    Mayorista
+                    Mi Empresa
+                  </Text>
+                  <Text
+                    style={[
+                      styles.typeButtonSubtext,
+                      type === 'wholesaler' && styles.typeButtonSubtextActive,
+                    ]}
+                  >
+                    Venta mayorista
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -1104,15 +1120,16 @@ const styles = StyleSheet.create({
   },
   typeButton: {
     flex: 1,
-    flexDirection: 'row',
+    flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: COLORS.white,
     borderRadius: 12,
     paddingVertical: 16,
+    paddingHorizontal: 12,
     borderWidth: 2,
     borderColor: COLORS.primary,
-    gap: 8,
+    gap: 4,
   },
   typeButtonActive: {
     backgroundColor: COLORS.primary,
@@ -1124,6 +1141,14 @@ const styles = StyleSheet.create({
   },
   typeButtonTextActive: {
     color: COLORS.white,
+  },
+  typeButtonSubtext: {
+    fontSize: 11,
+    color: COLORS.gray,
+    marginTop: 2,
+  },
+  typeButtonSubtextActive: {
+    color: 'rgba(255, 255, 255, 0.8)',
   },
   imagePickerButton: {
     borderRadius: 12,

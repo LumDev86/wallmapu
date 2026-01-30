@@ -72,10 +72,12 @@ export class BannersService {
       );
     }
 
-    // Verificar que tenga plan Wholesaler (solo ellos pueden solicitar banners)
-    if (activeSubscription.plan !== 'wholesaler') {
+    // Planes que pueden solicitar banners: advanced, premium, wholesaler (legacy)
+    const plansWithBannerAccess = ['advanced', 'premium', 'wholesaler'];
+
+    if (!plansWithBannerAccess.includes(activeSubscription.plan)) {
       throw new ForbiddenException(
-        'Solo los usuarios con plan Mayorista pueden solicitar banners destacados. Actualiza tu suscripción para acceder a este beneficio.',
+        'Tu plan actual no incluye banners publicitarios. Actualiza a un plan Avanzado o Premium para acceder a este beneficio.',
       );
     }
 

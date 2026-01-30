@@ -85,6 +85,8 @@ export class SubscriptionsController {
   // 🔵 ESTADÍSTICAS DE SUSCRIPCIONES (ADMIN)
   // -------------------------------------------------------------
   @Get('stats')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Obtener estadísticas de suscripciones (solo admin)' })
   @ApiResponse({
@@ -120,6 +122,8 @@ export class SubscriptionsController {
   // 🔵 LISTAR TODAS LAS SUSCRIPCIONES (ADMIN)
   // -------------------------------------------------------------
   @Get()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
   @ApiOperation({ summary: 'Listar todas las suscripciones con filtros (solo admin)' })
   @ApiResponse({
@@ -159,6 +163,8 @@ export class SubscriptionsController {
   // 🔵 VER MI HISTORIAL DE SUSCRIPCIONES
   // -------------------------------------------------------------
   @Get('history')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER, UserRole.CLIENT)
   @ApiOperation({ summary: 'Ver mi historial completo de suscripciones' })
   @ApiQuery({
@@ -212,6 +218,8 @@ export class SubscriptionsController {
   // 🔵 OBTENER MI SUSCRIPCIÓN
   // -------------------------------------------------------------
   @Get('me')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
   @ApiOperation({ summary: 'Obtener mi suscripción actual' })
   async getMySubscription(@CurrentUser() user: User) {
@@ -222,6 +230,8 @@ export class SubscriptionsController {
   // 🔵 CANCELAR MI SUSCRIPCIÓN
   // -------------------------------------------------------------
   @Delete('me')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
   @ApiOperation({
     summary: 'Cancelar mi suscripción actual',
@@ -255,6 +265,8 @@ export class SubscriptionsController {
   // 🔵 ACTIVAR SUSCRIPCIÓN MANUALMENTE (ADMIN)
   // -------------------------------------------------------------
   @Patch(':id/activate')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: 'Activar suscripción manualmente (solo admin)',
@@ -294,6 +306,8 @@ export class SubscriptionsController {
   // 🔵 GENERAR CÓDIGOS PARA TIENDAS EXISTENTES (ADMIN)
   // -------------------------------------------------------------
   @Post('generate-shop-codes')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
     summary: 'Generar códigos para tiendas existentes (solo admin)',

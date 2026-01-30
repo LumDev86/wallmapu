@@ -200,8 +200,9 @@ const HomeScreen = () => {
   }, [deviceLocation, userShopLocation]);
 
   useEffect(() => {
+    // Cargar datos cuando cambie el rol o cuando se obtenga/actualice la ubicación GPS
     fetchClientData();
-  }, [user?.role]);
+  }, [user?.role, deviceLocation]);
 
   // Fetch data para home
   const fetchClientData = async () => {
@@ -247,9 +248,11 @@ const HomeScreen = () => {
         shopService.getAll(shopParams),
       ]);
 
-      // Convertir coordenadas del usuario a números
-      const userLat = user?.latitude ? (typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude) : null;
-      const userLng = user?.longitude ? (typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude) : null;
+      // Usar ubicación GPS del dispositivo primero, si no las coordenadas del perfil del usuario
+      const userLat = deviceLocation?.coords.latitude
+        || (user?.latitude ? (typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude) : null);
+      const userLng = deviceLocation?.coords.longitude
+        || (user?.longitude ? (typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude) : null);
 
       logger.debug('📍 Calculating distances for shops:', {
         userLat,

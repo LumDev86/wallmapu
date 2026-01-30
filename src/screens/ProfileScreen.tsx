@@ -36,6 +36,10 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
 
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
 
+  // Planes que permiten solicitar banners
+  const plansWithBannerAccess = ['advanced', 'premium', 'wholesaler'];
+  const canRequestBanner = subscription?.plan && plansWithBannerAccess.includes(subscription.plan);
+
   // Cargar datos de tienda, suscripción y banner cada vez que la pantalla gana foco
   useFocusEffect(
     useCallback(() => {
@@ -294,10 +298,28 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
               <View style={styles.card}>
                 <View style={styles.subscriptionActive}>
                   <Ionicons name="checkmark-circle" size={24} color="#4CAF50" />
-                  <Text style={styles.subscriptionActiveText}>Suscripción Activa</Text>
+                  <Text style={styles.subscriptionActiveText}>
+                    Suscripción Activa - Plan {subscription.plan === 'basic' || subscription.plan === 'retailer' ? 'Básico' : subscription.plan === 'advanced' ? 'Avanzado' : 'Premium'}
+                  </Text>
                 </View>
 
-                {banner ? (
+                {!canRequestBanner ? (
+                  // Plan básico - no puede solicitar banner
+                  <View style={styles.noBanner}>
+                    <Ionicons name="lock-closed-outline" size={48} color="#ccc" />
+                    <Text style={styles.noBannerText}>Banners no disponibles</Text>
+                    <Text style={styles.noBannerSubtext}>
+                      Tu plan actual no incluye banners publicitarios. Actualiza a un plan Avanzado o Premium para promocionar tu tienda.
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.primaryButton}
+                      onPress={() => navigation.navigate('Subscription')}
+                    >
+                      <Ionicons name="arrow-up-circle-outline" size={20} color="#fff" />
+                      <Text style={styles.primaryButtonText}>Actualizar plan</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : banner ? (
                   <View style={styles.bannerPreview}>
                     {banner.status === BannerStatus.ACTIVE ? (
                       <>
@@ -369,7 +391,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                       <Text style={styles.primaryButtonText}>Solicitar banner</Text>
                     </TouchableOpacity>
                   </View>
-                )}
+                ))}
               </View>
             ) : (
               <View style={styles.subscriptionPromo}>

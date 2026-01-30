@@ -189,6 +189,7 @@ export class ShopsService {
       radius = 10,
       openNow,
       product,
+      isHighlighted,
     } = filters;
 
     const query = this.shopRepository
@@ -214,6 +215,37 @@ export class ShopsService {
     // Filtros opcionales
     if (type) query.andWhere('shop.type = :filterType', { filterType: type });
     if (status) query.andWhere('shop.status = :filterStatus', { filterStatus: status });
+
+    // Filtro de tiendas destacadas con criterios adicionales
+    if (isHighlighted === true) {
+      // Criterios para ser destacada:
+      // 1. Tener plan advanced o premium (isHighlighted = true)
+      // 2. Al menos 5 productos publicados
+      // 3. Al menos 1 reseña con rating >= 3
+      query
+        .andWhere('shop.isHighlighted = true')
+        .andWhere(qb => {
+          const productCountSubQuery = qb
+            .subQuery()
+            .select('COUNT(p.id)')
+            .from('products', 'p')
+            .where('p.shopId = shop.id')
+            .getQuery();
+          return `(${productCountSubQuery}) >= 5`;
+        })
+        .andWhere(qb => {
+          const reviewCountSubQuery = qb
+            .subQuery()
+            .select('COUNT(r.id)')
+            .from('reviews', 'r')
+            .where('r.shopId = shop.id')
+            .andWhere('r.rating >= 3')
+            .getQuery();
+          return `(${reviewCountSubQuery}) >= 1`;
+        });
+    } else if (isHighlighted === false) {
+      query.andWhere('shop.isHighlighted = :isHighlighted', { isHighlighted });
+    }
 
     if (product) {
       query.andWhere('product.name ILIKE :product', {

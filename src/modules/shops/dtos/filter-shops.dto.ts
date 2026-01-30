@@ -96,4 +96,13 @@ export class FilterShopsDto {
   @IsOptional()
   @IsString()
   product?: string;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Filtrar solo tiendas destacadas (plan advanced/premium)',
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  isHighlighted?: boolean;
 }

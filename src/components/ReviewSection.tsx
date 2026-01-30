@@ -40,7 +40,7 @@ const StarRating: React.FC<{
           <Ionicons
             name={star <= rating ? 'star' : 'star-outline'}
             size={size}
-            color={star <= rating ? '#FFB800' : COLORS.gray}
+            color={star <= rating ? '#FFB800' : '#D1D5DB'}
           />
         </TouchableOpacity>
       ))}
@@ -63,6 +63,14 @@ const ReviewCard: React.FC<{
     });
   };
 
+  const getInitials = (name: string) => {
+    const names = name.split(' ');
+    if (names.length >= 2) {
+      return `${names[0][0]}${names[1][0]}`.toUpperCase();
+    }
+    return name.substring(0, 2).toUpperCase();
+  };
+
   return (
     <View style={styles.reviewCard}>
       <View style={styles.reviewHeader}>
@@ -71,26 +79,33 @@ const ReviewCard: React.FC<{
             <Image source={{ uri: review.user.photo }} style={styles.userPhoto} />
           ) : (
             <View style={styles.userPhotoPlaceholder}>
-              <Ionicons name="person" size={20} color={COLORS.gray} />
+              <Text style={styles.userInitials}>{getInitials(review.user.name)}</Text>
             </View>
           )}
-          <View>
+          <View style={styles.userInfo}>
             <Text style={styles.userName}>{review.user.name}</Text>
-            <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
+            <View style={styles.ratingDateRow}>
+              <StarRating rating={review.rating} size={12} />
+              <Text style={styles.reviewDate}>{formatDate(review.createdAt)}</Text>
+            </View>
           </View>
         </View>
-        <StarRating rating={review.rating} size={14} />
+        {isOwn && (
+          <TouchableOpacity style={styles.moreBtn} onPress={onEdit}>
+            <Ionicons name="ellipsis-vertical" size={18} color={COLORS.gray} />
+          </TouchableOpacity>
+        )}
       </View>
       {review.comment && <Text style={styles.reviewComment}>{review.comment}</Text>}
       {isOwn && (
         <View style={styles.reviewActions}>
           <TouchableOpacity style={styles.reviewActionBtn} onPress={onEdit}>
-            <Ionicons name="pencil-outline" size={16} color={COLORS.primary} />
+            <Ionicons name="pencil-outline" size={14} color={COLORS.primary} />
             <Text style={styles.reviewActionText}>Editar</Text>
           </TouchableOpacity>
           <TouchableOpacity style={styles.reviewActionBtn} onPress={onDelete}>
-            <Ionicons name="trash-outline" size={16} color={COLORS.error} />
-            <Text style={[styles.reviewActionText, { color: COLORS.error }]}>Eliminar</Text>
+            <Ionicons name="trash-outline" size={14} color="#EF4444" />
+            <Text style={[styles.reviewActionText, { color: '#EF4444' }]}>Eliminar</Text>
           </TouchableOpacity>
         </View>
       )}
@@ -110,7 +125,7 @@ const RatingDistribution: React.FC<{
         return (
           <View key={stars} style={styles.distributionRow}>
             <Text style={styles.distributionStars}>{stars}</Text>
-            <Ionicons name="star" size={12} color="#FFB800" />
+            <Ionicons name="star" size={10} color="#FFB800" />
             <View style={styles.distributionBarContainer}>
               <View style={[styles.distributionBar, { width: `${percentage}%` }]} />
             </View>
@@ -219,10 +234,27 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ shopId, shopOwnerId }) =>
     );
   };
 
+  const getRatingLabel = (rating: number) => {
+    if (rating >= 4.5) return 'Excelente';
+    if (rating >= 4) return 'Muy bueno';
+    if (rating >= 3) return 'Bueno';
+    if (rating >= 2) return 'Regular';
+    return 'Malo';
+  };
+
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="small" color={COLORS.primary} />
+      <View style={styles.container}>
+        <View style={styles.sectionHeader}>
+          <View style={styles.sectionTitleRow}>
+            <Ionicons name="star" size={20} color="#FFB800" />
+            <Text style={styles.sectionTitle}>Reseñas</Text>
+          </View>
+        </View>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="small" color={COLORS.primary} />
+          <Text style={styles.loadingText}>Cargando reseñas...</Text>
+        </View>
       </View>
     );
   }
@@ -233,52 +265,81 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ shopId, shopOwnerId }) =>
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>Reseñas</Text>
-
-      {/* Resumen de rating */}
-      {reviewsData && reviewsData.total > 0 && (
-        <View style={styles.summaryCard}>
-          <View style={styles.summaryLeft}>
-            <Text style={styles.averageRating}>
-              {reviewsData.averageRating.toFixed(1)}
-            </Text>
-            <StarRating rating={Math.round(reviewsData.averageRating)} size={20} />
-            <Text style={styles.totalReviews}>{reviewsData.total} reseñas</Text>
-          </View>
-          <RatingDistribution
-            distribution={reviewsData.ratingDistribution}
-            total={reviewsData.total}
-          />
+      {/* Header de la sección */}
+      <View style={styles.sectionHeader}>
+        <View style={styles.sectionTitleRow}>
+          <Ionicons name="star" size={20} color="#FFB800" />
+          <Text style={styles.sectionTitle}>Reseñas</Text>
+          {reviewsData && reviewsData.total > 0 && (
+            <View style={styles.reviewCountBadge}>
+              <Text style={styles.reviewCountText}>{reviewsData.total}</Text>
+            </View>
+          )}
         </View>
-      )}
+      </View>
 
-      {/* Botón para escribir reseña */}
-      {canReview && !myReview && (
-        <TouchableOpacity style={styles.writeReviewBtn} onPress={() => handleOpenModal()}>
-          <Ionicons name="create-outline" size={20} color={COLORS.white} />
-          <Text style={styles.writeReviewText}>Escribir una reseña</Text>
-        </TouchableOpacity>
-      )}
-
-      {/* Lista de reseñas */}
+      {/* Contenido principal */}
       {reviewsData && reviewsData.total > 0 ? (
         <>
-          {reviewsToShow.map((review) => (
-            <ReviewCard
-              key={review.id}
-              review={review}
-              isOwn={review.user.id === user?.id}
-              onEdit={() => handleOpenModal(review)}
-              onDelete={() => handleDelete(review.id)}
+          {/* Resumen de rating mejorado */}
+          <View style={styles.summaryCard}>
+            <View style={styles.summaryMain}>
+              <View style={styles.ratingCircle}>
+                <Text style={styles.averageRating}>
+                  {reviewsData.averageRating.toFixed(1)}
+                </Text>
+              </View>
+              <View style={styles.summaryInfo}>
+                <StarRating rating={Math.round(reviewsData.averageRating)} size={18} />
+                <Text style={styles.ratingLabel}>
+                  {getRatingLabel(reviewsData.averageRating)}
+                </Text>
+                <Text style={styles.totalReviews}>
+                  Basado en {reviewsData.total} {reviewsData.total === 1 ? 'opinión' : 'opiniones'}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.summaryDivider} />
+            <RatingDistribution
+              distribution={reviewsData.ratingDistribution}
+              total={reviewsData.total}
             />
-          ))}
+          </View>
+
+          {/* Botón para escribir reseña */}
+          {canReview && !myReview && (
+            <TouchableOpacity style={styles.writeReviewBtn} onPress={() => handleOpenModal()}>
+              <View style={styles.writeReviewIcon}>
+                <Ionicons name="create" size={18} color={COLORS.primary} />
+              </View>
+              <View style={styles.writeReviewContent}>
+                <Text style={styles.writeReviewTitle}>Comparte tu experiencia</Text>
+                <Text style={styles.writeReviewSubtitle}>Tu opinión ayuda a otros usuarios</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={20} color={COLORS.gray} />
+            </TouchableOpacity>
+          )}
+
+          {/* Lista de reseñas */}
+          <View style={styles.reviewsList}>
+            {reviewsToShow.map((review, index) => (
+              <ReviewCard
+                key={review.id}
+                review={review}
+                isOwn={review.user.id === user?.id}
+                onEdit={() => handleOpenModal(review)}
+                onDelete={() => handleDelete(review.id)}
+              />
+            ))}
+          </View>
+
           {reviewsData.total > 3 && (
             <TouchableOpacity
               style={styles.showMoreBtn}
               onPress={() => setShowAllReviews(!showAllReviews)}
             >
               <Text style={styles.showMoreText}>
-                {showAllReviews ? 'Ver menos' : `Ver todas (${reviewsData.total})`}
+                {showAllReviews ? 'Mostrar menos' : `Ver todas las reseñas (${reviewsData.total})`}
               </Text>
               <Ionicons
                 name={showAllReviews ? 'chevron-up' : 'chevron-down'}
@@ -289,12 +350,41 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ shopId, shopOwnerId }) =>
           )}
         </>
       ) : (
-        <View style={styles.noReviewsContainer}>
-          <Ionicons name="chatbubble-outline" size={40} color={COLORS.gray} />
-          <Text style={styles.noReviewsText}>Aún no hay reseñas</Text>
-          {canReview && (
-            <Text style={styles.noReviewsSubtext}>¡Sé el primero en dejar tu opinión!</Text>
-          )}
+        /* Estado vacío mejorado */
+        <View style={styles.emptyStateCard}>
+          <View style={styles.emptyStateIconContainer}>
+            <View style={styles.emptyStateIconBg}>
+              <Ionicons name="chatbubbles" size={32} color={COLORS.primary} />
+            </View>
+            <View style={styles.emptyStateStars}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <Ionicons key={star} name="star" size={14} color="#FFB800" style={{ opacity: 0.3 + star * 0.14 }} />
+              ))}
+            </View>
+          </View>
+          <Text style={styles.emptyStateTitle}>Sin reseñas todavía</Text>
+          <Text style={styles.emptyStateSubtitle}>
+            Esta tienda aún no tiene opiniones de clientes
+          </Text>
+
+          {canReview ? (
+            <View style={styles.emptyStateCTA}>
+              <Text style={styles.emptyStateCTAText}>
+                ¿Ya compraste aquí? Comparte tu experiencia
+              </Text>
+              <TouchableOpacity style={styles.emptyStateButton} onPress={() => handleOpenModal()}>
+                <Ionicons name="star" size={18} color="#fff" />
+                <Text style={styles.emptyStateButtonText}>Escribir la primera reseña</Text>
+              </TouchableOpacity>
+            </View>
+          ) : !user ? (
+            <View style={styles.emptyStateHint}>
+              <Ionicons name="information-circle-outline" size={16} color={COLORS.gray} />
+              <Text style={styles.emptyStateHintText}>
+                Inicia sesión para dejar una reseña
+              </Text>
+            </View>
+          ) : null}
         </View>
       )}
 
@@ -307,30 +397,38 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ shopId, shopOwnerId }) =>
       >
         <View style={styles.modalOverlay}>
           <View style={styles.modalContent}>
+            <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {editingReview ? 'Editar reseña' : 'Escribir reseña'}
+                {editingReview ? 'Editar reseña' : 'Tu opinión importa'}
               </Text>
-              <TouchableOpacity onPress={handleCloseModal}>
+              <TouchableOpacity style={styles.modalCloseBtn} onPress={handleCloseModal}>
                 <Ionicons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>
 
-            <Text style={styles.ratingLabel}>¿Cómo calificarías esta tienda?</Text>
-            <StarRating rating={rating} size={36} onPress={setRating} interactive />
+            <View style={styles.ratingSection}>
+              <Text style={styles.ratingQuestion}>¿Cómo calificarías esta tienda?</Text>
+              <View style={styles.ratingSelector}>
+                <StarRating rating={rating} size={40} onPress={setRating} interactive />
+              </View>
+              <Text style={styles.ratingSelectedLabel}>{getRatingLabel(rating)}</Text>
+            </View>
 
-            <Text style={styles.commentLabel}>Comentario (opcional)</Text>
-            <TextInput
-              style={styles.commentInput}
-              placeholder="Cuéntanos tu experiencia..."
-              placeholderTextColor={COLORS.placeholder}
-              multiline
-              numberOfLines={4}
-              maxLength={500}
-              value={comment}
-              onChangeText={setComment}
-            />
-            <Text style={styles.charCount}>{comment.length}/500</Text>
+            <View style={styles.commentSection}>
+              <Text style={styles.commentLabel}>Cuéntanos más (opcional)</Text>
+              <TextInput
+                style={styles.commentInput}
+                placeholder="¿Qué te gustó? ¿Qué podría mejorar?"
+                placeholderTextColor="#9CA3AF"
+                multiline
+                numberOfLines={4}
+                maxLength={500}
+                value={comment}
+                onChangeText={setComment}
+              />
+              <Text style={styles.charCount}>{comment.length}/500</Text>
+            </View>
 
             <TouchableOpacity
               style={[styles.submitBtn, submitting && styles.submitBtnDisabled]}
@@ -340,9 +438,12 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ shopId, shopOwnerId }) =>
               {submitting ? (
                 <ActivityIndicator size="small" color={COLORS.white} />
               ) : (
-                <Text style={styles.submitBtnText}>
-                  {editingReview ? 'Actualizar' : 'Publicar'}
-                </Text>
+                <>
+                  <Ionicons name={editingReview ? 'checkmark' : 'send'} size={20} color="#fff" />
+                  <Text style={styles.submitBtnText}>
+                    {editingReview ? 'Guardar cambios' : 'Publicar reseña'}
+                  </Text>
+                </>
               )}
             </TouchableOpacity>
           </View>
@@ -354,158 +455,251 @@ const ReviewSection: React.FC<ReviewSectionProps> = ({ shopId, shopOwnerId }) =>
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 24,
+    marginTop: 16,
   },
-  loadingContainer: {
-    padding: 20,
+  // Section Header
+  sectionHeader: {
+    marginBottom: 16,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 8,
   },
   sectionTitle: {
     fontSize: 18,
     fontWeight: 'bold',
     color: COLORS.text,
-    marginBottom: 16,
+  },
+  reviewCountBadge: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 10,
+    marginLeft: 4,
+  },
+  reviewCountText: {
+    color: '#fff',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  // Loading
+  loadingContainer: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 32,
+    alignItems: 'center',
+  },
+  loadingText: {
+    marginTop: 12,
+    fontSize: 14,
+    color: COLORS.gray,
   },
   // Summary Card
   summaryCard: {
-    backgroundColor: '#F8F9FA',
-    borderRadius: 12,
-    padding: 16,
-    flexDirection: 'row',
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
     marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  summaryLeft: {
+  summaryMain: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingRight: 16,
-    borderRightWidth: 1,
-    borderRightColor: '#E0E0E0',
-    marginRight: 16,
+    gap: 16,
+  },
+  ratingCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#FEF3C7',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   averageRating: {
-    fontSize: 36,
+    fontSize: 28,
     fontWeight: 'bold',
+    color: '#B45309',
+  },
+  summaryInfo: {
+    flex: 1,
+  },
+  ratingLabel: {
+    fontSize: 16,
+    fontWeight: '600',
     color: COLORS.text,
+    marginTop: 4,
   },
   totalReviews: {
-    fontSize: 12,
+    fontSize: 13,
     color: COLORS.gray,
-    marginTop: 4,
+    marginTop: 2,
+  },
+  summaryDivider: {
+    height: 1,
+    backgroundColor: '#F3F4F6',
+    marginVertical: 16,
   },
   // Distribution
   distributionContainer: {
-    flex: 1,
-    justifyContent: 'center',
+    gap: 6,
   },
   distributionRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 4,
   },
   distributionStars: {
-    width: 12,
+    width: 14,
     fontSize: 12,
+    fontWeight: '500',
     color: COLORS.text,
     textAlign: 'right',
     marginRight: 4,
   },
   distributionBarContainer: {
     flex: 1,
-    height: 6,
-    backgroundColor: '#E0E0E0',
-    borderRadius: 3,
+    height: 8,
+    backgroundColor: '#F3F4F6',
+    borderRadius: 4,
     marginHorizontal: 8,
+    overflow: 'hidden',
   },
   distributionBar: {
     height: '100%',
     backgroundColor: '#FFB800',
-    borderRadius: 3,
+    borderRadius: 4,
   },
   distributionCount: {
-    width: 20,
+    width: 24,
     fontSize: 12,
     color: COLORS.gray,
     textAlign: 'right',
   },
-  // Write Review Button
+  // Write Review Button (when reviews exist)
   writeReviewBtn: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
     marginBottom: 16,
-    gap: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+    borderStyle: 'dashed',
   },
-  writeReviewText: {
-    color: COLORS.white,
-    fontSize: 16,
+  writeReviewIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: '#F0FDF4',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  writeReviewContent: {
+    flex: 1,
+  },
+  writeReviewTitle: {
+    fontSize: 15,
     fontWeight: '600',
+    color: COLORS.text,
+  },
+  writeReviewSubtitle: {
+    fontSize: 13,
+    color: COLORS.gray,
+    marginTop: 2,
+  },
+  // Reviews List
+  reviewsList: {
+    gap: 12,
   },
   // Review Card
   reviewCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 12,
+    backgroundColor: '#fff',
+    borderRadius: 16,
     padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: '#F0F0F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
   },
   reviewHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 12,
   },
   reviewUser: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
   },
   userPhoto: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     marginRight: 12,
   },
   userPhotoPlaceholder: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#F0F0F0',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 12,
   },
+  userInitials: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#fff',
+  },
+  userInfo: {
+    flex: 1,
+  },
   userName: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '600',
     color: COLORS.text,
+  },
+  ratingDateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 4,
+    gap: 8,
   },
   reviewDate: {
     fontSize: 12,
     color: COLORS.gray,
-    marginTop: 2,
+  },
+  moreBtn: {
+    padding: 4,
   },
   reviewComment: {
     fontSize: 14,
-    color: COLORS.text,
-    lineHeight: 20,
+    color: '#4B5563',
+    lineHeight: 21,
+    marginTop: 12,
   },
   reviewActions: {
     flexDirection: 'row',
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
-    gap: 16,
+    borderTopColor: '#F3F4F6',
+    gap: 20,
   },
   reviewActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 6,
   },
   reviewActionText: {
-    fontSize: 14,
+    fontSize: 13,
     color: COLORS.primary,
     fontWeight: '500',
   },
@@ -519,28 +713,96 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 12,
-    gap: 4,
+    paddingVertical: 16,
+    marginTop: 8,
+    gap: 6,
   },
   showMoreText: {
     fontSize: 14,
     color: COLORS.primary,
     fontWeight: '600',
   },
-  // No Reviews
-  noReviewsContainer: {
+  // Empty State
+  emptyStateCard: {
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 32,
     alignItems: 'center',
-    paddingVertical: 32,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  noReviewsText: {
-    fontSize: 16,
-    color: COLORS.gray,
-    marginTop: 12,
+  emptyStateIconContainer: {
+    alignItems: 'center',
+    marginBottom: 20,
   },
-  noReviewsSubtext: {
+  emptyStateIconBg: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#F0FDF4',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  emptyStateStars: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  emptyStateTitle: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 8,
+  },
+  emptyStateSubtitle: {
     fontSize: 14,
     color: COLORS.gray,
-    marginTop: 4,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  emptyStateCTA: {
+    marginTop: 24,
+    alignItems: 'center',
+    width: '100%',
+  },
+  emptyStateCTAText: {
+    fontSize: 13,
+    color: COLORS.gray,
+    marginBottom: 12,
+  },
+  emptyStateButton: {
+    backgroundColor: COLORS.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
+    borderRadius: 12,
+    gap: 8,
+    width: '100%',
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  emptyStateButtonText: {
+    color: '#fff',
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  emptyStateHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 20,
+    gap: 6,
+  },
+  emptyStateHintText: {
+    fontSize: 13,
+    color: COLORS.gray,
   },
   // Modal
   modalOverlay: {
@@ -550,10 +812,19 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: COLORS.white,
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: 28,
+    borderTopRightRadius: 28,
     padding: 24,
-    maxHeight: '80%',
+    paddingTop: 12,
+    maxHeight: '85%',
+  },
+  modalHandle: {
+    width: 40,
+    height: 4,
+    backgroundColor: '#E5E7EB',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 16,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -562,43 +833,75 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   modalTitle: {
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: 'bold',
     color: COLORS.text,
   },
-  ratingLabel: {
+  modalCloseBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F3F4F6',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  ratingSection: {
+    alignItems: 'center',
+    marginBottom: 28,
+  },
+  ratingQuestion: {
+    fontSize: 15,
+    color: COLORS.gray,
+    marginBottom: 16,
+  },
+  ratingSelector: {
+    paddingVertical: 8,
+  },
+  ratingSelectedLabel: {
     fontSize: 16,
-    color: COLORS.text,
-    marginBottom: 12,
-    textAlign: 'center',
+    fontWeight: '600',
+    color: '#B45309',
+    marginTop: 12,
+  },
+  commentSection: {
+    marginBottom: 24,
   },
   commentLabel: {
-    fontSize: 14,
+    fontSize: 15,
+    fontWeight: '500',
     color: COLORS.text,
-    marginTop: 24,
-    marginBottom: 8,
+    marginBottom: 10,
   },
   commentInput: {
-    backgroundColor: '#F5F5F5',
-    borderRadius: 12,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 14,
     padding: 16,
-    fontSize: 16,
+    fontSize: 15,
     color: COLORS.text,
     height: 120,
     textAlignVertical: 'top',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
   },
   charCount: {
     fontSize: 12,
     color: COLORS.gray,
     textAlign: 'right',
-    marginTop: 4,
+    marginTop: 6,
   },
   submitBtn: {
     backgroundColor: COLORS.primary,
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 24,
+    justifyContent: 'center',
+    gap: 8,
+    shadowColor: COLORS.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 4,
   },
   submitBtnDisabled: {
     opacity: 0.6,

@@ -391,7 +391,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                       <Text style={styles.primaryButtonText}>Solicitar banner</Text>
                     </TouchableOpacity>
                   </View>
-                ))}
+                )}
               </View>
             ) : (
               <View style={styles.subscriptionPromo}>

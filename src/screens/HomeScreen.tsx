@@ -47,8 +47,9 @@ const HomeScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Determinar si el usuario es minorista (para filtrar solo mayoristas)
+  // Determinar rol del usuario
   const isRetailer = user?.role === 'retailer';
+  const isWholesaler = user?.role === 'wholesaler';
 
   // Estados para el carrusel de banners
   const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
@@ -243,10 +244,19 @@ const HomeScreen = () => {
         logger.debug('👤 Usuario cliente - mostrando solo tiendas minoristas');
       }
 
-      const [nearbyRes, featuredRes] = await Promise.all([
-        shopService.getAll(shopParams),
-        shopService.getAll(shopParams),
-      ]);
+      // Mayoristas no ven tiendas destacadas, solo sus estadísticas
+      const nearbyRes = await shopService.getAll(shopParams);
+
+      // Solo obtener tiendas destacadas para clientes y minoristas
+      let featuredRes = { data: [] as Shop[] };
+      if (!isWholesaler) {
+        const featuredParams = {
+          ...shopParams,
+          isHighlighted: true,
+        };
+        featuredRes = await shopService.getAll(featuredParams);
+        logger.debug('🌟 Fetching highlighted shops with params:', featuredParams);
+      }
 
       // Usar ubicación GPS del dispositivo primero, si no las coordenadas del perfil del usuario
       const userLat = deviceLocation?.coords.latitude
@@ -555,13 +565,15 @@ const HomeScreen = () => {
         )}
 
 
-        {/* Tiendas destacadas */}
-        {featuredShops.length > 0 && (
+        {/* Tiendas destacadas (para clientes y minoristas) */}
+        {!isWholesaler && featuredShops.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
               <View style={styles.sectionTitleRow}>
                 <Ionicons name="star" size={20} color="#FFA500" />
-                <Text style={styles.sectionTitle}>Tiendas Destacadas</Text>
+                <Text style={styles.sectionTitle}>
+                  {isRetailer ? 'Mayoristas Destacados' : 'Tiendas Destacadas'}
+                </Text>
               </View>
             </View>
             <ScrollView
@@ -582,6 +594,7 @@ const HomeScreen = () => {
             </ScrollView>
           </View>
         )}
+
 
         {/* Empty state si no hay tiendas */}
         {nearbyShops.length === 0 && (

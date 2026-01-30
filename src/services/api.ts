@@ -535,6 +535,7 @@ export const shopService = {
     radius?: number;
     openNow?: boolean;
     product?: string;
+    isHighlighted?: boolean;
   }): Promise<ShopsResponse> => {
     const response = await api.get<ShopsResponse>('/shops', { params });
     return response.data;

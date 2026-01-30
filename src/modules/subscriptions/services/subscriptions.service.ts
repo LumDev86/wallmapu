@@ -222,19 +222,33 @@ export class SubscriptionsService {
   // 🔵 OBTENER MI SUSCRIPCIÓN
   // -------------------------------------------------------------
   async findMySubscription(userId: string) {
-    const subscription = await this.subsRepo.findOne({
-      where: {
-        userId,
-        status: In([SubscriptionStatus.ACTIVE, SubscriptionStatus.PENDING]),
-      },
-      order: { createdAt: 'DESC' },
-    });
+    try {
+      console.log('📋 findMySubscription - userId:', userId);
 
-    if (!subscription) {
-      throw new NotFoundException('No tienes una suscripción activa o pendiente');
+      if (!userId) {
+        console.error('📋 findMySubscription - userId is undefined or null');
+        throw new NotFoundException('Usuario no válido');
+      }
+
+      const subscription = await this.subsRepo.findOne({
+        where: {
+          userId,
+          status: In([SubscriptionStatus.ACTIVE, SubscriptionStatus.PENDING]),
+        },
+        order: { createdAt: 'DESC' },
+      });
+
+      console.log('📋 findMySubscription - Found subscription:', subscription?.id, subscription?.status);
+
+      if (!subscription) {
+        throw new NotFoundException('No tienes una suscripción activa o pendiente');
+      }
+
+      return subscription;
+    } catch (error) {
+      console.error('📋 findMySubscription - Error:', error.message);
+      throw error;
     }
-
-    return subscription;
   }
 
   // -------------------------------------------------------------

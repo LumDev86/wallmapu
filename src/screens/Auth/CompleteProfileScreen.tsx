@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { MainStackNavigationProp } from '../../types/navigation.types';
 import {
   View,
@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import * as Location from 'expo-location';
 import { COLORS } from '../../constants/colors';
 import { userService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -60,8 +61,73 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
     age: '',
   });
 
+  // Ubicación
+  const [locationPermission, setLocationPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
+  const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [loadingLocation, setLoadingLocation] = useState(false);
+
   // UI state
   const [loading, setLoading] = useState(false);
+
+  // Solicitar permisos de ubicación al cargar la pantalla
+  useEffect(() => {
+    requestLocationPermission();
+  }, []);
+
+  const requestLocationPermission = async () => {
+    try {
+      setLoadingLocation(true);
+
+      // Verificar si ya tenemos permisos
+      const { status: existingStatus } = await Location.getForegroundPermissionsAsync();
+
+      if (existingStatus === 'granted') {
+        setLocationPermission('granted');
+        await getCurrentLocation();
+        return;
+      }
+
+      // Solicitar permisos
+      const { status } = await Location.requestForegroundPermissionsAsync();
+
+      if (status === 'granted') {
+        setLocationPermission('granted');
+        await getCurrentLocation();
+      } else {
+        setLocationPermission('denied');
+      }
+    } catch (error) {
+      console.error('Error requesting location permission:', error);
+      setLocationPermission('denied');
+    } finally {
+      setLoadingLocation(false);
+    }
+  };
+
+  const getCurrentLocation = async () => {
+    try {
+      // Intentar obtener ubicación en caché primero (más rápido)
+      const cachedLocation = await Location.getLastKnownPositionAsync();
+      if (cachedLocation) {
+        setUserLocation({
+          latitude: cachedLocation.coords.latitude,
+          longitude: cachedLocation.coords.longitude,
+        });
+      }
+
+      // Obtener ubicación precisa
+      const location = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      setUserLocation({
+        latitude: location.coords.latitude,
+        longitude: location.coords.longitude,
+      });
+    } catch (error) {
+      console.error('Error getting current location:', error);
+    }
+  };
 
   // Funciones para mascotas
   const addPet = () => {
@@ -147,6 +213,12 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
         profileData.barrio = barrio;
       }
 
+      // Coordenadas de ubicación GPS
+      if (userLocation) {
+        profileData.latitude = userLocation.latitude;
+        profileData.longitude = userLocation.longitude;
+      }
+
       // Tipos de mascotas
       profileData.hasDogs = hasDogs;
       profileData.hasCats = hasCats;
@@ -228,6 +300,56 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
           <Text style={styles.subtitle}>
             Completa tu perfil para una mejor experiencia. Estos datos son opcionales y puedes agregarlos después.
           </Text>
+        </View>
+
+        {/* Sección de ubicación */}
+        <View style={styles.locationSection}>
+          <View style={styles.locationHeader}>
+            <Ionicons name="location" size={24} color={COLORS.primary} />
+            <Text style={styles.locationTitle}>Tu ubicación</Text>
+          </View>
+
+          {loadingLocation ? (
+            <View style={styles.locationStatus}>
+              <ActivityIndicator size="small" color={COLORS.primary} />
+              <Text style={styles.locationStatusText}>Obteniendo ubicación...</Text>
+            </View>
+          ) : locationPermission === 'granted' && userLocation ? (
+            <View style={styles.locationGranted}>
+              <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+              <Text style={styles.locationGrantedText}>
+                Ubicación obtenida correctamente
+              </Text>
+            </View>
+          ) : locationPermission === 'denied' ? (
+            <View style={styles.locationDenied}>
+              <View style={styles.locationDeniedContent}>
+                <Ionicons name="warning" size={20} color="#FF9800" />
+                <Text style={styles.locationDeniedText}>
+                  Sin acceso a la ubicación. Podrás ver tiendas pero no filtradas por cercanía.
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.retryLocationButton}
+                onPress={requestLocationPermission}
+              >
+                <Text style={styles.retryLocationButtonText}>Reintentar</Text>
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View style={styles.locationPending}>
+              <Text style={styles.locationPendingText}>
+                Para mostrarte tiendas cercanas, necesitamos acceder a tu ubicación.
+              </Text>
+              <TouchableOpacity
+                style={styles.allowLocationButton}
+                onPress={requestLocationPermission}
+              >
+                <Ionicons name="location" size={18} color={COLORS.white} />
+                <Text style={styles.allowLocationButtonText}>Permitir ubicación</Text>
+              </TouchableOpacity>
+            </View>
+          )}
         </View>
 
         <View style={styles.form}>
@@ -543,6 +665,100 @@ const styles = StyleSheet.create({
   },
   iconContainer: {
     marginBottom: 16,
+  },
+  // Estilos para sección de ubicación
+  locationSection: {
+    backgroundColor: '#F8F9FA',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 24,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  locationHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 8,
+  },
+  locationTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  locationStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  locationStatusText: {
+    fontSize: 14,
+    color: COLORS.gray,
+  },
+  locationGranted: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#E8F5E9',
+    padding: 12,
+    borderRadius: 10,
+  },
+  locationGrantedText: {
+    fontSize: 14,
+    color: '#2E7D32',
+    fontWeight: '500',
+  },
+  locationDenied: {
+    backgroundColor: '#FFF3E0',
+    padding: 12,
+    borderRadius: 10,
+    gap: 12,
+  },
+  locationDeniedContent: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  locationDeniedText: {
+    flex: 1,
+    fontSize: 13,
+    color: '#E65100',
+    lineHeight: 18,
+  },
+  retryLocationButton: {
+    alignSelf: 'flex-start',
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: '#FF9800',
+    borderRadius: 8,
+  },
+  retryLocationButtonText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
+  locationPending: {
+    gap: 12,
+  },
+  locationPendingText: {
+    fontSize: 14,
+    color: COLORS.gray,
+    lineHeight: 20,
+  },
+  allowLocationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+    borderRadius: 10,
+    gap: 8,
+  },
+  allowLocationButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.white,
   },
   title: {
     fontSize: 28,

@@ -225,14 +225,13 @@ const MapScreen = () => {
   };
 
   useEffect(() => {
-    // Ejecutar ubicación y tiendas en paralelo para cargar más rápido
+    // Primero obtener ubicación, luego cargar tiendas con filtro de distancia
     const initializeMap = async () => {
-      // Iniciar ambas operaciones al mismo tiempo
-      const locationPromise = requestLocationPermission();
-      const shopsPromise = fetchShops();
+      // 1. Obtener ubicación del dispositivo primero
+      const location = await requestLocationPermission();
 
-      // Esperar a que ambas terminen
-      await Promise.all([locationPromise, shopsPromise]);
+      // 2. Cargar tiendas pasando la ubicación obtenida para filtrar por distancia
+      await fetchShops(location);
     };
 
     initializeMap();
@@ -332,7 +331,7 @@ const MapScreen = () => {
     return Math.round(distance * 10) / 10; // Redondear a 1 decimal
   };
 
-  const fetchShops = async () => {
+  const fetchShops = async (locationOverride?: Location.LocationObject | null) => {
     try {
       setShopsLoading(true);
 
@@ -349,9 +348,12 @@ const MapScreen = () => {
         type: shopType // Filtrar por tipo según rol del usuario
       });
 
+      // Usar ubicación pasada como parámetro, o del estado, o del usuario
+      const currentLocation = locationOverride ?? deviceLocation;
+
       // Calcular distancias y ordenar por proximidad si tenemos ubicación de referencia
-      const refLat = deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : user?.latitude);
-      const refLon = deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : user?.longitude);
+      const refLat = currentLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : user?.latitude);
+      const refLon = currentLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : user?.longitude);
 
       console.log('📍 MapScreen - Calculating distances:', {
         refLat,
@@ -756,7 +758,7 @@ const MapScreen = () => {
               }
 
               // Actualizar tiendas con nueva ubicación
-              await fetchShops();
+              await fetchShops(location);
             } catch (error) {
               console.error('Error updating location:', error);
             } finally {

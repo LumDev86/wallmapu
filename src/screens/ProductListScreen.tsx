@@ -165,6 +165,8 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       // Si estamos en una categoría padre sin subcategoría seleccionada,
       // filtrar client-side para mostrar solo productos de sus subcategorías
       if (categoryId && !selectedSubcategory && subcategoryIds.length > 0) {
+        console.log('[ProductList] Filtering client-side. subcategoryIds:', subcategoryIds);
+        console.log('[ProductList] Products categoryIds:', newProducts.map(p => ({ name: p.name, categoryId: p.categoryId, catName: p.category?.name })));
         newProducts = newProducts.filter(p => subcategoryIds.includes(p.categoryId));
         total = newProducts.length;
       }

@@ -98,9 +98,14 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       const response = await categoryService.getAll();
       const allCategories = response.categories || [];
 
+      console.log('[ProductList] Total categories from API:', allCategories.length);
+      console.log('[ProductList] Categories:', allCategories.map(c => ({ id: c.id, name: c.name, parentId: c.parentId, subs: c.subcategories?.length || 0 })));
+
       if (categoryId) {
         // Viniendo desde una categoría padre: buscar sus subcategorías
         const parentCategory = allCategories.find(cat => cat.id === categoryId);
+        console.log('[ProductList] Parent category found:', parentCategory?.name, 'subcategories nested:', parentCategory?.subcategories?.length || 0);
+
         let subcategories = parentCategory?.subcategories?.filter(sub => sub.isActive).sort((a, b) => a.order - b.order) || [];
 
         // Fallback: buscar en la lista plana por parentId
@@ -108,8 +113,10 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
           subcategories = allCategories
             .filter(cat => cat.parentId === categoryId && cat.isActive)
             .sort((a, b) => a.order - b.order);
+          console.log('[ProductList] Fallback flat search found:', subcategories.length);
         }
 
+        console.log('[ProductList] Final subcategories:', subcategories.map(s => s.name));
         setCategories(subcategories);
         setSubcategoryIds(subcategories.map(s => s.id));
       } else {

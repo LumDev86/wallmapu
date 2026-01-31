@@ -75,29 +75,40 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
       const shopRes = await shopService.getById(shopId);
       setShop(shopRes);
 
-      // Obtener categorías del backend (con subcategorías)
+      // Obtener productos de la tienda y categorías del sistema
       try {
-        const categoriesRes = await categoryService.getAll();
-        // Solo categorías principales (sin parentId) y activas, con sus subcategorías
-        const mainCategories = categoriesRes.categories
-          .filter(cat => !cat.parentId && cat.isActive)
-          .map(cat => ({
-            ...cat,
-            subcategories: cat.subcategories?.filter(sub => sub.isActive).sort((a, b) => a.order - b.order) || []
-          }))
+        const [categoriesRes, productsRes] = await Promise.all([
+          categoryService.getAll(),
+          productService.getByShop(shopId, { page: 1, limit: 100 }),
+        ]);
+
+        const total = productsRes.pagination?.total || 0;
+        setTotalProducts(total);
+
+        // Extraer IDs de categorías y subcategorías usadas en los productos de la tienda
+        const usedSubcategoryIds = new Set<string>();
+        (productsRes.data || []).forEach(p => {
+          if (p.categoryId) usedSubcategoryIds.add(p.categoryId);
+          if (p.category?.id) usedSubcategoryIds.add(p.category.id);
+        });
+
+        // Filtrar categorías principales que tengan al menos una subcategoría usada
+        const allCategories = categoriesRes.categories || [];
+        const mainCategories = allCategories
+          .filter(cat => !cat.parentId && cat.isActive !== false)
+          .map(cat => {
+            const subcategories = (cat.subcategories || [])
+              .filter(sub => sub.isActive !== false && usedSubcategoryIds.has(sub.id))
+              .sort((a, b) => a.order - b.order);
+            return { ...cat, subcategories };
+          })
+          .filter(cat => cat.subcategories.length > 0 || usedSubcategoryIds.has(cat.id))
           .sort((a, b) => a.order - b.order);
+
         setCategories(mainCategories);
       } catch (e) {
-        console.log('Error loading categories:', e);
+        console.log('Error loading categories/products:', e);
         setCategories([]);
-      }
-
-      // Obtener solo el conteo de productos
-      try {
-        const productsRes = await productService.getByShop(shopId, { page: 1, limit: 1 });
-        setTotalProducts(productsRes.pagination?.total || 0);
-      } catch (e) {
-        console.log('No products');
         setTotalProducts(0);
       }
     } catch (error) {

@@ -98,14 +98,9 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       const response = await categoryService.getAll();
       const allCategories = response.categories || [];
 
-      console.log('[ProductList] Total categories from API:', allCategories.length);
-      console.log('[ProductList] Categories:', allCategories.map(c => ({ id: c.id, name: c.name, parentId: c.parentId, subs: c.subcategories?.length || 0 })));
-
       if (categoryId) {
         // Viniendo desde una categoría padre: buscar sus subcategorías
         const parentCategory = allCategories.find(cat => cat.id === categoryId);
-        console.log('[ProductList] Parent category found:', parentCategory?.name, 'subcategories nested:', parentCategory?.subcategories?.length || 0);
-        console.log('[ProductList] Subcategories detail:', parentCategory?.subcategories?.map(s => ({ name: s.name, isActive: s.isActive })));
 
         // isActive puede venir como undefined desde el backend, en ese caso se asume activa
         let subcategories = parentCategory?.subcategories?.filter(sub => sub.isActive !== false).sort((a, b) => a.order - b.order) || [];
@@ -115,10 +110,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
           subcategories = allCategories
             .filter(cat => cat.parentId === categoryId && cat.isActive !== false)
             .sort((a, b) => a.order - b.order);
-          console.log('[ProductList] Fallback flat search found:', subcategories.length);
         }
-
-        console.log('[ProductList] Final subcategories:', subcategories.map(s => s.name));
         setCategories(subcategories);
         setSubcategoryIds(subcategories.map(s => s.id));
       } else {
@@ -165,10 +157,9 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       // Si estamos en una categoría padre sin subcategoría seleccionada,
       // filtrar client-side para mostrar solo productos de sus subcategorías
       if (categoryId && !selectedSubcategory && subcategoryIds.length > 0) {
-        console.log('[ProductList] Filtering client-side. subcategoryIds:', subcategoryIds);
-        console.log('[ProductList] Products categoryIds:', newProducts.map(p => ({ name: p.name, categoryId: p.categoryId, catName: p.category?.name })));
-        const filtered = newProducts.filter(p => subcategoryIds.includes(p.categoryId));
-        console.log('[ProductList] Before filter:', newProducts.length, 'After filter:', filtered.length);
+        const filtered = newProducts.filter(p =>
+          subcategoryIds.includes(p.categoryId) || subcategoryIds.includes(p.category?.id)
+        );
         newProducts = filtered;
         total = newProducts.length;
       }

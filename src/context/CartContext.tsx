@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useEffect, ReactNode, useCallback } from 'react';
 import { Product } from '../types/product.types';
 import { cartService } from '../services/api';
+import { useAuth } from './AuthContext';
 
 export interface CartItem {
   product: Product;
@@ -21,13 +22,19 @@ export interface CartContextData {
 const CartContext = createContext<CartContextData>({} as CartContextData);
 
 export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { user } = useAuth();
   const [totalItems, setTotalItems] = useState(0);
   const [totalPrice, setTotalPrice] = useState(0);
 
-  // Cargar carrito desde el backend al iniciar
+  // Recargar carrito cuando cambia el usuario (login/logout/switch)
   useEffect(() => {
-    refreshCart();
-  }, []);
+    if (user) {
+      refreshCart();
+    } else {
+      setTotalItems(0);
+      setTotalPrice(0);
+    }
+  }, [user?.id]);
 
   const refreshCart = useCallback(async () => {
     try {

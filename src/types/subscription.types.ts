@@ -2,6 +2,8 @@ export type SubscriptionPlan = 'basic' | 'advanced' | 'premium' | 'retailer' | '
 
 export type SubscriptionStatus = 'pending' | 'active' | 'expired' | 'cancelled' | 'failed';
 
+export type BillingCycle = 'monthly' | 'quarterly';
+
 export interface Subscription {
   id: string;
   plan: SubscriptionPlan;
@@ -9,6 +11,7 @@ export interface Subscription {
   startDate: string;
   endDate: string;
   amount: number;
+  billingCycle: BillingCycle;
   autoRenew: boolean;
   lastPaymentDate?: string;
   nextPaymentDate?: string;
@@ -25,6 +28,7 @@ export interface Subscription {
 export interface CreateSubscriptionRequest {
   plan: SubscriptionPlan;
   shopId: string;
+  billingCycle?: BillingCycle;
   autoRenew?: boolean;
 }
 

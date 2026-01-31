@@ -13,7 +13,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { subscriptionService, shopService } from '../services/api';
-import { Subscription, SubscriptionPlan } from '../types/subscription.types';
+import { Subscription, SubscriptionPlan, BillingCycle } from '../types/subscription.types';
 import { Shop } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 
@@ -29,6 +29,7 @@ interface PlanFeature {
 interface PlanDetails {
   name: string;
   price: number;
+  quarterlyPrice: number;
   features: PlanFeature[];
 }
 
@@ -43,6 +44,7 @@ const PLANS: Record<SubscriptionPlan, PlanDetails> = {
   basic: {
     name: 'Plan Básico',
     price: IS_TEST_MODE ? 1 : 9999,
+    quarterlyPrice: IS_TEST_MODE ? 3 : 26997,
     features: [
       { text: 'Aparecer en el mapa', included: true },
       { text: 'Publicar productos', included: true },
@@ -55,6 +57,7 @@ const PLANS: Record<SubscriptionPlan, PlanDetails> = {
   advanced: {
     name: 'Plan Avanzado',
     price: IS_TEST_MODE ? 2 : 14999,
+    quarterlyPrice: IS_TEST_MODE ? 5 : 40497,
     features: [
       { text: 'Aparecer en el mapa', included: true },
       { text: 'Publicar productos', included: true },
@@ -67,6 +70,7 @@ const PLANS: Record<SubscriptionPlan, PlanDetails> = {
   premium: {
     name: 'Plan Premium',
     price: IS_TEST_MODE ? 3 : 19999,
+    quarterlyPrice: IS_TEST_MODE ? 8 : 53997,
     features: [
       { text: 'Todo lo del Plan Avanzado', included: true },
       { text: 'Acceso a CRM', included: true },
@@ -78,6 +82,7 @@ const PLANS: Record<SubscriptionPlan, PlanDetails> = {
   retailer: {
     name: 'Plan Minorista',
     price: IS_TEST_MODE ? 1 : 9999,
+    quarterlyPrice: IS_TEST_MODE ? 3 : 26997,
     features: [
       { text: 'Aparecer en el mapa', included: true },
       { text: 'Publicar productos', included: true },
@@ -89,6 +94,7 @@ const PLANS: Record<SubscriptionPlan, PlanDetails> = {
   wholesaler: {
     name: 'Plan Mayorista',
     price: IS_TEST_MODE ? 2 : 9999,
+    quarterlyPrice: IS_TEST_MODE ? 5 : 26997,
     features: [
       { text: 'Aparecer en el mapa', included: true },
       { text: 'Publicar productos', included: true },
@@ -105,6 +111,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
 
   useEffect(() => {
     fetchData();
@@ -171,9 +178,13 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
   const handleSubscribe = async (plan: SubscriptionPlan) => {
     if (!shop) return;
 
+    const isQuarterly = billingCycle === 'quarterly';
+    const price = isQuarterly ? PLANS[plan].quarterlyPrice : PLANS[plan].price;
+    const period = isQuarterly ? 'trimestre' : 'mes';
+
     Alert.alert(
       'Confirmar Suscripción',
-      `¿Deseas suscribirte al ${PLANS[plan].name} por $${PLANS[plan].price.toLocaleString('es-AR')}/mes?`,
+      `¿Deseas suscribirte al ${PLANS[plan].name} por $${price.toLocaleString('es-AR')}/${period}?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -184,6 +195,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
               const response = await subscriptionService.create({
                 plan,
                 shopId: shop.id,
+                billingCycle,
                 autoRenew: true,
               });
 
@@ -544,7 +556,15 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                   <Ionicons name="cash-outline" size={20} color={COLORS.gray} />
                   <Text style={styles.detailLabel}>Monto:</Text>
                   <Text style={styles.detailValue}>
-                    ${parseFloat(subscription.amount.toString()).toLocaleString('es-AR')}/mes
+                    ${parseFloat(subscription.amount.toString()).toLocaleString('es-AR')}/{subscription.billingCycle === 'quarterly' ? 'trimestre' : 'mes'}
+                  </Text>
+                </View>
+
+                <View style={styles.detailRow}>
+                  <Ionicons name="repeat-outline" size={20} color={COLORS.gray} />
+                  <Text style={styles.detailLabel}>Ciclo:</Text>
+                  <Text style={styles.detailValue}>
+                    {subscription.billingCycle === 'quarterly' ? 'Trimestral' : 'Mensual'}
                   </Text>
                 </View>
 
@@ -695,9 +715,14 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       <View style={styles.upgradePriceContainer}>
                         <Text style={styles.upgradePriceSymbol}>$</Text>
                         <Text style={styles.upgradePriceAmount}>
-                          {PLANS.advanced.price.toLocaleString('es-AR')}
+                          {(subscription.billingCycle === 'quarterly'
+                            ? PLANS.advanced.quarterlyPrice
+                            : PLANS.advanced.price
+                          ).toLocaleString('es-AR')}
                         </Text>
-                        <Text style={styles.upgradePricePeriod}>/mes</Text>
+                        <Text style={styles.upgradePricePeriod}>
+                          /{subscription.billingCycle === 'quarterly' ? 'trimestre' : 'mes'}
+                        </Text>
                       </View>
                     </View>
 
@@ -836,11 +861,52 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
               </TouchableOpacity>
             </View>
 
+            {/* Billing Cycle Toggle */}
+            <View style={styles.billingToggleContainer}>
+              <TouchableOpacity
+                style={[
+                  styles.billingToggleOption,
+                  billingCycle === 'monthly' && styles.billingToggleOptionActive,
+                ]}
+                onPress={() => setBillingCycle('monthly')}
+              >
+                <Text style={[
+                  styles.billingToggleText,
+                  billingCycle === 'monthly' && styles.billingToggleTextActive,
+                ]}>Mensual</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.billingToggleOption,
+                  billingCycle === 'quarterly' && styles.billingToggleOptionActive,
+                ]}
+                onPress={() => setBillingCycle('quarterly')}
+              >
+                <Text style={[
+                  styles.billingToggleText,
+                  billingCycle === 'quarterly' && styles.billingToggleTextActive,
+                ]}>Trimestral</Text>
+                <View style={styles.discountBadge}>
+                  <Text style={styles.discountBadgeText}>-10%</Text>
+                </View>
+              </TouchableOpacity>
+            </View>
+
+            {billingCycle === 'quarterly' && (
+              <View style={styles.savingsBanner}>
+                <Ionicons name="pricetag" size={16} color={COLORS.primary} />
+                <Text style={styles.savingsBannerText}>Ahorrás 10% con el plan trimestral</Text>
+              </View>
+            )}
+
             {/* Plan Cards */}
             <View style={styles.plansContainer}>
               {AVAILABLE_PLANS.map((planKey) => {
                 const plan = PLANS[planKey];
                 const isRecommended = planKey === 'advanced';
+                const isQuarterly = billingCycle === 'quarterly';
+                const displayPrice = isQuarterly ? plan.quarterlyPrice : plan.price;
+                const periodLabel = isQuarterly ? '/trimestre' : '/mes';
 
                 return (
                   <View key={planKey} style={styles.planCard}>
@@ -855,9 +921,9 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                       <View style={styles.priceContainer}>
                         <Text style={styles.priceSymbol}>$</Text>
                         <Text style={styles.priceAmount}>
-                          {plan.price.toLocaleString('es-AR')}
+                          {displayPrice.toLocaleString('es-AR')}
                         </Text>
-                        <Text style={styles.pricePeriod}>/mes</Text>
+                        <Text style={styles.pricePeriod}>{periodLabel}</Text>
                       </View>
                     </View>
 
@@ -924,7 +990,8 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                 <View style={styles.infoContent}>
                   <Text style={styles.infoTitle}>Información importante</Text>
                   <Text style={styles.infoText}>
-                    • La suscripción se renueva automáticamente cada mes{'\n'}
+                    • La suscripción se renueva automáticamente según el ciclo elegido{'\n'}
+                    • El plan trimestral tiene un 10% de descuento{'\n'}
                     • Puedes cancelar en cualquier momento{'\n'}
                     • El pago se procesa de forma segura mediante Mercado Pago{'\n'}
                     • Los beneficios se activan inmediatamente después del pago
@@ -1255,6 +1322,65 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.gray,
     lineHeight: 20,
+  },
+  billingToggleContainer: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  billingToggleOption: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 10,
+    gap: 6,
+  },
+  billingToggleOptionActive: {
+    backgroundColor: COLORS.primary,
+  },
+  billingToggleText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.gray,
+  },
+  billingToggleTextActive: {
+    color: COLORS.white,
+  },
+  discountBadge: {
+    backgroundColor: '#FF6B35',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  discountBadgeText: {
+    fontSize: 11,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  savingsBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary + '15',
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    marginBottom: 16,
+    gap: 6,
+  },
+  savingsBannerText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
   },
   bottomPadding: {
     height: 40,

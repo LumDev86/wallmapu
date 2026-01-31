@@ -437,10 +437,11 @@ const styles = StyleSheet.create({
   imageContainer: {
     backgroundColor: '#F5F5F5',
     paddingVertical: 20,
+    alignItems: 'center',
   },
   mainImage: {
-    width: width,
-    height: 300,
+    width: width * 0.7,
+    height: 250,
   },
   thumbnailContainer: {
     paddingHorizontal: 16,

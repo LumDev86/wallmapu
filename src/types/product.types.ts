@@ -23,6 +23,7 @@ export interface Category {
   name: string;
   description: string;
   icon: string;
+  image?: string;
   order: number;
   isActive: boolean;
   parentId: string | null;

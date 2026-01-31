@@ -50,15 +50,25 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(categoryId || null);
+  // Si viene con categoryId, selectedSubcategory null = todos los productos de esa categoría
+  const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [totalProducts, setTotalProducts] = useState(0);
 
+  // La categoría efectiva para filtrar productos:
+  // - Si hay subcategoría seleccionada → filtrar por subcategoría
+  // - Si hay categoryId (viene de ShopDetail) y no hay subcategoría → filtrar por categoryId
+  // - Si no hay categoryId (catálogo completo) → sin filtro
+  const effectiveCategoryId = selectedSubcategory || categoryId || null;
+
   useEffect(() => {
     fetchCategories();
+  }, []);
+
+  useEffect(() => {
     fetchProducts(1, true);
-  }, [selectedCategory, searchQuery]);
+  }, [selectedSubcategory, searchQuery]);
 
   // Verificar si el usuario es dueño de esta tienda
   useEffect(() => {
@@ -72,7 +82,6 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         const myShop = await shopService.getMyShop();
         setIsOwner(myShop.id === shopId);
       } catch (error) {
-        // Si no tiene tienda o hay error, no es dueño
         setIsOwner(false);
       }
     };
@@ -83,7 +92,28 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   const fetchCategories = async () => {
     try {
       const response = await categoryService.getAll();
-      setCategories(response.categories || []);
+      const allCategories = response.categories || [];
+
+      if (categoryId) {
+        // Viniendo desde una categoría: mostrar sus subcategorías como chips
+        // Primero buscar en subcategories anidadas
+        const parentCategory = allCategories.find(cat => cat.id === categoryId);
+        let subcategories = parentCategory?.subcategories?.filter(sub => sub.isActive).sort((a, b) => a.order - b.order) || [];
+
+        // Si no hay subcategorías anidadas, buscar en la lista plana por parentId
+        if (subcategories.length === 0) {
+          subcategories = allCategories
+            .filter(cat => cat.parentId === categoryId && cat.isActive)
+            .sort((a, b) => a.order - b.order);
+        }
+
+        console.log('[ProductList] categoryId:', categoryId, 'subcategories found:', subcategories.length, subcategories.map(s => s.name));
+        setCategories(subcategories);
+      } else {
+        // Catálogo completo: mostrar todas las categorías principales
+        const mainCategories = allCategories.filter(cat => !cat.parentId && cat.isActive).sort((a, b) => a.order - b.order);
+        setCategories(mainCategories);
+      }
     } catch (error) {
       console.error('Error fetching categories:', error);
     }
@@ -103,7 +133,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       const params = {
         page,
         limit: PRODUCTS_PER_PAGE,
-        ...(selectedCategory && { categoryId: selectedCategory }),
+        ...(effectiveCategoryId && { categoryId: effectiveCategoryId }),
         ...(searchQuery && { search: searchQuery }),
       };
 
@@ -146,10 +176,10 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchProducts(1, true);
-  }, [selectedCategory, searchQuery]);
+  }, [effectiveCategoryId, searchQuery]);
 
   const handleCategoryPress = (catId: string | null) => {
-    setSelectedCategory(selectedCategory === catId ? null : catId);
+    setSelectedSubcategory(selectedSubcategory === catId ? null : catId);
   };
 
   const handleAddToCart = async (product: Product) => {
@@ -286,27 +316,27 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         </View>
       </View>
 
-      {/* Categories Filter */}
+      {/* Subcategories / Categories Filter */}
       {categories.length > 0 && (
         <View style={styles.categoriesSection}>
           <FlatList
             horizontal
             showsHorizontalScrollIndicator={false}
-            data={[{ id: null, name: 'Todos' }, ...categories]}
+            data={[{ id: null, name: 'Todos' } as any, ...categories]}
             keyExtractor={(item) => item.id || 'all'}
             contentContainerStyle={styles.categoriesContent}
             renderItem={({ item }) => (
               <TouchableOpacity
                 style={[
                   styles.categoryChip,
-                  selectedCategory === item.id && styles.categoryChipActive,
+                  selectedSubcategory === item.id && styles.categoryChipActive,
                 ]}
                 onPress={() => handleCategoryPress(item.id)}
               >
                 <Text
                   style={[
                     styles.categoryChipText,
-                    selectedCategory === item.id && styles.categoryChipTextActive,
+                    selectedSubcategory === item.id && styles.categoryChipTextActive,
                   ]}
                 >
                   {item.name}
@@ -322,10 +352,10 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         <Text style={styles.resultsText}>
           {loading ? 'Cargando...' : `${totalProducts} producto${totalProducts !== 1 ? 's' : ''}`}
         </Text>
-        {(selectedCategory || searchQuery) && (
+        {(selectedSubcategory || searchQuery) && (
           <TouchableOpacity
             onPress={() => {
-              setSelectedCategory(null);
+              setSelectedSubcategory(null);
               setSearchQuery('');
             }}
           >
@@ -357,11 +387,11 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
             ? 'Intenta con otros términos de búsqueda'
             : 'Esta tienda aún no tiene productos'}
         </Text>
-        {(searchQuery || selectedCategory) && (
+        {(searchQuery || selectedSubcategory) && (
           <TouchableOpacity
             style={styles.clearButton}
             onPress={() => {
-              setSelectedCategory(null);
+              setSelectedSubcategory(null);
               setSearchQuery('');
             }}
           >

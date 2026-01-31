@@ -46,29 +46,33 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [subcategoryIds, setSubcategoryIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  // Si viene con categoryId, selectedSubcategory null = todos los productos de esa categoría
   const [selectedSubcategory, setSelectedSubcategory] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [totalProducts, setTotalProducts] = useState(0);
+  const [categoriesLoaded, setCategoriesLoaded] = useState(false);
 
-  // La categoría efectiva para filtrar productos:
-  // - Si hay subcategoría seleccionada → filtrar por subcategoría
-  // - Si hay categoryId (viene de ShopDetail) y no hay subcategoría → filtrar por categoryId
-  // - Si no hay categoryId (catálogo completo) → sin filtro
-  const effectiveCategoryId = selectedSubcategory || categoryId || null;
+  // Categoría efectiva para filtrar:
+  // - Subcategoría seleccionada → filtrar por esa subcategoría
+  // - Categoría padre con subcategorías y ninguna seleccionada → sin filtro de categoría
+  //   (los productos están asignados a subcategorías, no a la padre)
+  // - Sin categoryId (catálogo completo) → sin filtro
+  const effectiveCategoryId = selectedSubcategory || null;
 
   useEffect(() => {
     fetchCategories();
   }, []);
 
   useEffect(() => {
-    fetchProducts(1, true);
-  }, [selectedSubcategory, searchQuery]);
+    if (categoriesLoaded) {
+      fetchProducts(1, true);
+    }
+  }, [selectedSubcategory, searchQuery, categoriesLoaded]);
 
   // Verificar si el usuario es dueño de esta tienda
   useEffect(() => {
@@ -95,27 +99,29 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       const allCategories = response.categories || [];
 
       if (categoryId) {
-        // Viniendo desde una categoría: mostrar sus subcategorías como chips
-        // Primero buscar en subcategories anidadas
+        // Viniendo desde una categoría padre: buscar sus subcategorías
         const parentCategory = allCategories.find(cat => cat.id === categoryId);
         let subcategories = parentCategory?.subcategories?.filter(sub => sub.isActive).sort((a, b) => a.order - b.order) || [];
 
-        // Si no hay subcategorías anidadas, buscar en la lista plana por parentId
+        // Fallback: buscar en la lista plana por parentId
         if (subcategories.length === 0) {
           subcategories = allCategories
             .filter(cat => cat.parentId === categoryId && cat.isActive)
             .sort((a, b) => a.order - b.order);
         }
 
-        console.log('[ProductList] categoryId:', categoryId, 'subcategories found:', subcategories.length, subcategories.map(s => s.name));
         setCategories(subcategories);
+        setSubcategoryIds(subcategories.map(s => s.id));
       } else {
-        // Catálogo completo: mostrar todas las categorías principales
+        // Catálogo completo: mostrar categorías principales
         const mainCategories = allCategories.filter(cat => !cat.parentId && cat.isActive).sort((a, b) => a.order - b.order);
         setCategories(mainCategories);
+        setSubcategoryIds([]);
       }
     } catch (error) {
       console.error('Error fetching categories:', error);
+    } finally {
+      setCategoriesLoaded(true);
     }
   };
 
@@ -130,7 +136,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         setLoadingMore(true);
       }
 
-      const params = {
+      const params: any = {
         page,
         limit: PRODUCTS_PER_PAGE,
         ...(effectiveCategoryId && { categoryId: effectiveCategoryId }),
@@ -144,8 +150,15 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         response = await productService.getAll(params);
       }
 
-      const newProducts = response.data || [];
-      const total = response.pagination?.total || newProducts.length;
+      let newProducts = response.data || [];
+      let total = response.pagination?.total || newProducts.length;
+
+      // Si estamos en una categoría padre sin subcategoría seleccionada,
+      // filtrar client-side para mostrar solo productos de sus subcategorías
+      if (categoryId && !selectedSubcategory && subcategoryIds.length > 0) {
+        newProducts = newProducts.filter(p => subcategoryIds.includes(p.categoryId));
+        total = newProducts.length;
+      }
 
       if (reset) {
         setProducts(newProducts);
@@ -176,7 +189,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchProducts(1, true);
-  }, [effectiveCategoryId, searchQuery]);
+  }, [selectedSubcategory, searchQuery]);
 
   const handleCategoryPress = (catId: string | null) => {
     setSelectedSubcategory(selectedSubcategory === catId ? null : catId);

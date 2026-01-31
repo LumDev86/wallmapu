@@ -17,6 +17,7 @@ import { COLORS } from '../constants/colors';
 import { productService } from '../services/api';
 import { SearchProduct } from '../types/product.types';
 import ImageWithFallback from '../components/ImageWithFallback';
+import { getProductDisplayPrice } from '../utils/formatters';
 import { moderateScale as ms, scale as s, getGridItemWidth } from '../utils/responsive';
 
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
@@ -180,7 +181,17 @@ const SearchProductCard: React.FC<SearchProductCardProps> = ({ product, onPress 
       <Text style={styles.shopName} numberOfLines={1}>
         {product.shop?.name || 'Tienda'}
       </Text>
-      <Text style={styles.productPrice}>${product.priceRetail}</Text>
+      {(() => {
+        const { mainPrice, suggestedPrice } = getProductDisplayPrice(product);
+        return (
+          <>
+            <Text style={styles.productPrice}>{mainPrice}</Text>
+            {suggestedPrice && (
+              <Text style={styles.suggestedPrice}>PVP sug. {suggestedPrice}</Text>
+            )}
+          </>
+        );
+      })()}
     </TouchableOpacity>
   );
 };
@@ -292,6 +303,11 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     color: COLORS.text,
+  },
+  suggestedPrice: {
+    fontSize: 11,
+    color: '#999',
+    marginTop: 2,
   },
   bottomPadding: {
     height: 100,

@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Product } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import ImageWithFallback from './ImageWithFallback';
-import { formatPrice } from '../utils/formatters';
+import { getProductDisplayPrice } from '../utils/formatters';
 
 interface ProductCardProps {
   product: Product;
@@ -25,6 +25,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       onAddToCart();
     }
   };
+
+  const { mainPrice, suggestedPrice } = getProductDisplayPrice(product);
 
   return (
     <TouchableOpacity style={styles.container} onPress={onPress}>
@@ -47,7 +49,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <Text style={styles.brand} numberOfLines={1}>{product.brand}</Text>
         )}
         <View style={styles.priceContainer}>
-          <Text style={styles.price}>{formatPrice(product.priceRetail)}</Text>
+          <View>
+            <Text style={styles.price}>{mainPrice}</Text>
+            {suggestedPrice && (
+              <Text style={styles.suggestedPrice}>PVP sug. {suggestedPrice}</Text>
+            )}
+          </View>
           {onAddToCart && (
             product.stock > 0 ? (
               <TouchableOpacity
@@ -140,5 +147,10 @@ const styles = StyleSheet.create({
   },
   addButtonDisabled: {
     backgroundColor: '#E0E0E0',
+  },
+  suggestedPrice: {
+    fontSize: 10,
+    color: '#999',
+    marginTop: 2,
   },
 });

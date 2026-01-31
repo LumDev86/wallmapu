@@ -12,6 +12,26 @@ export const formatPrice = (price: number | string): string => {
 };
 
 /**
+ * Determina qué precio mostrar según el tipo de tienda.
+ * - Tienda mayorista → precio mayorista (principal) + precio minorista (PVP sugerido)
+ * - Tienda minorista → precio minorista
+ */
+export const getProductDisplayPrice = (product: {
+  priceRetail: string | number;
+  priceWholesale: string | number;
+  shop?: { type?: string };
+}): { mainPrice: string; suggestedPrice?: string } => {
+  const shopType = product.shop?.type;
+  if (shopType === 'wholesaler' && product.priceWholesale) {
+    return {
+      mainPrice: formatPrice(product.priceWholesale),
+      suggestedPrice: formatPrice(product.priceRetail),
+    };
+  }
+  return { mainPrice: formatPrice(product.priceRetail) };
+};
+
+/**
  * Formatea un valor de moneda (sin símbolo $)
  */
 export const formatCurrency = (value: number | string): string => {

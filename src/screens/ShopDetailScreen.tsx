@@ -319,7 +319,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
 
           {categories.length > 0 ? (
             <View style={styles.categoryCardsContainer}>
-              {categories.map((category) => (
+              {categories.slice(0, 4).map((category) => (
                 <TouchableOpacity
                   key={category.id}
                   activeOpacity={0.85}
@@ -366,9 +366,8 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
             <TouchableOpacity
               style={styles.catalogButton}
               onPress={() =>
-                navigation.navigate('ProductList', {
+                navigation.navigate('ShopCatalog', {
                   shopId: shop.id,
-                  title: `Catálogo de ${shop.name}`,
                   shopName: shop.name,
                 })
               }

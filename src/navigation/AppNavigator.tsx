@@ -12,6 +12,7 @@ import BottomTabNavigator from './BottomTabNavigator';
 import ProductListScreen from '../screens/ProductListScreen';
 import ProductDetailScreen from '../screens/ProductDetailScreen';
 import ShopDetailScreen from '../screens/ShopDetailScreen';
+import ShopCatalogScreen from '../screens/ShopCatalogScreen';
 import SearchScreen from '../screens/SearchScreen';
 import CartScreen from '../screens/CartScreen';
 import ShopFormScreen from '../screens/ShopFormScreen';
@@ -72,6 +73,11 @@ const RootNavigator = ({ initialRoute }: { initialRoute: keyof MainStackParamLis
       <MainStack.Screen
         name="ShopDetail"
         component={ShopDetailScreen}
+        options={{ presentation: 'modal' }}
+      />
+      <MainStack.Screen
+        name="ShopCatalog"
+        component={ShopCatalogScreen}
         options={{ presentation: 'modal' }}
       />
       <MainStack.Screen

@@ -19,6 +19,7 @@ export type MainStackParamList = {
   ProductList: { title?: string; categoryId?: string; categoryName?: string; shopId?: string; shopName?: string };
   ProductDetail: { productId: string };
   ShopDetail: { shopId: string };
+  ShopCatalog: { shopId: string; shopName: string };
   Search: undefined;
   EditProfile: undefined;
   Cart: undefined;

@@ -290,6 +290,7 @@ export interface UpdateShopRequest {
 export interface SearchProductShop {
   id: string;
   name: string;
+  type?: string;
   rating?: number;
   reviewCount?: number;
   distance?: number;

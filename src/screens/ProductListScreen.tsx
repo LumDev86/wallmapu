@@ -18,6 +18,7 @@ import type { MainStackParamList } from '../types/navigation.types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { COLORS } from '../constants/colors';
+import { getProductDisplayPrice } from '../utils/formatters';
 import { productService, categoryService, shopService, cartService } from '../services/api';
 import { Product, Category } from '../types/product.types';
 
@@ -292,9 +293,17 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
           {product.brand}
         </Text>
       )}
-      <Text style={styles.productPrice}>
-        ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
-      </Text>
+      {(() => {
+        const { mainPrice, suggestedPrice } = getProductDisplayPrice(product);
+        return (
+          <>
+            <Text style={styles.productPrice}>{mainPrice}</Text>
+            {suggestedPrice && (
+              <Text style={styles.suggestedPrice}>PVP sug. {suggestedPrice}</Text>
+            )}
+          </>
+        );
+      })()}
       {canAddToCart && !isOwner && (
         product.stock > 0 ? (
           <TouchableOpacity
@@ -681,6 +690,11 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     marginHorizontal: 12,
     marginTop: 6,
+  },
+  suggestedPrice: {
+    fontSize: 11,
+    color: '#999',
+    marginHorizontal: 12,
     marginBottom: 12,
   },
   addButton: {

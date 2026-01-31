@@ -17,6 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { productService, cartService } from '../services/api';
 import { Product } from '../types/product.types';
 import { COLORS } from '../constants/colors';
+import { getProductDisplayPrice } from '../utils/formatters';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import ImageWithFallback from '../components/ImageWithFallback';
@@ -289,9 +290,17 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
 
           {/* Precio */}
           <View style={styles.priceContainer}>
-            <Text style={styles.price}>
-              ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
-            </Text>
+            {(() => {
+              const { mainPrice, suggestedPrice } = getProductDisplayPrice(product);
+              return (
+                <View>
+                  <Text style={styles.price}>{mainPrice}</Text>
+                  {suggestedPrice && (
+                    <Text style={styles.suggestedPrice}>PVP sugerido {suggestedPrice}</Text>
+                  )}
+                </View>
+              );
+            })()}
             <View style={styles.stockBadge}>
               <Ionicons
                 name={product.stock > 0 ? 'checkmark-circle' : 'close-circle'}
@@ -489,6 +498,11 @@ const styles = StyleSheet.create({
     fontSize: 28,
     fontWeight: 'bold',
     color: COLORS.primary,
+  },
+  suggestedPrice: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 4,
   },
   stockBadge: {
     flexDirection: 'row',

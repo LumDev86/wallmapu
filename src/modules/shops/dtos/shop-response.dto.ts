@@ -215,6 +215,18 @@ export class ShopResponseDto {
   @ApiProperty()
   updatedAt: Date;
 
+  // Helper: normaliza un día de schedule a array de shifts (retrocompatible)
+  private static normalizeShifts(dayData: any): { open: string; close: string }[] {
+    if (!dayData) return [];
+    if (dayData.shifts && Array.isArray(dayData.shifts)) {
+      return dayData.shifts;
+    }
+    if (dayData.open && dayData.close) {
+      return [{ open: dayData.open, close: dayData.close }];
+    }
+    return [];
+  }
+
   // Método helper para calcular si está abierto
   private static calculateIsOpenNow(schedule: any): boolean {
     if (!schedule) return false;
@@ -223,12 +235,8 @@ export class ShopResponseDto {
     const currentDay = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][now.getDay()];
     const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
 
-    const todaySchedule = schedule[currentDay];
-    if (!todaySchedule || !todaySchedule.open || !todaySchedule.close) {
-      return false;
-    }
-
-    return currentTime >= todaySchedule.open && currentTime <= todaySchedule.close;
+    const shifts = this.normalizeShifts(schedule[currentDay]);
+    return shifts.some(shift => currentTime >= shift.open && currentTime <= shift.close);
   }
 
   static fromEntity(shop: Shop, includeOwner = false, includeProducts = false): ShopResponseDto {

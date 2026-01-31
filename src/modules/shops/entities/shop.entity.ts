@@ -99,16 +99,16 @@ export class Shop {
   @Column({ nullable: true })
   website: string;
 
-  // Horarios de atención (JSON)
+  // Horarios de atención (JSON) - soporta múltiples turnos por día
   @Column({ type: 'jsonb', nullable: true })
   schedule: {
-    monday?: { open: string; close: string };
-    tuesday?: { open: string; close: string };
-    wednesday?: { open: string; close: string };
-    thursday?: { open: string; close: string };
-    friday?: { open: string; close: string };
-    saturday?: { open: string; close: string };
-    sunday?: { open: string; close: string };
+    monday?: { shifts: { open: string; close: string }[] } | { open: string; close: string };
+    tuesday?: { shifts: { open: string; close: string }[] } | { open: string; close: string };
+    wednesday?: { shifts: { open: string; close: string }[] } | { open: string; close: string };
+    thursday?: { shifts: { open: string; close: string }[] } | { open: string; close: string };
+    friday?: { shifts: { open: string; close: string }[] } | { open: string; close: string };
+    saturday?: { shifts: { open: string; close: string }[] } | { open: string; close: string };
+    sunday?: { shifts: { open: string; close: string }[] } | { open: string; close: string };
   };
 
   @Column({ nullable: true })

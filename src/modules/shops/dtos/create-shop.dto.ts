@@ -12,7 +12,24 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { ShopType, TaxType, ShopCategory } from '../entities/shop.entity';
 
+class ShiftDto {
+@ApiPropertyOptional({ example: '09:00' })
+@IsOptional()
+@IsString()
+open?: string;
+
+@ApiPropertyOptional({ example: '18:00' })
+@IsOptional()
+@IsString()
+close?: string;
+}
+
 class ScheduleDto {
+@ApiPropertyOptional({ type: [ShiftDto], description: 'Turnos del día (nuevo formato)' })
+@IsOptional()
+shifts?: ShiftDto[];
+
+// Retrocompatibilidad: formato viejo con open/close directos
 @ApiPropertyOptional({ example: '09:00' })
 @IsOptional()
 @IsString()

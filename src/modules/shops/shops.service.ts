@@ -266,10 +266,11 @@ export class ShopsService {
         .toLocaleString('en-US', { weekday: 'long' })
         .toLowerCase();
 
-      query.andWhere(`
-        shop.schedule->:day->>'open' IS NOT NULL 
-        AND shop.schedule->:day->>'close' IS NOT NULL
-      `, { day: weekday });
+      // Soporta ambos formatos: nuevo (shifts[]) y viejo (open/close directos)
+      query.andWhere(`(
+        (shop.schedule->:day->'shifts' IS NOT NULL AND jsonb_array_length(shop.schedule->:day->'shifts') > 0)
+        OR (shop.schedule->:day->>'open' IS NOT NULL AND shop.schedule->:day->>'close' IS NOT NULL)
+      )`, { day: weekday });
     }
 
     query.skip((page - 1) * limit).take(limit);
@@ -356,24 +357,50 @@ export class ShopsService {
   // ============================================
   // UTILIDADES
   // ============================================
+  private normalizeScheduleDay(dayData: any): { open: string; close: string }[] {
+    if (!dayData) return [];
+    if (dayData.shifts && Array.isArray(dayData.shifts)) {
+      return dayData.shifts;
+    }
+    if (dayData.open && dayData.close) {
+      return [{ open: dayData.open, close: dayData.close }];
+    }
+    return [];
+  }
+
   private validateSchedule(schedule: any): void {
     const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
-    Object.entries(schedule).forEach(([day, times]: [string, any]) => {
-      if (times?.open && !timeRegex.test(times.open)) {
-        throw new BadRequestException(
-          `Formato de hora inválido en ${day}.open. Use HH:mm`,
-        );
-      }
-      if (times?.close && !timeRegex.test(times.close)) {
-        throw new BadRequestException(
-          `Formato de hora inválido en ${day}.close. Use HH:mm`,
-        );
-      }
-      if (times?.open >= times?.close) {
-        throw new BadRequestException(
-          `En ${day}, la hora de apertura debe ser menor a la de cierre`,
-        );
+    Object.entries(schedule).forEach(([day, dayData]: [string, any]) => {
+      const shifts = this.normalizeScheduleDay(dayData);
+
+      shifts.forEach((shift, index) => {
+        if (shift.open && !timeRegex.test(shift.open)) {
+          throw new BadRequestException(
+            `Formato de hora inválido en ${day}, turno ${index + 1} apertura. Use HH:mm`,
+          );
+        }
+        if (shift.close && !timeRegex.test(shift.close)) {
+          throw new BadRequestException(
+            `Formato de hora inválido en ${day}, turno ${index + 1} cierre. Use HH:mm`,
+          );
+        }
+        if (shift.open >= shift.close) {
+          throw new BadRequestException(
+            `En ${day}, turno ${index + 1}: la hora de apertura debe ser menor a la de cierre`,
+          );
+        }
+      });
+
+      // Validar que no haya solapamiento entre turnos
+      for (let i = 0; i < shifts.length; i++) {
+        for (let j = i + 1; j < shifts.length; j++) {
+          if (shifts[i].close > shifts[j].open && shifts[i].open < shifts[j].close) {
+            throw new BadRequestException(
+              `En ${day}, los turnos ${i + 1} y ${j + 1} se solapan`,
+            );
+          }
+        }
       }
     });
   }

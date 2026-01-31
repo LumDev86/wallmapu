@@ -105,13 +105,15 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         // Viniendo desde una categoría padre: buscar sus subcategorías
         const parentCategory = allCategories.find(cat => cat.id === categoryId);
         console.log('[ProductList] Parent category found:', parentCategory?.name, 'subcategories nested:', parentCategory?.subcategories?.length || 0);
+        console.log('[ProductList] Subcategories detail:', parentCategory?.subcategories?.map(s => ({ name: s.name, isActive: s.isActive })));
 
-        let subcategories = parentCategory?.subcategories?.filter(sub => sub.isActive).sort((a, b) => a.order - b.order) || [];
+        // isActive puede venir como undefined desde el backend, en ese caso se asume activa
+        let subcategories = parentCategory?.subcategories?.filter(sub => sub.isActive !== false).sort((a, b) => a.order - b.order) || [];
 
         // Fallback: buscar en la lista plana por parentId
         if (subcategories.length === 0) {
           subcategories = allCategories
-            .filter(cat => cat.parentId === categoryId && cat.isActive)
+            .filter(cat => cat.parentId === categoryId && cat.isActive !== false)
             .sort((a, b) => a.order - b.order);
           console.log('[ProductList] Fallback flat search found:', subcategories.length);
         }

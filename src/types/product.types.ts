@@ -91,20 +91,27 @@ export interface Shop {
   reviewCount?: number;
 }
 
+export interface Shift {
+  open: string;
+  close: string;
+}
+
 export interface Schedule {
   [key: string]: {
+    shifts: Shift[];
+  } | {
     open: string;
     close: string;
   };
 }
 
 /**
- * Horario de un día con opción de cerrado (para formularios)
+ * Horario de un día con opción de cerrado y múltiples turnos (para formularios)
  */
 export interface DaySchedule {
-  open: string;
-  close: string;
+  shifts: Shift[];
   closed?: boolean;
+  splitShift?: boolean; // indica si tiene horario cortado
 }
 
 // =============================================================================

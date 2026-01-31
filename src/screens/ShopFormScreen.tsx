@@ -17,7 +17,8 @@ import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { shopService } from '../services/api';
-import { CreateShopRequest, UpdateShopRequest, ImageFile, Schedule, DaySchedule } from '../types/product.types';
+import { CreateShopRequest, UpdateShopRequest, ImageFile, Schedule, DaySchedule, Shift } from '../types/product.types';
+import { normalizeShifts } from '../utils/formatters';
 import { COLORS } from '../constants/colors';
 import LocationPicker from '../components/LocationPicker';
 import { useAuth } from '../context/AuthContext';
@@ -107,14 +108,14 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
   const [currentLogoUrl, setCurrentLogoUrl] = useState<string>('');
   const [currentBannerUrl, setCurrentBannerUrl] = useState<string>('');
 
-  // Horarios
+  // Horarios (con soporte para múltiples turnos)
   const [schedule, setSchedule] = useState<{ [key in DayOfWeek]?: DaySchedule }>({
-    monday: { open: '09:00', close: '18:00' },
-    tuesday: { open: '09:00', close: '18:00' },
-    wednesday: { open: '09:00', close: '18:00' },
-    thursday: { open: '09:00', close: '18:00' },
-    friday: { open: '09:00', close: '18:00' },
-    saturday: { open: '09:00', close: '13:00' },
+    monday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    tuesday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    wednesday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    thursday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    friday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    saturday: { shifts: [{ open: '09:00', close: '13:00' }] },
   });
 
   // UI state
@@ -176,16 +177,19 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
         if (shop.accountHolder) setAccountHolder(shop.accountHolder);
         if (shop.bankName) setBankName(shop.bankName);
 
-        // Horarios
+        // Horarios (retrocompatible con formato viejo y nuevo)
         if (shop.schedule) {
           const scheduleState: Record<string, DaySchedule> = {};
-          Object.entries(shop.schedule).forEach(([day, hours]) => {
-            if (hours) {
-              scheduleState[day] = {
-                open: hours.open || '',
-                close: hours.close || '',
-                closed: false,
-              };
+          Object.entries(shop.schedule).forEach(([day, dayData]) => {
+            if (dayData) {
+              const shifts = normalizeShifts(dayData);
+              if (shifts.length > 0) {
+                scheduleState[day] = {
+                  shifts,
+                  closed: false,
+                  splitShift: shifts.length > 1,
+                };
+              }
             }
           });
           setSchedule(scheduleState);
@@ -325,28 +329,52 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
   };
 
   // Schedule management
-  const updateDaySchedule = (day: DayOfWeek, field: 'open' | 'close', value: string) => {
-    setSchedule((prev) => ({
-      ...prev,
-      [day]: {
-        ...prev[day],
-        [field]: value,
-        closed: false,
-      } as DaySchedule,
-    }));
+  const updateDaySchedule = (day: DayOfWeek, shiftIndex: number, field: 'open' | 'close', value: string) => {
+    setSchedule((prev) => {
+      const dayData = prev[day];
+      if (!dayData) return prev;
+      const newShifts = [...dayData.shifts];
+      newShifts[shiftIndex] = { ...newShifts[shiftIndex], [field]: value };
+      return {
+        ...prev,
+        [day]: { ...dayData, shifts: newShifts, closed: false },
+      };
+    });
   };
 
   const toggleDayClosed = (day: DayOfWeek) => {
     setSchedule((prev) => {
       const newSchedule = { ...prev };
       if (newSchedule[day]?.closed || !newSchedule[day]) {
-        // Reopen the day
-        newSchedule[day] = { open: '09:00', close: '18:00', closed: false };
+        newSchedule[day] = { shifts: [{ open: '09:00', close: '18:00' }], closed: false };
       } else {
-        // Close the day
         delete newSchedule[day];
       }
       return newSchedule;
+    });
+  };
+
+  const toggleSplitShift = (day: DayOfWeek) => {
+    setSchedule((prev) => {
+      const dayData = prev[day];
+      if (!dayData) return prev;
+      if (dayData.splitShift) {
+        // Desactivar: quitar segundo turno
+        return {
+          ...prev,
+          [day]: { ...dayData, shifts: [dayData.shifts[0]], splitShift: false },
+        };
+      } else {
+        // Activar: agregar segundo turno con valores default
+        return {
+          ...prev,
+          [day]: {
+            ...dayData,
+            shifts: [...dayData.shifts, { open: '17:00', close: '21:00' }],
+            splitShift: true,
+          },
+        };
+      }
     });
   };
 
@@ -360,13 +388,12 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
 
     setLoading(true);
     try {
-      // Build schedule without closed days
+      // Build schedule with shifts format
       const finalSchedule: Schedule = {};
-      Object.entries(schedule).forEach(([day, hours]) => {
-        if (hours && !hours.closed) {
+      Object.entries(schedule).forEach(([day, dayData]) => {
+        if (dayData && !dayData.closed && dayData.shifts.length > 0) {
           finalSchedule[day] = {
-            open: hours.open,
-            close: hours.close,
+            shifts: dayData.shifts.map(s => ({ open: s.open, close: s.close })),
           };
         }
       });
@@ -1138,6 +1165,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
               <View style={styles.scheduleEditor}>
                 {DAYS_OF_WEEK.map((day) => {
                   const isClosed = isDayClosed(day.key);
+                  const dayData = schedule[day.key];
                   return (
                     <View key={day.key} style={styles.scheduleRow}>
                       <View style={styles.scheduleRowHeader}>
@@ -1156,36 +1184,60 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                         </TouchableOpacity>
                       </View>
 
-                      {!isClosed && (
-                        <View style={styles.scheduleTimeInputs}>
-                          <View style={styles.timeInputContainer}>
-                            <Text style={styles.timeLabel}>Apertura</Text>
-                            <TextInput
-                              style={styles.timeInput}
-                              placeholder="09:00"
-                              placeholderTextColor={COLORS.placeholder}
-                              value={schedule[day.key]?.open || ''}
-                              onChangeText={(value) => updateDaySchedule(day.key, 'open', value)}
-                              keyboardType="numbers-and-punctuation"
-                              editable={!loading}
-                            />
-                          </View>
+                      {!isClosed && dayData && (
+                        <>
+                          {dayData.shifts.map((shift, shiftIndex) => (
+                            <View key={shiftIndex}>
+                              {dayData.shifts.length > 1 && (
+                                <Text style={styles.shiftLabel}>
+                                  {shiftIndex === 0 ? 'Turno Mañana' : 'Turno Tarde'}
+                                </Text>
+                              )}
+                              <View style={styles.scheduleTimeInputs}>
+                                <View style={styles.timeInputContainer}>
+                                  <Text style={styles.timeLabel}>Apertura</Text>
+                                  <TextInput
+                                    style={styles.timeInput}
+                                    placeholder="09:00"
+                                    placeholderTextColor={COLORS.placeholder}
+                                    value={shift.open || ''}
+                                    onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'open', value)}
+                                    keyboardType="numbers-and-punctuation"
+                                    editable={!loading}
+                                  />
+                                </View>
 
-                          <Text style={styles.timeSeparator}>-</Text>
+                                <Text style={styles.timeSeparator}>-</Text>
 
-                          <View style={styles.timeInputContainer}>
-                            <Text style={styles.timeLabel}>Cierre</Text>
-                            <TextInput
-                              style={styles.timeInput}
-                              placeholder="18:00"
-                              placeholderTextColor={COLORS.placeholder}
-                              value={schedule[day.key]?.close || ''}
-                              onChangeText={(value) => updateDaySchedule(day.key, 'close', value)}
-                              keyboardType="numbers-and-punctuation"
-                              editable={!loading}
+                                <View style={styles.timeInputContainer}>
+                                  <Text style={styles.timeLabel}>Cierre</Text>
+                                  <TextInput
+                                    style={styles.timeInput}
+                                    placeholder="18:00"
+                                    placeholderTextColor={COLORS.placeholder}
+                                    value={shift.close || ''}
+                                    onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'close', value)}
+                                    keyboardType="numbers-and-punctuation"
+                                    editable={!loading}
+                                  />
+                                </View>
+                              </View>
+                            </View>
+                          ))}
+
+                          <TouchableOpacity
+                            onPress={() => toggleSplitShift(day.key)}
+                            style={styles.splitShiftToggle}
+                            disabled={loading}
+                          >
+                            <Ionicons
+                              name={dayData.splitShift ? 'checkbox-outline' : 'square-outline'}
+                              size={18}
+                              color={COLORS.primary}
                             />
-                          </View>
-                        </View>
+                            <Text style={styles.splitShiftText}>Horario cortado</Text>
+                          </TouchableOpacity>
+                        </>
                       )}
                     </View>
                   );
@@ -1481,6 +1533,25 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: COLORS.gray,
     marginTop: 20,
+  },
+  shiftLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginTop: 8,
+    marginBottom: 2,
+  },
+  splitShiftToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 8,
+    paddingVertical: 4,
+  },
+  splitShiftText: {
+    fontSize: 13,
+    color: COLORS.primary,
+    fontWeight: '500',
   },
   bottomPadding: {
     height: 20,

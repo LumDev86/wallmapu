@@ -139,3 +139,26 @@ export const truncate = (text: string, maxLength: number): string => {
   if (!text || text.length <= maxLength) return text;
   return text.slice(0, maxLength - 3) + '...';
 };
+
+/**
+ * Normaliza un día de schedule a array de shifts (retrocompatible)
+ */
+export const normalizeShifts = (dayData: any): { open: string; close: string }[] => {
+  if (!dayData) return [];
+  if (dayData.shifts && Array.isArray(dayData.shifts)) {
+    return dayData.shifts;
+  }
+  if (dayData.open && dayData.close) {
+    return [{ open: dayData.open, close: dayData.close }];
+  }
+  return [];
+};
+
+/**
+ * Formatea los turnos de un día como string: "10:00 - 13:30 / 17:30 - 20:30"
+ */
+export const formatScheduleShifts = (dayData: any): string => {
+  const shifts = normalizeShifts(dayData);
+  if (shifts.length === 0) return 'Cerrado';
+  return shifts.map(s => `${s.open} - ${s.close}`).join(' / ');
+};

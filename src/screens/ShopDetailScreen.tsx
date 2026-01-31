@@ -21,7 +21,7 @@ import { useCart } from '../context/CartContext';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { LinearGradient } from 'expo-linear-gradient';
 import ReviewSection from '../components/ReviewSection';
-import { getDayName, formatCuit } from '../utils/formatters';
+import { getDayName, formatCuit, formatScheduleShifts, normalizeShifts } from '../utils/formatters';
 
 interface ShopDetailScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -157,10 +157,12 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     return days[new Date().getDay()];
   };
 
-  // Función para obtener el horario de hoy
-  const getTodaySchedule = () => {
+  // Función para obtener el horario de hoy (formateado)
+  const getTodayScheduleText = (): string | null => {
     const today = getCurrentDay();
-    return shop?.schedule?.[today];
+    const dayData = shop?.schedule?.[today];
+    if (!dayData) return null;
+    return formatScheduleShifts(dayData);
   };
 
   if (loading) {
@@ -179,7 +181,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     );
   }
 
-  const todaySchedule = getTodaySchedule();
+  const todayScheduleText = getTodayScheduleText();
   const currentDay = getCurrentDay();
 
   return (
@@ -394,9 +396,9 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
                 <Ionicons name="time-outline" size={20} color={COLORS.primary} />
                 <View style={styles.scheduleHeaderInfo}>
                   <Text style={styles.sectionTitle}>Horarios</Text>
-                  {todaySchedule && (
+                  {todayScheduleText && (
                     <Text style={styles.todaySchedulePreview}>
-                      Hoy: {todaySchedule.closed ? 'Cerrado' : `${todaySchedule.open} - ${todaySchedule.close}`}
+                      Hoy: {todayScheduleText}
                     </Text>
                   )}
                 </View>
@@ -446,7 +448,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
                       styles.scheduleHours,
                       currentDay === day && styles.scheduleHoursToday,
                     ]}>
-                      {hours.closed ? 'Cerrado' : `${hours.open} - ${hours.close}`}
+                      {formatScheduleShifts(hours)}
                     </Text>
                   </View>
                 ))}

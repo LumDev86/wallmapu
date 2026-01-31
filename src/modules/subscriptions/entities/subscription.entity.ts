@@ -22,6 +22,11 @@ export enum SubscriptionPlan {
   PREMIUM = 'premium',     // Futuro: CRM, dashboard web
 }
 
+export enum BillingCycle {
+  MONTHLY = 'monthly',
+  QUARTERLY = 'quarterly',
+}
+
 export enum SubscriptionStatus {
   PENDING = 'pending',
   ACTIVE = 'active',
@@ -63,6 +68,13 @@ export class Subscription {
 
   @Column({ type: 'timestamp', nullable: true })
   nextPaymentDate: Date;
+
+  @Column({
+    type: 'enum',
+    enum: BillingCycle,
+    default: BillingCycle.MONTHLY,
+  })
+  billingCycle: BillingCycle;
 
   @Column({ default: true })
   autoRenew: boolean;

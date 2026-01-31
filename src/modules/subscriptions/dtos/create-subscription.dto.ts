@@ -1,6 +1,6 @@
-import { IsEnum, IsOptional, IsBoolean } from 'class-validator';
+import { IsEnum, IsOptional, IsBoolean, IsIn } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { SubscriptionPlan } from '../entities/subscription.entity';
+import { SubscriptionPlan, BillingCycle } from '../entities/subscription.entity';
 
 export class CreateSubscriptionDto {
   @ApiProperty({
@@ -16,6 +16,16 @@ export class CreateSubscriptionDto {
     required: false,
     description: 'Si la suscripción debe renovarse automáticamente',
   })
+  @ApiProperty({
+    enum: BillingCycle,
+    example: BillingCycle.MONTHLY,
+    required: false,
+    description: 'Ciclo de facturación: mensual o trimestral (10% descuento)',
+  })
+  @IsOptional()
+  @IsEnum(BillingCycle)
+  billingCycle?: BillingCycle;
+
   @IsOptional()
   @IsBoolean()
   autoRenew?: boolean;

@@ -3,7 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Between, LessThanOrEqual, MoreThanOrEqual, In } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 
-import { Subscription, SubscriptionStatus, SubscriptionPlan } from '../entities/subscription.entity';
+import { Subscription, SubscriptionStatus, SubscriptionPlan, BillingCycle } from '../entities/subscription.entity';
 import { Shop } from '../../shops/entities/shop.entity';
 import { ShopStatus } from '../../shops/entities/shop.entity';
 
@@ -27,6 +27,24 @@ export class SubscriptionsService {
     basic: 9999,       // Funciones básicas
     advanced: 14999,   // Destacado en mapa, prioridad búsqueda, estadísticas
     premium: 19999,    // Futuro: CRM, dashboard web
+  };
+
+  // Precios trimestrales (x3 meses - 10% descuento)
+  private readonly PLAN_QUARTERLY_PRICES: Record<string, number> = {
+    retailer: 26997,    // 9999 * 3 * 0.9
+    wholesaler: 26997,
+    basic: 26997,       // 9999 * 3 * 0.9
+    advanced: 40497,    // 14999 * 3 * 0.9
+    premium: 53997,     // 19999 * 3 * 0.9
+  };
+
+  // Precios de test trimestrales
+  private readonly PLAN_QUARTERLY_PRICES_TEST: Record<string, number> = {
+    retailer: 3,
+    wholesaler: 3,
+    basic: 3,
+    advanced: 5,
+    premium: 8,
   };
 
   // Características por plan
@@ -60,12 +78,16 @@ export class SubscriptionsService {
   // 🔵 CREATE SUBSCRIPTION — Genera la preferencia de pago
   // -------------------------------------------------------------
   async create(dto: CreateSubscriptionDto, user: User) {
-    const amount = this.PLAN_PRICES[dto.plan];
+    const billingCycle = dto.billingCycle || BillingCycle.MONTHLY;
+    const amount = billingCycle === BillingCycle.QUARTERLY
+      ? this.PLAN_QUARTERLY_PRICES[dto.plan]
+      : this.PLAN_PRICES[dto.plan];
 
     const subscriptionData: Partial<Subscription> = {
       plan: dto.plan,
       userId: user.id,
       amount,
+      billingCycle,
       status: SubscriptionStatus.PENDING,
       autoRenew: dto.autoRenew ?? true,
     };
@@ -110,12 +132,15 @@ export class SubscriptionsService {
     // Si se especifica un plan diferente (activación manual), actualizarlo
     if (data.plan && data.plan !== sub.plan) {
       sub.plan = data.plan;
-      // Actualizar el monto según el plan
-      sub.amount = this.PLAN_PRICES[data.plan];
+      // Actualizar el monto según el plan y ciclo de facturación
+      sub.amount = sub.billingCycle === BillingCycle.QUARTERLY
+        ? this.PLAN_QUARTERLY_PRICES[data.plan]
+        : this.PLAN_PRICES[data.plan];
     }
 
     const next = new Date();
-    next.setDate(next.getDate() + 30);
+    const daysToAdd = sub.billingCycle === BillingCycle.QUARTERLY ? 90 : 30;
+    next.setDate(next.getDate() + daysToAdd);
     sub.nextPaymentDate = next;
 
     await this.subsRepo.save(sub);
@@ -636,6 +661,7 @@ export class SubscriptionsService {
           id: 'basic',
           name: 'Básico',
           price: this.PLAN_PRICES.basic,
+          quarterlyPrice: this.PLAN_QUARTERLY_PRICES.basic,
           currency: 'ARS',
           description: 'Plan básico para comenzar tu negocio en wallmapu',
           features: [
@@ -652,6 +678,7 @@ export class SubscriptionsService {
           id: 'advanced',
           name: 'Avanzado',
           price: this.PLAN_PRICES.advanced,
+          quarterlyPrice: this.PLAN_QUARTERLY_PRICES.advanced,
           currency: 'ARS',
           description: 'Más visibilidad y herramientas para hacer crecer tu negocio',
           features: [
@@ -668,6 +695,7 @@ export class SubscriptionsService {
           id: 'premium',
           name: 'Premium',
           price: this.PLAN_PRICES.premium,
+          quarterlyPrice: this.PLAN_QUARTERLY_PRICES.premium,
           currency: 'ARS',
           description: 'La experiencia completa para profesionales',
           features: [

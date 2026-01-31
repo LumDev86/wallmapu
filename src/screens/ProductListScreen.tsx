@@ -350,6 +350,9 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
                 ]}
                 onPress={() => handleCategoryPress(item.id)}
               >
+                  {item.icon ? (
+                  <Text style={styles.categoryChipIcon}>{item.icon}</Text>
+                ) : null}
                 <Text
                   style={[
                     styles.categoryChipText,
@@ -566,11 +569,17 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   categoryChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
     backgroundColor: '#F0F0F0',
     marginRight: 8,
+  },
+  categoryChipIcon: {
+    fontSize: 16,
   },
   categoryChipActive: {
     backgroundColor: COLORS.primary,

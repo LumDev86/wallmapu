@@ -86,4 +86,13 @@ export class FilterProductsDto {
   @IsNumber()
   @Min(0)
   maxPrice?: number;
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Incluir productos inactivos (para dueños)',
+  })
+  @IsOptional()
+  @Type(() => Boolean)
+  @IsBoolean()
+  includeInactive?: boolean;
 }

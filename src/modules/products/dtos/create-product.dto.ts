@@ -2,6 +2,7 @@ import {
   IsString,
   IsNumber,
   IsOptional,
+  IsBoolean,
   MinLength,
   Min,
   IsUUID,
@@ -145,4 +146,12 @@ export class CreateProductDto {
   @IsString({ each: true, message: 'Cada imagen debe ser una URL válida' })
   @ArrayMaxSize(5, { message: 'Máximo 5 imágenes permitidas' })
   images?: string[];
+
+  @ApiPropertyOptional({
+    example: true,
+    description: 'Estado activo del producto',
+  })
+  @IsOptional()
+  @IsBoolean()
+  isActive?: boolean;
 }

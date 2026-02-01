@@ -148,6 +148,7 @@ export class ProductsController {
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'categoryId', required: false, type: String })
   @ApiQuery({ name: 'inStock', required: false, type: Boolean })
+  @ApiQuery({ name: 'includeInactive', required: false, type: Boolean })
   @ApiResponse({ status: 200, description: 'Catálogo del local' })
   findByShop(
     @Param('shopId') shopId: string,

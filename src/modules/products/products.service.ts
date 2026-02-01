@@ -205,7 +205,9 @@ export class ProductsService {
     const query = this.productRepository.createQueryBuilder('product');
 
     query.andWhere('product.shopId = :shopId', { shopId });
-    query.andWhere('product.isActive = :isActive', { isActive: true });
+    if (!filters.includeInactive) {
+      query.andWhere('product.isActive = :isActive', { isActive: true });
+    }
 
     if (filters.inStock) {
       query.andWhere('product.stock > 0');

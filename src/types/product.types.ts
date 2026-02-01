@@ -11,6 +11,8 @@ export interface Product {
   images: string[];
   isActive: boolean;
   shopId: string;
+  shopCode?: string;
+  productCode?: string;
   categoryId: string;
   createdAt: string;
   updatedAt: string;

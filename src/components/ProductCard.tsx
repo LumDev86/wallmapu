@@ -42,6 +42,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       )}
       <View style={styles.info}>
         <Text style={styles.name} numberOfLines={2}>{product.name}</Text>
+        {product.shopCode && product.productCode && (
+          <Text style={styles.productCode}>{product.shopCode}-{product.productCode}</Text>
+        )}
         {showShopName && product.shop?.name && (
           <Text style={styles.shopName} numberOfLines={1}>{product.shop.name}</Text>
         )}
@@ -119,6 +122,11 @@ const styles = StyleSheet.create({
   },
   shopName: {
     fontSize: 12,
+    color: '#999',
+    marginBottom: 2,
+  },
+  productCode: {
+    fontSize: 10,
     color: '#999',
     marginBottom: 2,
   },

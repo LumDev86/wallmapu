@@ -325,6 +325,12 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
           {/* Información del producto */}
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Información del Producto</Text>
+            {product.shopCode && product.productCode && (
+              <View style={styles.infoRow}>
+                <Text style={styles.infoLabel}>Código:</Text>
+                <Text style={styles.infoValue}>{product.shopCode}-{product.productCode}</Text>
+              </View>
+            )}
             <View style={styles.infoRow}>
               <Text style={styles.infoLabel}>SKU:</Text>
               <Text style={styles.infoValue}>{product.sku || 'N/A'}</Text>

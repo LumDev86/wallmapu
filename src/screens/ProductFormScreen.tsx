@@ -197,7 +197,7 @@ const ProductFormScreen: React.FC<ProductFormScreenProps> = ({ navigation, route
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ['images'],
         allowsMultipleSelection: true,
         selectionLimit: 5 - totalImages,
         quality: 0.8,

@@ -1115,7 +1115,7 @@ export const bannerService = {
     // Si hay imagen, subirla a Supabase Storage
     if (data.image) {
       try {
-        imageUrl = await uploadImage(data.image, 'banners');
+        imageUrl = await uploadImage(data.image.uri, 'banner-request', {});
         console.log('📷 Imagen del banner subida:', imageUrl);
       } catch (error) {
         console.error('Error subiendo imagen del banner:', error);

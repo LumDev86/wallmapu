@@ -34,7 +34,7 @@ import logger from '../utils/logger';
 type NavigationProp = NativeStackNavigationProp<MainStackParamList>;
 
 const HomeScreen = () => {
-  const { user } = useAuth();
+  const { user, hasActiveSubscription } = useAuth();
   const { getTotalItems } = useCart();
   const navigation = useNavigation<NavigationProp>();
 
@@ -60,6 +60,7 @@ const HomeScreen = () => {
   const [deviceLocation, setDeviceLocation] = useState<Location.LocationObject | null>(null);
   const [userShopCategory, setUserShopCategory] = useState<string | undefined>(undefined);
   const [userShopLocation, setUserShopLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [myShop, setMyShop] = useState<Shop | null>(null);
   const mapRef = React.useRef<any>(null);
 
   // Obtener la tienda del usuario si es minorista o mayorista
@@ -67,17 +68,18 @@ const HomeScreen = () => {
     const fetchUserShop = async () => {
       if (user?.role === 'retailer' || user?.role === 'wholesaler') {
         try {
-          const myShop = await shopService.getMyShop();
-          if (myShop?.category) {
-            setUserShopCategory(myShop.category);
+          const fetchedShop = await shopService.getMyShop();
+          if (fetchedShop?.category) {
+            setUserShopCategory(fetchedShop.category);
           }
-          // Guardar la ubicación de la tienda para centrar el mapa
-          if (myShop?.latitude && myShop?.longitude) {
+          setMyShop(fetchedShop || null);
+          // Guardar la ubicación de la tienda
+          if (fetchedShop?.latitude && fetchedShop?.longitude) {
             setUserShopLocation({
-              latitude: typeof myShop.latitude === 'string' ? parseFloat(myShop.latitude) : myShop.latitude,
-              longitude: typeof myShop.longitude === 'string' ? parseFloat(myShop.longitude) : myShop.longitude,
+              latitude: typeof fetchedShop.latitude === 'string' ? parseFloat(fetchedShop.latitude) : fetchedShop.latitude,
+              longitude: typeof fetchedShop.longitude === 'string' ? parseFloat(fetchedShop.longitude) : fetchedShop.longitude,
             });
-            logger.debug('📍 Ubicación de la tienda del usuario:', myShop.latitude, myShop.longitude);
+            logger.debug('📍 Ubicación de la tienda del usuario:', fetchedShop.latitude, fetchedShop.longitude);
           }
         } catch (error) {
           logger.debug('No se pudo obtener la tienda del usuario (puede que no tenga tienda aún)');
@@ -168,42 +170,28 @@ const HomeScreen = () => {
     getDeviceLocation();
   }, []);
 
-  // Centrar el mapa: priorizar ubicación de tienda para vendors, sino ubicación del dispositivo
-  useEffect(() => {
-    // Si el usuario tiene tienda, centrar en la tienda
-    if (userShopLocation && mapRef.current) {
-      setTimeout(() => {
-        if (mapRef.current) {
-          mapRef.current.animateToRegion({
-            latitude: userShopLocation.latitude,
-            longitude: userShopLocation.longitude,
-            latitudeDelta: MAP_ZOOM.default,
-            longitudeDelta: MAP_ZOOM.default,
-          }, 800);
-          logger.debug('📍 Mapa centrado en la tienda del usuario');
-        }
-      }, 800);
-    }
-    // Si no tiene tienda pero tiene ubicación del dispositivo, centrar en el dispositivo
-    else if (deviceLocation && mapRef.current) {
-      setTimeout(() => {
-        if (mapRef.current) {
-          mapRef.current.animateToRegion({
-            latitude: deviceLocation.coords.latitude,
-            longitude: deviceLocation.coords.longitude,
-            latitudeDelta: MAP_ZOOM.default,
-            longitudeDelta: MAP_ZOOM.default,
-          }, 800);
-          logger.debug('📍 Mapa centrado en la ubicación del usuario');
-        }
-      }, 800);
-    }
-  }, [deviceLocation, userShopLocation]);
+  // Centrar el mapa siempre en la ubicación GPS del usuario (tiempo real)
+  const [mapRegion, setMapRegion] = useState<{
+    latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number;
+  } | null>(null);
 
   useEffect(() => {
-    // Cargar datos cuando cambie el rol o cuando se obtenga/actualice la ubicación GPS
+    if (!deviceLocation) return;
+
+    const region = {
+      latitude: deviceLocation.coords.latitude,
+      longitude: deviceLocation.coords.longitude,
+      latitudeDelta: MAP_ZOOM.default,
+      longitudeDelta: MAP_ZOOM.default,
+    };
+    setMapRegion(region);
+    logger.debug('📍 Región del mapa actualizada con GPS del usuario');
+  }, [deviceLocation]);
+
+  useEffect(() => {
+    // Cargar datos cuando cambie el rol, ubicación GPS o tienda propia
     fetchClientData();
-  }, [user?.role, deviceLocation]);
+  }, [user?.role, deviceLocation, myShop]);
 
   // Fetch data para home
   const fetchClientData = async () => {
@@ -234,20 +222,17 @@ const HomeScreen = () => {
       };
 
       // Filtrar tiendas según el rol del usuario
+      // Todos ven tiendas gratis. Solo tiendas con suscripción activa aparecen (status: 'active')
       if (isRetailer) {
-        // Minoristas ven solo tiendas mayoristas (para abastecerse)
         shopParams.type = 'wholesaler';
-        logger.debug('👤 Usuario minorista - mostrando solo tiendas mayoristas');
+        logger.debug('👤 Usuario minorista - mostrando tiendas mayoristas');
       } else {
-        // Clientes ven solo tiendas minoristas (para comprar)
         shopParams.type = 'retailer';
-        logger.debug('👤 Usuario cliente - mostrando solo tiendas minoristas');
+        logger.debug(`👤 Usuario ${isWholesaler ? 'mayorista' : 'cliente'} - mostrando tiendas minoristas`);
       }
 
-      // Mayoristas no ven tiendas destacadas, solo sus estadísticas
       const nearbyRes = await shopService.getAll(shopParams);
 
-      // Solo obtener tiendas destacadas para clientes y minoristas
       let featuredRes = { data: [] as Shop[] };
       if (!isWholesaler) {
         const featuredParams = {
@@ -285,6 +270,11 @@ const HomeScreen = () => {
       // Guardar estadísticas
       setTotalShops(nearbyRes.pagination?.total || nearbyRes.data.length);
       setTotalShopsInRadius(shopsWithDistance.length);
+
+      // Incluir la tienda propia del usuario (mayorista/minorista) si no está en el listado
+      if (myShop && !shopsWithDistance.find((s: any) => s.id === myShop.id)) {
+        shopsWithDistance.unshift(myShop as any);
+      }
 
       // Tomar solo las primeras para mostrar
       setNearbyShops(shopsWithDistance.slice(0, 10));
@@ -481,9 +471,8 @@ const HomeScreen = () => {
               ref={mapRef}
               shops={nearbyShops}
               userLocation={
-                // Prioridad: 1) Ubicación de la tienda, 2) Ubicación del dispositivo, 3) Ubicación del perfil
-                userShopLocation ? userShopLocation
-                : deviceLocation ? {
+                // Ubicación GPS en tiempo real del usuario
+                deviceLocation ? {
                     latitude: deviceLocation.coords.latitude,
                     longitude: deviceLocation.coords.longitude,
                   }
@@ -495,11 +484,13 @@ const HomeScreen = () => {
               userRole={user?.role}
               userShopCategory={userShopCategory}
               initialRegion={{
-                latitude: userShopLocation?.latitude || deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
-                longitude: userShopLocation?.longitude || deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),
+                latitude: FALLBACK_COORDINATES.latitude,
+                longitude: FALLBACK_COORDINATES.longitude,
                 latitudeDelta: MAP_ZOOM.default,
                 longitudeDelta: MAP_ZOOM.default,
               }}
+              region={mapRegion || undefined}
+              myShopId={myShop?.id || null}
               style={styles.miniMap}
               onShopPress={(shop) => navigation.navigate('ShopDetail', { shopId: shop.id })}
               showCallouts={true}
@@ -734,7 +725,8 @@ const styles = StyleSheet.create({
     marginBottom: 25,
   },
   bannerScrollContent: {
-    paddingHorizontal: 0,
+    flexGrow: 1,
+    justifyContent: 'center',
   },
   banner: {
     width: Dimensions.get('window').width - 40,

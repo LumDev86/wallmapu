@@ -57,6 +57,7 @@ interface MapComponentProps {
   onShopPress?: (shop: ShopWithDistance) => void;
   onMapPress?: () => void;
   onRegionChangeComplete?: (region: MapRegion) => void;
+  onMapReady?: () => void;
   showCallouts?: boolean;
   selectedShopId?: string | null;
   myShopId?: string | null;
@@ -78,6 +79,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
   onShopPress,
   onMapPress,
   onRegionChangeComplete,
+  onMapReady,
   showCallouts = true,
   selectedShopId,
   myShopId = null,
@@ -133,6 +135,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
       toolbarEnabled={false}
       mapType="standard"
       customMapStyle={CLEAN_MAP_STYLE}
+      onMapReady={onMapReady}
       onPress={onMapPress}
     >
       {/* Marcador de ubicación del usuario */}

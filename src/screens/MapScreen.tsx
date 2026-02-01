@@ -53,7 +53,7 @@ interface UnifiedSearchResults {
 
 const MapScreen = () => {
   const navigation = useNavigation<NavigationProp>();
-  const { user } = useAuth();
+  const { user, hasActiveSubscription } = useAuth();
   const { getTotalItems } = useCart();
 
   // Solo los mayoristas NO deben ver el carrito (solo venden)
@@ -365,17 +365,16 @@ const MapScreen = () => {
     try {
       setShopsLoading(true);
 
-      // Filtrar tiendas según el rol del usuario
+      // Todos ven tiendas gratis. Solo tiendas con suscripción activa aparecen (status: 'active')
       const isRetailer = user?.role === 'retailer';
       const shopType = isRetailer ? 'wholesaler' : 'retailer';
-
-      console.log(`👤 MapScreen - Usuario ${isRetailer ? 'minorista' : 'cliente'} - mostrando tiendas ${shopType === 'wholesaler' ? 'mayoristas' : 'minoristas'}`);
+      console.log(`👤 MapScreen - mostrando tiendas ${shopType}`);
 
       const response = await shopService.getAll({
         page: 1,
         limit: 100,
-        status: 'active', // Solo tiendas con suscripción activa
-        type: shopType // Filtrar por tipo según rol del usuario
+        status: 'active',
+        type: shopType
       });
 
       // Usar ubicación pasada como parámetro, o del estado, o del usuario

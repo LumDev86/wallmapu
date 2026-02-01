@@ -28,7 +28,7 @@ const BUCKET_NAME = 'Wall-MapuApi';
  *     └── {categoryId}/icon_{timestamp}.{ext}
  */
 
-export type ImageType = 'user-profile' | 'shop-logo' | 'shop-banner' | 'product' | 'category';
+export type ImageType = 'user-profile' | 'shop-logo' | 'shop-banner' | 'product' | 'category' | 'banner-request';
 
 interface UploadOptions {
   userId?: string;
@@ -71,6 +71,9 @@ const generateStoragePath = (
     case 'category':
       if (!options.categoryId) throw new Error('categoryId is required for category');
       return `categories/${options.categoryId}/icon_${timestamp}.${extension}`;
+
+    case 'banner-request':
+      return `banners/requests/banner_${timestamp}.${extension}`;
 
     default:
       throw new Error(`Unknown image type: ${type}`);

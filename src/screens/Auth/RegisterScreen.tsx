@@ -17,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../utils/errorHandling';
 import PhoneInput from '../../components/PhoneInput';
+import * as Location from 'expo-location';
 import { COLORS } from '../../constants/colors';
 import { UserRole } from '../../types/auth.types';
 
@@ -96,6 +97,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
 
 
       const result = await register(registrationData);
+
+      // Solicitar permiso de ubicación GPS después del registro
+      await Location.requestForegroundPermissionsAsync();
 
       // Para tiendas, mostrar mensaje de éxito
       // Para clientes, la navegación a CompleteProfile es automática via AuthContext

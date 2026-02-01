@@ -44,8 +44,10 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
   // Verificar si tiene suscripción activa
   const hasActiveSubscription = subscription?.status === 'active';
-  // Verificar si tiene plan Wholesaler (único plan que permite banners)
-  const canRequestBanner = hasActiveSubscription && subscription?.plan === 'wholesaler';
+  // Planes que permiten banners y estadísticas avanzadas
+  const advancedPlans = ['advanced', 'premium', 'wholesaler'];
+  const canRequestBanner = hasActiveSubscription && advancedPlans.includes(subscription?.plan || '');
+  const hasAdvancedStats = canRequestBanner;
 
   // Handler para solicitar banner
   const handleRequestBanner = () => {
@@ -62,8 +64,8 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
     }
     if (!canRequestBanner) {
       Alert.alert(
-        'Plan Mayorista requerido',
-        'Solo los usuarios con plan Mayorista pueden solicitar banners destacados. ¿Deseas actualizar tu plan?',
+        'Plan Avanzado requerido',
+        'Necesitas el plan Avanzado o superior para solicitar banners destacados. ¿Deseas actualizar tu plan?',
         [
           { text: 'Cancelar', style: 'cancel' },
           { text: 'Actualizar plan', onPress: () => navigation.navigate('Subscription') },
@@ -277,7 +279,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Text style={styles.statNumber}>{totalProducts}</Text>
                   <Text style={styles.statLabel}>Productos</Text>
                 </View>
-                {/* Estadísticas avanzadas - Solo Plan Mayorista */}
+                {/* Estadísticas avanzadas - Plan Avanzado o superior */}
                 {canRequestBanner ? (
                   <>
                     <View style={styles.statCard}>
@@ -329,7 +331,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                 >
                   <Ionicons name="sparkles" size={16} color={COLORS.primary} />
                   <Text style={styles.upgradeHintText}>
-                    Mejora al Plan Mayorista para ver estadísticas avanzadas
+                    Mejora al Plan Avanzado para ver estadísticas avanzadas
                   </Text>
                 </TouchableOpacity>
               )}
@@ -385,7 +387,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
               </View>
 
-              {/* Botón Solicitar Banner - ancho completo (solo Plan Mayorista) */}
+              {/* Botón Solicitar Banner - ancho completo (Plan Avanzado o superior) */}
               <TouchableOpacity
                 style={[
                   styles.quickActionCardFull,
@@ -399,7 +401,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                 <View style={styles.quickActionFullTextContainer}>
                   <Text style={styles.quickActionText}>Solicitar Banner</Text>
                   <Text style={styles.quickActionSubtext}>
-                    {canRequestBanner ? 'Promociona tu tienda en el Home' : 'Exclusivo Plan Mayorista'}
+                    {canRequestBanner ? 'Promociona tu tienda en el Home' : 'Exclusivo Plan Avanzado'}
                   </Text>
                 </View>
                 {!canRequestBanner && (

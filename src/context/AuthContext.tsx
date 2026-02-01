@@ -2,7 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useRef, ReactNod
 import { Platform } from 'react-native';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
-import { authService } from '../services/api';
+import { authService, subscriptionService } from '../services/api';
 import { registerForPushNotificationsAsync, savePushToken } from '../services/notifications';
 import { User, LoginRequest, RegisterRequest } from '../types/auth.types';
 
@@ -13,12 +13,14 @@ interface AuthContextData {
   showWelcome: boolean;
   isNewUser: boolean;
   isGoogleSignInAvailable: boolean;
+  hasActiveSubscription: boolean;
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<{ needsCompletion: boolean }>;
   loginWithGoogle: () => Promise<void>;
   logout: () => Promise<void>;
   clearData: () => Promise<void>;
   refreshUser: () => Promise<void>;
+  refreshSubscription: () => Promise<void>;
   setNeedsProfileCompletion: (value: boolean) => void;
   hideWelcome: () => void;
 }
@@ -32,6 +34,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [showWelcome, setShowWelcome] = useState(false);
   const [isNewUser, setIsNewUser] = useState(false);
   const [isGoogleSignInAvailable, setIsGoogleSignInAvailable] = useState(false);
+  const [hasActiveSubscription, setHasActiveSubscription] = useState(false);
   const notificationListener = useRef<Notifications.EventSubscription>();
   const responseListener = useRef<Notifications.EventSubscription>();
 
@@ -70,6 +73,33 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  const checkSubscription = async (currentUser: User | null) => {
+    if (!currentUser) {
+      setHasActiveSubscription(false);
+      return;
+    }
+    // Si el backend ya envía subscriptionStatus en el user, usarlo directamente
+    if (currentUser.subscriptionStatus) {
+      setHasActiveSubscription(currentUser.subscriptionStatus === 'active');
+      return;
+    }
+    // Fallback: para clientes usar hasSubscription, para comerciantes consultar API
+    if (currentUser.role === 'client') {
+      setHasActiveSubscription(!!currentUser.hasSubscription);
+    } else {
+      try {
+        const sub = await subscriptionService.getMySubscription();
+        setHasActiveSubscription(sub?.status === 'active');
+      } catch {
+        setHasActiveSubscription(false);
+      }
+    }
+  };
+
+  const refreshSubscription = async () => {
+    await checkSubscription(user);
+  };
+
   const initializeAuth = async () => {
     try {
       // NO configurar Google Sign-In en Expo Go (no tiene módulos nativos)
@@ -102,6 +132,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         try {
           const validatedUser = await authService.getMe();
           setUser(validatedUser);
+          await checkSubscription(validatedUser);
           registerPushToken();
         } catch {
           await authService.clearStorage();
@@ -119,6 +150,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const response = await authService.login(data);
       setUser(response.user);
+      await checkSubscription(response.user);
       setIsNewUser(false);
       setShowWelcome(true);
       registerPushToken();
@@ -170,7 +202,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       if (idToken) {
         const response = await authService.loginWithGoogle(idToken);
         setUser(response.user);
-        // Asumimos que es usuario existente con Google (login)
+        await checkSubscription(response.user);
         setIsNewUser(false);
         setShowWelcome(true);
         registerPushToken();
@@ -186,6 +218,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       await authService.logout();
       setUser(null);
+      setHasActiveSubscription(false);
     } catch {
       // Error logging out
     }
@@ -204,6 +237,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       const updatedUser = await authService.getMe();
       setUser(updatedUser);
+      await checkSubscription(updatedUser);
     } catch (error) {
       // Error refreshing user
     }
@@ -221,12 +255,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       showWelcome,
       isNewUser,
       isGoogleSignInAvailable,
+      hasActiveSubscription,
       login,
       register,
       loginWithGoogle,
       logout,
       clearData,
       refreshUser,
+      refreshSubscription,
       setNeedsProfileCompletion,
       hideWelcome
     }}>

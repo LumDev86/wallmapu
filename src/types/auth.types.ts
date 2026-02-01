@@ -19,6 +19,7 @@ export interface User {
   createdAt: string;
   updatedAt: string;
   hasSubscription?: boolean;
+  subscriptionStatus?: 'pending' | 'active' | 'expired' | 'cancelled' | 'failed' | null;
   bannerImage?: string;
 }
 

@@ -359,6 +359,7 @@ export const productService = {
       inStock?: boolean;
       minPrice?: number;
       maxPrice?: number;
+      includeInactive?: boolean;
     }
   ): Promise<ProductsResponse> => {
     const response = await api.get<ProductsResponse>(`/products/shop/${shopId}`, { params });

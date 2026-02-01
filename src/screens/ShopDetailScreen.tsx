@@ -51,18 +51,27 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   }, [shopId]);
 
   // Registrar vista de la tienda (incrementar contador de clicks)
+  // Solo para usuarios que NO son dueños de esta tienda
   useEffect(() => {
     const registerShopView = async () => {
-      console.log('🟦 [TRACKING] Iniciando registro de vista para shop:', shopId);
+      // Si es vendedor, verificar si es su propia tienda para no inflar métricas
+      if (user?.role === 'retailer' || user?.role === 'wholesaler') {
+        try {
+          const myShop = await shopService.getMyShop();
+          if (myShop.id === shopId) {
+            console.log('🟦 [TRACKING] Vista de dueño, no se registra click');
+            return;
+          }
+        } catch {
+          // No tiene tienda, continuar con el tracking
+        }
+      }
+
       try {
         const result = await shopService.incrementClick(shopId);
         console.log('✅ [TRACKING] Click registrado exitosamente:', JSON.stringify(result, null, 2));
       } catch (error) {
         console.error('❌ [TRACKING] Error registrando vista:', error);
-        if (error.response) {
-          console.error('❌ [TRACKING] Response data:', error.response.data);
-          console.error('❌ [TRACKING] Response status:', error.response.status);
-        }
       }
     };
 

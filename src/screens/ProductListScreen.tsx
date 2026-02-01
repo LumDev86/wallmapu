@@ -65,6 +65,10 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   // - Sin categoryId (catálogo completo) → sin filtro
   const effectiveCategoryId = selectedSubcategory || null;
 
+  // Obtener los IDs de subcategorías de una categoría padre seleccionada
+  // (para filtrar client-side cuando se selecciona una categoría padre desde los chips)
+  const [selectedParentSubcategoryIds, setSelectedParentSubcategoryIds] = useState<string[]>([]);
+
   useEffect(() => {
     fetchCategories();
   }, []);
@@ -138,11 +142,16 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         setLoadingMore(true);
       }
 
+      // Si se seleccionó una categoría padre (tiene subcategorías), no enviar categoryId
+      // al backend — se filtrará client-side por subcategorías
+      const shouldSendCategoryId = effectiveCategoryId && selectedParentSubcategoryIds.length === 0;
+
       const params: any = {
         page,
         limit: PRODUCTS_PER_PAGE,
-        ...(effectiveCategoryId && { categoryId: effectiveCategoryId }),
+        ...(shouldSendCategoryId && { categoryId: effectiveCategoryId }),
         ...(searchQuery && { search: searchQuery }),
+        ...(isOwner && { includeInactive: true }),
       };
 
       let response;
@@ -160,6 +169,16 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       if (categoryId && !selectedSubcategory && subcategoryIds.length > 0) {
         const filtered = newProducts.filter(p =>
           subcategoryIds.includes(p.categoryId) || subcategoryIds.includes(p.category?.id)
+        );
+        newProducts = filtered;
+        total = newProducts.length;
+      }
+
+      // Si se seleccionó una categoría padre desde los chips (catálogo completo),
+      // filtrar client-side por sus subcategorías
+      if (selectedParentSubcategoryIds.length > 0) {
+        const filtered = newProducts.filter(p =>
+          selectedParentSubcategoryIds.includes(p.categoryId) || selectedParentSubcategoryIds.includes(p.category?.id)
         );
         newProducts = filtered;
         total = newProducts.length;
@@ -194,10 +213,59 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     fetchProducts(1, true);
-  }, [selectedSubcategory, searchQuery]);
+  }, [selectedSubcategory, searchQuery, selectedParentSubcategoryIds]);
 
   const handleCategoryPress = (catId: string | null) => {
-    setSelectedSubcategory(selectedSubcategory === catId ? null : catId);
+    if (selectedSubcategory === catId) {
+      setSelectedSubcategory(null);
+      setSelectedParentSubcategoryIds([]);
+      return;
+    }
+    setSelectedSubcategory(catId);
+
+    // Si no hay categoryId en route (catálogo completo), el chip puede ser una categoría padre.
+    // Buscar sus subcategorías para filtrar client-side.
+    if (!categoryId && catId) {
+      const selected = categories.find(c => c.id === catId);
+      const subIds = selected?.subcategories
+        ?.filter(s => s.isActive !== false)
+        .map(s => s.id) || [];
+      setSelectedParentSubcategoryIds(subIds);
+    } else {
+      setSelectedParentSubcategoryIds([]);
+    }
+  };
+
+  const handleDeleteProduct = (productId: string) => {
+    Alert.alert(
+      'Eliminar producto',
+      '¿Estás seguro de que deseas eliminar este producto? Esta acción no se puede deshacer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Eliminar',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await productService.delete(productId);
+              setProducts(prev => prev.filter(p => p.id !== productId));
+              setTotalProducts(prev => prev - 1);
+            } catch (error: any) {
+              Alert.alert('Error', error.response?.data?.message || 'No se pudo eliminar el producto');
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  const handleToggleActive = async (product: Product) => {
+    try {
+      const updated = await productService.update(product.id, { isActive: !product.isActive });
+      setProducts(prev => prev.map(p => p.id === product.id ? { ...p, isActive: !p.isActive } : p));
+    } catch (error: any) {
+      Alert.alert('Error', error.response?.data?.message || 'No se pudo actualizar el producto');
+    }
   };
 
   const handleAddToCart = async (product: Product) => {
@@ -252,20 +320,14 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
 
   const renderProductCard = ({ item: product }: { item: Product }) => (
     <TouchableOpacity
-      style={styles.productCard}
+      style={[styles.productCard, isOwner && product.isActive === false && styles.productCardInactive]}
       onPress={() => {
         if (!product.id) {
           Alert.alert('Error', 'Este producto no tiene un identificador válido');
           return;
         }
 
-        // Si es el dueño de la tienda, ir directo a editar
-        // Si no es el dueño, ir a ver el detalle
-        if (isOwner) {
-          navigation.navigate('EditProduct', { productId: product.id });
-        } else {
-          navigation.navigate('ProductDetail', { productId: product.id });
-        }
+        navigation.navigate('ProductDetail', { productId: product.id });
       }}
     >
       <View style={styles.productImageContainer}>
@@ -275,7 +337,12 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
           resizeMode="contain"
         />
       </View>
-      {product.stock <= 0 && (
+      {product.isActive === false && isOwner && (
+        <View style={styles.inactiveBadge}>
+          <Text style={styles.inactiveBadgeText}>Inactivo</Text>
+        </View>
+      )}
+      {product.stock <= 0 && product.isActive !== false && (
         <View style={styles.outOfStockBadge}>
           <Text style={styles.outOfStockText}>Agotado</Text>
         </View>
@@ -283,6 +350,11 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       <Text style={styles.productName} numberOfLines={2}>
         {product.name}
       </Text>
+      {product.category?.name && (
+        <Text style={styles.categoryName} numberOfLines={1}>
+          {product.category.name}
+        </Text>
+      )}
       {!shopId && product.shop?.name && (
         <Text style={styles.shopName} numberOfLines={1}>
           {product.shop.name}
@@ -304,7 +376,41 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
           </>
         );
       })()}
-      {canAddToCart && !isOwner && (
+      {isOwner ? (
+        <View style={styles.ownerActions}>
+          <TouchableOpacity
+            style={styles.ownerActionBtn}
+            onPress={(e) => {
+              e.stopPropagation?.();
+              navigation.navigate('EditProduct', { productId: product.id });
+            }}
+          >
+            <Ionicons name="create-outline" size={18} color={COLORS.primary} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.ownerActionBtn}
+            onPress={(e) => {
+              e.stopPropagation?.();
+              handleToggleActive(product);
+            }}
+          >
+            <Ionicons
+              name={product.isActive === false ? 'eye-off-outline' : 'eye-outline'}
+              size={18}
+              color={product.isActive === false ? '#FF9800' : '#4CAF50'}
+            />
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.ownerActionBtn}
+            onPress={(e) => {
+              e.stopPropagation?.();
+              handleDeleteProduct(product.id);
+            }}
+          >
+            <Ionicons name="trash-outline" size={18} color="#F44336" />
+          </TouchableOpacity>
+        </View>
+      ) : canAddToCart && (
         product.stock > 0 ? (
           <TouchableOpacity
             style={styles.addButton}
@@ -715,6 +821,42 @@ const styles = StyleSheet.create({
   },
   addButtonDisabled: {
     backgroundColor: '#E0E0E0',
+  },
+  productCardInactive: {
+    opacity: 0.6,
+  },
+  inactiveBadge: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    backgroundColor: '#FF9800',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 4,
+    zIndex: 1,
+  },
+  inactiveBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '600',
+  },
+  categoryName: {
+    fontSize: 11,
+    color: COLORS.primary,
+    marginHorizontal: 12,
+    marginTop: 2,
+  },
+  ownerActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+    borderTopWidth: 1,
+    borderTopColor: '#F0F0F0',
+    marginTop: 8,
+  },
+  ownerActionBtn: {
+    padding: 6,
   },
   footerLoader: {
     flexDirection: 'row',

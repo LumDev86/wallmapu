@@ -59,6 +59,7 @@ interface MapComponentProps {
   onRegionChangeComplete?: (region: MapRegion) => void;
   showCallouts?: boolean;
   selectedShopId?: string | null;
+  myShopId?: string | null;
   scrollEnabled?: boolean;
   zoomEnabled?: boolean;
   pitchEnabled?: boolean;
@@ -79,6 +80,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
   onRegionChangeComplete,
   showCallouts = true,
   selectedShopId,
+  myShopId = null,
   scrollEnabled = true,
   zoomEnabled = true,
   pitchEnabled = true,
@@ -166,7 +168,8 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
         if (isNaN(lat) || isNaN(lng)) return null;
 
         const isSelected = selectedShopId === shop.id;
-        const markerColor = getMarkerColor(shop.category, shop.isOpenNow !== false);
+        const isMyShop = myShopId === shop.id;
+        const markerColor = isMyShop ? '#4285F4' : getMarkerColor(shop.category, shop.isOpenNow !== false);
 
         return (
           <Marker
@@ -180,10 +183,11 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
                 styles.shopMarker,
                 { backgroundColor: isSelected ? MARKER_COLORS.selected : markerColor },
                 isSelected && styles.shopMarkerSelected,
+                isMyShop && styles.myShopMarker,
               ]}>
                 <Ionicons
-                  name="storefront"
-                  size={isSelected ? 18 : 14}
+                  name={isMyShop ? 'home' : 'storefront'}
+                  size={isSelected || isMyShop ? 18 : 14}
                   color={COLORS.white}
                 />
               </View>
@@ -203,10 +207,10 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
                     />
                     <View style={styles.calloutInfo}>
                       <Text style={styles.calloutName} numberOfLines={1}>
-                        {shop.name}
+                        {isMyShop ? 'Mi tienda' : shop.name}
                       </Text>
                       <Text style={styles.calloutType}>
-                        {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
+                        {isMyShop ? shop.name : (shop.type === 'retailer' ? 'Minorista' : 'Mayorista')}
                       </Text>
                       {shop.distance !== undefined && (
                         <Text style={styles.calloutDistance}>
@@ -297,6 +301,13 @@ const styles = StyleSheet.create({
     height: 34,
     borderRadius: 17,
     borderWidth: 3,
+  },
+  myShopMarker: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    borderWidth: 3,
+    borderColor: COLORS.white,
   },
   shopMarkerTail: {
     width: 0,

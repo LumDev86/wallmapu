@@ -230,8 +230,8 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   style={styles.editShopBtn}
                   onPress={() => navigation.navigate('ProductList', {
                     shopId: shop.id,
-                    title: 'Mis Productos',
                     shopName: shop.name,
+                    title: 'Mis Productos',
                   })}
                 >
                   <Ionicons name="chevron-forward" size={24} color={COLORS.gray} />
@@ -353,8 +353,8 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   style={styles.quickActionCard}
                   onPress={() => navigation.navigate('ProductList', {
                     shopId: shop.id,
-                    title: 'Mis Productos',
                     shopName: shop.name,
+                    title: 'Mis Productos',
                   })}
                 >
                   <View style={[styles.quickActionIcon, { backgroundColor: '#E8F5E9' }]}>
@@ -418,16 +418,10 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Text style={styles.productCountBadge}>{totalProducts}</Text>
                 </View>
                 <View style={styles.sectionHeaderActions}>
-                  <TouchableOpacity
-                    style={styles.addProductHeaderBtn}
-                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
-                  >
-                    <Ionicons name="add" size={20} color="#fff" />
-                  </TouchableOpacity>
                   <TouchableOpacity onPress={() => navigation.navigate('ProductList', {
                     shopId: shop.id,
-                    title: 'Mis Productos',
                     shopName: shop.name,
+                    title: 'Mis Productos',
                   })}>
                     <Text style={styles.seeAllText}>Ver todos</Text>
                   </TouchableOpacity>

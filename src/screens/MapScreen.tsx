@@ -91,8 +91,10 @@ const MapScreen = () => {
   const [showSearchResults, setShowSearchResults] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
   const [updatingLocation, setUpdatingLocation] = useState(false);
+  const [currentAddress, setCurrentAddress] = useState<string | null>(null);
   const [userHasShop, setUserHasShop] = useState(false);
   const [userShopCategory, setUserShopCategory] = useState<string | undefined>(undefined);
+  const [myShop, setMyShop] = useState<Shop | null>(null);
   const mapRef = useRef<any>(null);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -105,11 +107,13 @@ const MapScreen = () => {
           // Solo si tiene tienda, marcar como dueño de tienda
           if (myShop) {
             setUserHasShop(true);
+            setMyShop(myShop);
             if (myShop.category) {
               setUserShopCategory(myShop.category);
             }
           } else {
             setUserHasShop(false);
+            setMyShop(null);
           }
         } catch (error) {
           // Si hay error (404 = no tiene tienda), no es dueño de tienda
@@ -123,6 +127,9 @@ const MapScreen = () => {
     };
     fetchUserShopInfo();
   }, [user?.role]);
+
+  // Lista de tiendas incluyendo la propia (si existe)
+  const allShops = myShop ? [myShop, ...shops.filter(s => s.id !== myShop.id)] : shops;
 
   // Bottom Sheet Animation
   const bottomSheetHeight = useRef(new Animated.Value(BOTTOM_SHEET_MID_HEIGHT)).current;
@@ -266,6 +273,29 @@ const MapScreen = () => {
       setInitialRegionSet(true);
     }
   }, [deviceLocation, initialRegionSet]);
+
+  // Reverse geocoding cuando cambia la ubicación del dispositivo
+  useEffect(() => {
+    if (!deviceLocation) return;
+    const reverseGeocode = async () => {
+      try {
+        const [result] = await Location.reverseGeocodeAsync({
+          latitude: deviceLocation.coords.latitude,
+          longitude: deviceLocation.coords.longitude,
+        });
+        if (result) {
+          // subregion tiene el partido/ciudad real, city suele traer código postal
+          const city = result.subregion || result.city || result.district;
+          const province = result.region?.replace('Provincia de ', '');
+          const parts = [city, province].filter(Boolean);
+          setCurrentAddress(parts.join(', ') || 'Ubicación actual');
+        }
+      } catch {
+        setCurrentAddress(null);
+      }
+    };
+    reverseGeocode();
+  }, [deviceLocation]);
 
   // Función para solicitar permisos y obtener ubicación del dispositivo
   const requestLocationPermission = async () => {
@@ -550,14 +580,15 @@ const MapScreen = () => {
       <View style={styles.fullMapContainer}>
         <MapComponent
           ref={mapRef}
-          shops={shops}
+          shops={allShops}
           userLocation={deviceLocation ? {
             latitude: deviceLocation.coords.latitude,
             longitude: deviceLocation.coords.longitude,
           } : null}
           userRole={user?.role}
-          userHasShop={userHasShop}
-          userShopCategory={userShopCategory}
+          userHasShop={false}
+          userShopCategory={undefined}
+          myShopId={myShop?.id || null}
           initialRegion={{
             latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
             longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),
@@ -579,16 +610,26 @@ const MapScreen = () => {
 
         {/* Header flotante sobre el mapa */}
         <View style={styles.floatingHeader}>
-          <TouchableOpacity style={styles.locationButton}>
+          <TouchableOpacity
+            style={styles.locationButton}
+            onPress={() => {
+              if (deviceLocation && mapRef.current) {
+                mapRef.current.animateToRegion({
+                  latitude: deviceLocation.coords.latitude,
+                  longitude: deviceLocation.coords.longitude,
+                  latitudeDelta: MAP_ZOOM.close,
+                  longitudeDelta: MAP_ZOOM.close,
+                }, MAP_ANIMATION_DURATION.normal);
+              }
+            }}
+          >
             <Image
               source={require('../../assets/images/icon-ubicacion.png')}
               style={styles.locationIcon}
               resizeMode="contain"
             />
             <Text style={styles.locationText} numberOfLines={1}>
-              {user?.city && user?.province
-                ? `${user.city}, ${user.province}`
-                : user?.city || user?.province || 'Ubicación'}
+              {currentAddress || user?.city || user?.province || 'Ubicación'}
             </Text>
           </TouchableOpacity>
           {canAddToCart && (
@@ -823,11 +864,12 @@ const MapScreen = () => {
             contentContainerStyle={styles.shopsListVertical}
             scrollEnabled={sheetPosition !== 'min'}
           >
-            {shops.map((shop) => (
+            {allShops.map((shop) => (
               <ShopCardVertical
                 key={shop.id}
                 shop={shop}
                 isSelected={selectedShop?.id === shop.id}
+                isMyShop={myShop?.id === shop.id}
                 onPress={() => centerOnShop(shop)}
                 onNavigate={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
               />
@@ -842,14 +884,15 @@ const MapScreen = () => {
 interface ShopCardVerticalProps {
   shop: ShopWithDistance;
   isSelected: boolean;
+  isMyShop?: boolean;
   onPress: () => void;
   onNavigate: () => void;
 }
 
-const ShopCardVertical: React.FC<ShopCardVerticalProps> = ({ shop, isSelected, onPress, onNavigate }) => {
+const ShopCardVertical: React.FC<ShopCardVerticalProps> = ({ shop, isSelected, isMyShop = false, onPress, onNavigate }) => {
   return (
     <TouchableOpacity
-      style={[styles.shopCardVertical, isSelected && styles.shopCardVerticalSelected]}
+      style={[styles.shopCardVertical, isSelected && styles.shopCardVerticalSelected, isMyShop && styles.shopCardVerticalMyShop]}
       onPress={onPress}
       onLongPress={onNavigate}
     >
@@ -858,25 +901,34 @@ const ShopCardVertical: React.FC<ShopCardVerticalProps> = ({ shop, isSelected, o
           <Image source={{ uri: shop.logo }} style={styles.shopLogoVertical} resizeMode="cover" />
         ) : (
           <View style={styles.shopLogoPlaceholder}>
-            <Ionicons name="storefront" size={24} color={COLORS.primary} />
+            <Ionicons name={isMyShop ? 'home' : 'storefront'} size={24} color={isMyShop ? '#4285F4' : COLORS.primary} />
           </View>
         )}
       </View>
       <View style={styles.shopInfoVertical}>
-        <Text style={styles.shopNameVertical} numberOfLines={1}>
-          {shop.name}
-        </Text>
+        <View style={styles.shopNameRow}>
+          <Text style={styles.shopNameVertical} numberOfLines={1}>
+            {shop.name}
+          </Text>
+          {isMyShop && (
+            <View style={styles.myShopBadge}>
+              <Text style={styles.myShopBadgeText}>Mi tienda</Text>
+            </View>
+          )}
+        </View>
         <Text style={styles.shopTypeVertical} numberOfLines={1}>
           {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
         </Text>
-        <View style={styles.shopMetaRow}>
-          <View style={styles.distanceBadge}>
-            <Ionicons name="location-outline" size={14} color={COLORS.primary} />
-            <Text style={styles.distanceTextVertical}>
-              {shop.distance !== undefined ? `${shop.distance} km` : 'N/A'}
-            </Text>
+        {!isMyShop && (
+          <View style={styles.shopMetaRow}>
+            <View style={styles.distanceBadge}>
+              <Ionicons name="location-outline" size={14} color={COLORS.primary} />
+              <Text style={styles.distanceTextVertical}>
+                {shop.distance !== undefined ? `${shop.distance} km` : 'N/A'}
+              </Text>
+            </View>
           </View>
-        </View>
+        )}
       </View>
       <TouchableOpacity style={styles.navigateButton} onPress={onNavigate}>
         <Ionicons name="chevron-forward" size={24} color={COLORS.gray} />
@@ -1178,6 +1230,10 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
     backgroundColor: '#F0F9F6',
   },
+  shopCardVerticalMyShop: {
+    borderColor: '#4285F4',
+    backgroundColor: '#EBF3FF',
+  },
   shopLogoContainerVertical: {
     width: 56,
     height: 56,
@@ -1204,11 +1260,28 @@ const styles = StyleSheet.create({
     flex: 1,
     marginRight: 8,
   },
+  shopNameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
   shopNameVertical: {
     fontSize: 16,
     fontWeight: '700',
     color: COLORS.text,
-    marginBottom: 4,
+    flexShrink: 1,
+  },
+  myShopBadge: {
+    backgroundColor: '#4285F4',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  myShopBadgeText: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: COLORS.white,
   },
   shopTypeVertical: {
     fontSize: 13,

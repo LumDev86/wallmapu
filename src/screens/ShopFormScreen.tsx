@@ -1166,78 +1166,78 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                 {DAYS_OF_WEEK.map((day) => {
                   const isClosed = isDayClosed(day.key);
                   const dayData = schedule[day.key];
+                  const hasSplitShift = dayData?.splitShift;
                   return (
                     <View key={day.key} style={styles.scheduleRow}>
-                      <View style={styles.scheduleRowHeader}>
-                        <Text style={styles.scheduleDayLabel}>{day.label}</Text>
+                      {/* Header del día: nombre + toggle cerrado */}
+                      <View style={styles.scheduleMainRow}>
+                        <Text style={[styles.scheduleDayLabel, isClosed && styles.scheduleDayLabelClosed]}>
+                          {day.label}
+                        </Text>
                         <TouchableOpacity
                           onPress={() => toggleDayClosed(day.key)}
-                          style={styles.closedToggle}
+                          style={[styles.closedToggle, isClosed && styles.closedToggleActive]}
                           disabled={loading}
                         >
                           <Ionicons
-                            name={isClosed ? 'checkbox-outline' : 'square-outline'}
-                            size={20}
-                            color={COLORS.primary}
+                            name={isClosed ? 'checkbox' : 'square-outline'}
+                            size={18}
+                            color={isClosed ? '#F44336' : '#ccc'}
                           />
-                          <Text style={styles.closedToggleText}>Cerrado</Text>
+                          <Text style={[styles.closedToggleText, isClosed && styles.closedToggleTextActive]}>Cerrado</Text>
                         </TouchableOpacity>
                       </View>
 
+                      {/* Horarios (solo si no está cerrado) */}
                       {!isClosed && dayData && (
-                        <>
+                        <View style={styles.scheduleTimesColumn}>
                           {dayData.shifts.map((shift, shiftIndex) => (
                             <View key={shiftIndex}>
-                              {dayData.shifts.length > 1 && (
+                              {hasSplitShift && (
                                 <Text style={styles.shiftLabel}>
-                                  {shiftIndex === 0 ? 'Turno Mañana' : 'Turno Tarde'}
+                                  {shiftIndex === 0 ? 'Turno mañana' : 'Turno tarde'}
                                 </Text>
                               )}
-                              <View style={styles.scheduleTimeInputs}>
-                                <View style={styles.timeInputContainer}>
-                                  <Text style={styles.timeLabel}>Apertura</Text>
-                                  <TextInput
-                                    style={styles.timeInput}
-                                    placeholder="09:00"
-                                    placeholderTextColor={COLORS.placeholder}
-                                    value={shift.open || ''}
-                                    onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'open', value)}
-                                    keyboardType="numbers-and-punctuation"
-                                    editable={!loading}
-                                  />
-                                </View>
-
-                                <Text style={styles.timeSeparator}>-</Text>
-
-                                <View style={styles.timeInputContainer}>
-                                  <Text style={styles.timeLabel}>Cierre</Text>
-                                  <TextInput
-                                    style={styles.timeInput}
-                                    placeholder="18:00"
-                                    placeholderTextColor={COLORS.placeholder}
-                                    value={shift.close || ''}
-                                    onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'close', value)}
-                                    keyboardType="numbers-and-punctuation"
-                                    editable={!loading}
-                                  />
-                                </View>
+                              <View style={styles.scheduleTimeRow}>
+                                <TextInput
+                                  style={styles.timeInput}
+                                  placeholder="09:00"
+                                  placeholderTextColor={COLORS.placeholder}
+                                  value={shift.open || ''}
+                                  onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'open', value)}
+                                  keyboardType="numbers-and-punctuation"
+                                  editable={!loading}
+                                />
+                                <Text style={styles.timeSeparator}>a</Text>
+                                <TextInput
+                                  style={styles.timeInput}
+                                  placeholder="18:00"
+                                  placeholderTextColor={COLORS.placeholder}
+                                  value={shift.close || ''}
+                                  onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'close', value)}
+                                  keyboardType="numbers-and-punctuation"
+                                  editable={!loading}
+                                />
                               </View>
                             </View>
                           ))}
 
+                          {/* Botón agregar/quitar turno */}
                           <TouchableOpacity
                             onPress={() => toggleSplitShift(day.key)}
-                            style={styles.splitShiftToggle}
+                            style={styles.splitShiftBtn}
                             disabled={loading}
                           >
                             <Ionicons
-                              name={dayData.splitShift ? 'checkbox-outline' : 'square-outline'}
-                              size={18}
-                              color={COLORS.primary}
+                              name={hasSplitShift ? 'remove-circle-outline' : 'add-circle-outline'}
+                              size={16}
+                              color={hasSplitShift ? '#F44336' : COLORS.primary}
                             />
-                            <Text style={styles.splitShiftText}>Horario cortado</Text>
+                            <Text style={[styles.splitShiftBtnText, hasSplitShift && styles.splitShiftBtnTextRemove]}>
+                              {hasSplitShift ? 'Quitar turno tarde' : 'Agregar turno tarde'}
+                            </Text>
                           </TouchableOpacity>
-                        </>
+                        </View>
                       )}
                     </View>
                   );
@@ -1480,81 +1480,98 @@ const styles = StyleSheet.create({
   scheduleEditor: {
     backgroundColor: COLORS.white,
     borderRadius: 12,
-    padding: 16,
-    gap: 16,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#E8E8E8',
   },
   scheduleRow: {
-    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
-  scheduleRowHeader: {
+  scheduleMainRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   scheduleDayLabel: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
+  },
+  scheduleDayLabelClosed: {
+    color: '#bbb',
+    textDecorationLine: 'line-through',
   },
   closedToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+  },
+  closedToggleActive: {
+    backgroundColor: '#FEF2F2',
   },
   closedToggleText: {
-    fontSize: 14,
-    color: COLORS.text,
+    fontSize: 12,
+    color: '#aaa',
   },
-  scheduleTimeInputs: {
+  closedToggleTextActive: {
+    color: '#F44336',
+    fontWeight: '500',
+  },
+  scheduleTimesColumn: {
+    marginTop: 10,
+    gap: 8,
+  },
+  scheduleTimeRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-  },
-  timeInputContainer: {
-    flex: 1,
-    gap: 6,
-  },
-  timeLabel: {
-    fontSize: 12,
-    color: COLORS.gray,
+    gap: 8,
   },
   timeInput: {
-    backgroundColor: COLORS.inputBackground,
+    flex: 1,
+    backgroundColor: '#F5F5F5',
     borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    fontSize: 14,
     color: COLORS.text,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: '#E8E8E8',
+    textAlign: 'center',
   },
   timeSeparator: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.gray,
-    marginTop: 20,
+    fontSize: 13,
+    color: '#aaa',
   },
   shiftLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
     color: COLORS.primary,
-    marginTop: 8,
-    marginBottom: 2,
+    marginBottom: 4,
   },
-  splitShiftToggle: {
+  splitShiftBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
-    marginTop: 8,
+    gap: 5,
+    marginTop: 6,
+    alignSelf: 'flex-start',
     paddingVertical: 4,
   },
-  splitShiftText: {
-    fontSize: 13,
+  splitShiftBtnText: {
+    fontSize: 12,
     color: COLORS.primary,
     fontWeight: '500',
   },
+  splitShiftBtnTextRemove: {
+    color: '#F44336',
+  },
   bottomPadding: {
-    height: 20,
+    height: 100,
   },
   buttonContainer: {
     position: 'absolute',

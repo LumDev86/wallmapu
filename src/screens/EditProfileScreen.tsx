@@ -17,6 +17,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
+import PhoneInput from '../components/PhoneInput';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { authService, userService } from '../services/api';
@@ -471,18 +472,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
             {/* Phone Field */}
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Teléfono</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="call-outline" size={20} color="#666" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  value={phone}
-                  onChangeText={(text) => setPhone(text.startsWith('+54') ? text : '+54')}
-                  placeholder="Teléfono"
-                  placeholderTextColor={COLORS.placeholder}
-                  keyboardType="phone-pad"
-                  editable={!loading}
-                />
-              </View>
+              <PhoneInput value={phone} onChangeText={setPhone} editable={!loading} />
             </View>
 
             {/* Datos adicionales solo para clientes */}

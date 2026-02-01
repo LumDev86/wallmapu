@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import PhoneInput from '../components/PhoneInput';
 import { shopService } from '../services/api';
 import { CreateShopRequest, UpdateShopRequest, ImageFile, Schedule, DaySchedule, Shift } from '../types/product.types';
 import { normalizeShifts } from '../utils/formatters';
@@ -792,18 +793,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
             {/* Phone */}
             <View style={styles.inputGroup}>
               <Text style={styles.label}>Teléfono</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="call-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="+5491112345678"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={phone}
-                  onChangeText={(text) => setPhone(text.startsWith('+54') ? text : '+54')}
-                  keyboardType="phone-pad"
-                  editable={!loading}
-                />
-              </View>
+              <PhoneInput value={phone} onChangeText={setPhone} editable={!loading} />
             </View>
 
             {/* Email */}

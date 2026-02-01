@@ -16,6 +16,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../../context/AuthContext';
 import { getErrorMessage } from '../../utils/errorHandling';
+import PhoneInput from '../../components/PhoneInput';
 import { COLORS } from '../../constants/colors';
 import { UserRole } from '../../types/auth.types';
 
@@ -161,17 +162,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
           </View>
 
           <Text style={styles.label}>Teléfono</Text>
-          <View style={styles.inputContainer}>
-            <Ionicons name="call-outline" size={20} color="#999" />
-            <TextInput
-              style={styles.input}
-              placeholder="+5491112345678"
-              placeholderTextColor={COLORS.placeholder}
-              value={phone}
-              onChangeText={(text) => setPhone(text.startsWith('+54') ? text : '+54')}
-              keyboardType="phone-pad"
-            />
-          </View>
+          <PhoneInput value={phone} onChangeText={setPhone} />
 
           <Text style={styles.label}>Código Postal</Text>
           <View style={styles.inputContainer}>

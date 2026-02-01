@@ -59,6 +59,9 @@ export class Product {
   @Column({ type: 'varchar', length: 10, nullable: true })
   shopCode: string;
 
+  @Column({ type: 'varchar', length: 10, nullable: true })
+  productCode: string;
+
   @ManyToOne(() => Category, (category) => category.products)
   @JoinColumn({ name: 'categoryId' })
   category: Category;

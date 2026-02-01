@@ -55,10 +55,23 @@ export class ProductsService {
       throw new NotFoundException('Categoría no encontrada');
     }
 
+    // Generar productCode secuencial para esta tienda
+    const lastProduct = await this.productRepository
+      .createQueryBuilder('product')
+      .where('product.shopId = :shopId', { shopId })
+      .andWhere('product.productCode IS NOT NULL')
+      .orderBy('product.productCode', 'DESC')
+      .getOne();
+
+    const nextCode = lastProduct?.productCode
+      ? String(parseInt(lastProduct.productCode, 10) + 1).padStart(3, '0')
+      : '001';
+
     const product = this.productRepository.create({
       ...createProductDto,
       shopId,
-      shopCode: shop.shopCode, // Copiar código de tienda para métricas y filtrado
+      shopCode: shop.shopCode,
+      productCode: nextCode,
     });
 
     const savedProduct = await this.productRepository.save(product);

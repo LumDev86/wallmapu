@@ -139,42 +139,42 @@ const HomeScreen = () => {
   }, [displayBanners.length]);
 
   // Solicitar permisos y obtener ubicación del dispositivo
-  useEffect(() => {
-    const getDeviceLocation = async () => {
-      try {
-        const { status } = await Location.requestForegroundPermissionsAsync();
-        if (status === 'granted') {
-          // 1. Intentar obtener ubicación en caché primero (instantáneo)
-          const cachedLocation = await Location.getLastKnownPositionAsync();
-          if (cachedLocation) {
-            logger.debug('📍 Ubicación en caché obtenida instantáneamente');
-            setDeviceLocation(cachedLocation);
+  const getDeviceLocation = async () => {
+    try {
+      const { status } = await Location.requestForegroundPermissionsAsync();
+      if (status === 'granted') {
+        // 1. Intentar obtener ubicación en caché primero (instantáneo)
+        const cachedLocation = await Location.getLastKnownPositionAsync();
+        if (cachedLocation) {
+          logger.debug('📍 Ubicación en caché obtenida instantáneamente');
+          setDeviceLocation(cachedLocation);
 
-            // 2. En segundo plano, obtener ubicación precisa del GPS (sin bloquear)
-            Location.getCurrentPositionAsync({
-              accuracy: Location.Accuracy.Balanced,
-            }).then((preciseLocation) => {
-              logger.debug('📍 Ubicación precisa del GPS obtenida');
-              setDeviceLocation(preciseLocation);
-            }).catch((error) => {
-              logger.debug('Error obteniendo ubicación precisa:', error);
-            });
-          } else {
-            // Si no hay caché, esperar la ubicación del GPS
-            const location = await Location.getCurrentPositionAsync({
-              accuracy: Location.Accuracy.Low,
-            });
-            setDeviceLocation(location);
-            logger.debug('📍 Ubicación del dispositivo obtenida:', location.coords);
-          }
+          // 2. En segundo plano, obtener ubicación precisa del GPS (sin bloquear)
+          Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Balanced,
+          }).then((preciseLocation) => {
+            logger.debug('📍 Ubicación precisa del GPS obtenida');
+            setDeviceLocation(preciseLocation);
+          }).catch((error) => {
+            logger.debug('Error obteniendo ubicación precisa:', error);
+          });
         } else {
-          logger.warn('⚠️ Permiso de ubicación denegado');
+          // Si no hay caché, esperar la ubicación del GPS
+          const location = await Location.getCurrentPositionAsync({
+            accuracy: Location.Accuracy.Low,
+          });
+          setDeviceLocation(location);
+          logger.debug('📍 Ubicación del dispositivo obtenida:', location.coords);
         }
-      } catch (error) {
-        logger.error('❌ Error obteniendo ubicación:', error);
+      } else {
+        logger.warn('⚠️ Permiso de ubicación denegado');
       }
-    };
+    } catch (error) {
+      logger.error('❌ Error obteniendo ubicación:', error);
+    }
+  };
 
+  useEffect(() => {
     getDeviceLocation();
   }, []);
 
@@ -503,21 +503,23 @@ const HomeScreen = () => {
               onShopPress={(shop) => navigation.navigate('ShopDetail', { shopId: shop.id })}
               showCallouts={true}
             />
-            {deviceLocation && (
-              <TouchableOpacity
-                style={styles.recenterButton}
-                onPress={() => {
+            <TouchableOpacity
+              style={styles.recenterButton}
+              onPress={async () => {
+                if (deviceLocation) {
                   setMapRegion({
                     latitude: deviceLocation.coords.latitude,
                     longitude: deviceLocation.coords.longitude,
                     latitudeDelta: MAP_ZOOM.default,
                     longitudeDelta: MAP_ZOOM.default,
                   });
-                }}
-              >
-                <Ionicons name="locate" size={20} color={COLORS.primary} />
-              </TouchableOpacity>
-            )}
+                } else {
+                  await getDeviceLocation();
+                }
+              }}
+            >
+              <Ionicons name="locate" size={20} color={COLORS.primary} />
+            </TouchableOpacity>
           </View>
 
           <View style={styles.mapHeader}>

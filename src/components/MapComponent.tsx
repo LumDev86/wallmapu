@@ -93,7 +93,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
   // Un comerciante sin tienda debe ver su ubicación como usuario normal
   const isShopOwner = userHasShop;
   const userMarkerColor = isShopOwner
-    ? getMarkerColor(userShopCategory, true)
+    ? getMarkerColor(userShopCategory)
     : MARKER_COLORS.user;
 
   const defaultRegion: MapRegion = {
@@ -172,7 +172,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
 
         const isSelected = selectedShopId === shop.id;
         const isMyShop = myShopId === shop.id;
-        const markerColor = isMyShop ? '#4285F4' : getMarkerColor(shop.category, shop.isOpenNow !== false);
+        const markerColor = isMyShop ? '#4285F4' : getMarkerColor(shop.category);
 
         return (
           <Marker
@@ -184,7 +184,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
             <View style={styles.shopMarkerContainer}>
               <View style={[
                 styles.shopMarker,
-                { backgroundColor: isSelected ? MARKER_COLORS.selected : markerColor },
+                { backgroundColor: markerColor },
                 isSelected && styles.shopMarkerSelected,
                 isMyShop && styles.myShopMarker,
               ]}>
@@ -196,7 +196,7 @@ const MapComponent = forwardRef<any, MapComponentProps>(({
               </View>
               <View style={[
                 styles.shopMarkerTail,
-                { borderTopColor: isSelected ? MARKER_COLORS.selected : markerColor },
+                { borderTopColor: markerColor },
               ]} />
             </View>
 

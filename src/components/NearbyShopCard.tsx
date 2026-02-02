@@ -3,7 +3,17 @@ import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Shop } from '../types/product.types';
 import { COLORS } from '../constants/colors';
+import { MARKER_COLORS } from '../constants/map';
 import ImageWithFallback from './ImageWithFallback';
+
+const CATEGORY_LABELS: Record<string, { label: string; icon: string }> = {
+  petshop: { label: 'Pet Shop', icon: 'storefront-outline' },
+  forrajeria: { label: 'Forrajería', icon: 'leaf-outline' },
+  veterinaria: { label: 'Veterinaria', icon: 'medkit-outline' },
+  peluqueria: { label: 'Peluquería', icon: 'cut-outline' },
+  servicios: { label: 'Servicios', icon: 'construct-outline' },
+  distribuidor: { label: 'Distribuidor', icon: 'cube-outline' },
+};
 
 interface NearbyShopCardProps {
   shop: Shop;
@@ -22,46 +32,52 @@ export const NearbyShopCard: React.FC<NearbyShopCardProps> = ({
 
   return (
     <TouchableOpacity style={styles.container} onPress={onPress}>
-      <View style={styles.header}>
+      <View style={styles.iconContainer}>
         <ImageWithFallback
           uri={shop.logo}
-          style={styles.logo}
+          style={styles.icon}
         />
-        <View style={styles.headerInfo}>
-          <Text style={styles.name} numberOfLines={1}>{shop.name}</Text>
-          <View style={styles.statusRow}>
-            <View style={[styles.statusBadge, isOpen ? styles.openBadge : styles.closedBadge]}>
-              <View style={[styles.statusDot, isOpen ? styles.openDot : styles.closedDot]} />
-              <Text style={[styles.statusText, isOpen ? styles.openText : styles.closedText]}>
-                {isOpen ? 'Abierto' : 'Cerrado'}
-              </Text>
-            </View>
-            {distance && (
-              <View style={styles.distanceRow}>
-                <Ionicons name="location-outline" size={13} color="#999" />
-                <Text style={styles.distanceText}>{distance}</Text>
-              </View>
-            )}
-          </View>
-        </View>
       </View>
 
-      {shop.description ? (
-        <Text style={styles.description} numberOfLines={2}>
-          {shop.description}
+      <View style={styles.content}>
+        <Text style={styles.name} numberOfLines={1}>
+          {shop.name}
         </Text>
-      ) : null}
 
-      <View style={styles.footer}>
-        <View style={styles.productCountRow}>
-          <Ionicons name="cube-outline" size={14} color="#999" />
-          <Text style={styles.productCountText}>{productCount} productos</Text>
-        </View>
-        <View style={styles.typeBadge}>
-          <Text style={styles.typeText}>
-            {shop.type === 'wholesaler' ? 'Mayorista' : 'Minorista'}
+        {shop.description ? (
+          <Text style={styles.description} numberOfLines={2}>
+            {shop.description}
           </Text>
+        ) : null}
+
+        <View style={styles.statusRow}>
+          <View style={[styles.statusBadge, isOpen ? styles.openBadge : styles.closedBadge]}>
+            <View style={[styles.statusDot, isOpen ? styles.openDot : styles.closedDot]} />
+            <Text style={[styles.statusText, isOpen ? styles.openText : styles.closedText]}>
+              {isOpen ? 'Abierto' : 'Cerrado'}
+            </Text>
+          </View>
         </View>
+
+        <View style={styles.locationRow}>
+          <Ionicons name="location-outline" size={16} color="#666" />
+          <Text style={styles.distance}>{distance ?? '—'}</Text>
+        </View>
+
+        <Text style={styles.productCount}>{`+${productCount} Productos`}</Text>
+
+        {shop.category && CATEGORY_LABELS[shop.category] && (
+          <View style={[styles.categoryBadge, { backgroundColor: (MARKER_COLORS[shop.category as keyof typeof MARKER_COLORS] || MARKER_COLORS.default) + '15' }]}>
+            <Ionicons
+              name={CATEGORY_LABELS[shop.category].icon as any}
+              size={13}
+              color={MARKER_COLORS[shop.category as keyof typeof MARKER_COLORS] || MARKER_COLORS.default}
+            />
+            <Text style={[styles.categoryText, { color: MARKER_COLORS[shop.category as keyof typeof MARKER_COLORS] || MARKER_COLORS.default }]}>
+              {CATEGORY_LABELS[shop.category].label}
+            </Text>
+          </View>
+        )}
       </View>
     </TouchableOpacity>
   );
@@ -71,40 +87,48 @@ const styles = StyleSheet.create({
   container: {
     backgroundColor: '#fff',
     borderRadius: 16,
-    padding: 14,
+    padding: 16,
     marginRight: 16,
-    width: 250,
+    width: 240,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 4,
-    gap: 10,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  logo: {
-    width: 48,
-    height: 48,
-    borderRadius: 10,
+  iconContainer: {
+    width: 80,
+    height: 80,
     backgroundColor: '#f5f5f5',
+    borderRadius: 12,
+    alignSelf: 'center',
+    marginBottom: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    overflow: 'hidden',
   },
-  headerInfo: {
-    flex: 1,
-    gap: 4,
+  icon: {
+    width: 80,
+    height: 80,
+    borderRadius: 12,
+  },
+  content: {
+    gap: 8,
   },
   name: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
     color: '#1a1a1a',
+    textAlign: 'left',
+  },
+  description: {
+    fontSize: 13,
+    color: '#666',
+    lineHeight: 18,
   },
   statusRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
   },
   statusBadge: {
     flexDirection: 'row',
@@ -141,43 +165,17 @@ const styles = StyleSheet.create({
   closedText: {
     color: '#F44336',
   },
-  distanceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-  },
-  distanceText: {
-    fontSize: 12,
-    color: '#999',
-  },
-  description: {
-    fontSize: 13,
-    color: '#666',
-    lineHeight: 18,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  productCountRow: {
+  locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
-  productCountText: {
-    fontSize: 12,
+  distance: {
+    fontSize: 13,
+    color: '#666',
+  },
+  productCount: {
+    fontSize: 13,
     color: '#999',
-  },
-  typeBadge: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    backgroundColor: '#F0F9F6',
-  },
-  typeText: {
-    fontSize: 11,
-    color: COLORS.primary,
-    fontWeight: '600',
   },
 });

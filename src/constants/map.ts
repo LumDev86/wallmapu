@@ -81,15 +81,12 @@ export const MARKER_COLORS = {
   servicios: '#FF9800',
   distribuidor: '#9C27B0', // Púrpura para distribuidores
   default: '#015A41',
-  closed: '#9E9E9E',
   selected: '#E86A33',
   user: '#4285F4', // Azul estilo Google Maps
 };
 
 // Helper para obtener color de marcador según categoría
-export const getMarkerColor = (category?: string, isOpen: boolean = true): string => {
-  if (!isOpen) return MARKER_COLORS.closed;
-
+export const getMarkerColor = (category?: string): string => {
   switch (category) {
     case 'petshop':
       return MARKER_COLORS.petshop;

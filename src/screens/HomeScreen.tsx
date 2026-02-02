@@ -574,7 +574,7 @@ const HomeScreen = () => {
                   onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
                   distance={shop.distance ? `${shop.distance.toFixed(1)}Km` : undefined}
                   productCount={shop.productCount}
-                  categories={shop.categories?.map(c => c.name) || []}
+
                 />
               ))}
             </ScrollView>
@@ -605,7 +605,7 @@ const HomeScreen = () => {
                   onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
                   distance={shop.distance ? `${shop.distance.toFixed(1)}Km` : undefined}
                   productCount={shop.productCount}
-                  categories={shop.categories?.map(c => c.name) || []}
+
                 />
               ))}
             </ScrollView>

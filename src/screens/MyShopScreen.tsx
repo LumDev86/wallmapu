@@ -80,7 +80,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
   // Fetch productos
   const fetchProducts = useCallback(async (shopId: string) => {
     try {
-      const response = await productService.getByShop(shopId, { page: 1, limit: 5 });
+      const response = await productService.getByShop(shopId, { page: 1, limit: 5, includeInactive: true });
       setProducts(response.data);
       setTotalProducts(response.pagination?.total || response.data.length);
     } catch (error) {
@@ -452,13 +452,18 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   {products.map((product) => (
                     <TouchableOpacity
                       key={product.id}
-                      style={styles.productCard}
+                      style={[styles.productCard, product.isActive === false && styles.productCardInactive]}
                       onPress={() => navigation.navigate('EditProduct', { productId: product.id })}
                     >
                       <ImageWithFallback
                         uri={product.images?.[0]}
                         style={styles.productImage}
                       />
+                      {product.isActive === false && (
+                        <View style={styles.inactiveBadge}>
+                          <Text style={styles.inactiveBadgeText}>Inactivo</Text>
+                        </View>
+                      )}
                       <View style={styles.productInfo}>
                         <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
                         {(() => {
@@ -900,6 +905,24 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.08,
     shadowRadius: 8,
     elevation: 3,
+  },
+  productCardInactive: {
+    opacity: 0.6,
+  },
+  inactiveBadge: {
+    position: 'absolute',
+    top: 6,
+    left: 6,
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 4,
+    zIndex: 1,
+  },
+  inactiveBadgeText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: '600',
   },
   productImage: {
     width: '100%',

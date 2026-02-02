@@ -9,7 +9,7 @@ export interface Subscription {
   plan: SubscriptionPlan;
   status: SubscriptionStatus;
   startDate: string;
-  endDate: string;
+  endDate?: string;
   amount: number;
   billingCycle: BillingCycle;
   autoRenew: boolean;

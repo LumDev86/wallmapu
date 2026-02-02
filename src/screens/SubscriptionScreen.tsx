@@ -539,7 +539,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                 <View style={styles.detailRow}>
                   <Ionicons name="calendar" size={20} color={COLORS.gray} />
                   <Text style={styles.detailLabel}>Fecha de vencimiento:</Text>
-                  <Text style={styles.detailValue}>{formatDate(subscription.endDate)}</Text>
+                  <Text style={styles.detailValue}>{formatDate(subscription.endDate || subscription.nextPaymentDate || '')}</Text>
                 </View>
 
                 {subscription.status === 'active' && (
@@ -547,7 +547,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                     <Ionicons name="time-outline" size={20} color={COLORS.gray} />
                     <Text style={styles.detailLabel}>Días restantes:</Text>
                     <Text style={[styles.detailValue, styles.daysRemaining]}>
-                      {getDaysRemaining(subscription.endDate)} días
+                      {getDaysRemaining(subscription.endDate || subscription.nextPaymentDate || '')} días
                     </Text>
                   </View>
                 )}

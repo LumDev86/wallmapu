@@ -99,6 +99,14 @@ const HomeScreen = () => {
         subtitle: 'y abastece tu negocio.',
         image: require('../../assets/images/mascotas.png'),
       }
+    : isWholesaler
+    ? {
+        id: 'default',
+        title: 'Conectá con',
+        highlightText: 'minoristas',
+        subtitle: 'y hacé crecer tu distribución.',
+        image: require('../../assets/images/mascotas.png'),
+      }
     : {
         id: 'default',
         title: 'Accede a miles de',
@@ -355,9 +363,9 @@ const HomeScreen = () => {
       >
         {/* Header */}
         <HomeHeader
-          userType={isRetailer ? 'vendor' : 'client'}
+          userType={isRetailer || isWholesaler ? 'vendor' : 'client'}
           userName={user?.name?.split(' ')[0] || 'Usuario'}
-          userRole={isRetailer ? 'retailer' : undefined}
+          userRole={isRetailer ? 'retailer' : isWholesaler ? 'wholesaler' : undefined}
           userLocation={{ province: user?.province, city: user?.city }}
           cartItemCount={getTotalItems()}
           onCartPress={() => navigation.navigate('Cart')}

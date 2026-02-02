@@ -123,7 +123,9 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
               ? 'Tu marketplace para todo lo que tu mascota necesita'
               : isHomeScreen && userRole === 'retailer'
                 ? 'Encuentra mayoristas y abastece tu negocio'
-                : 'Gestiona tu tienda y productos'
+                : isHomeScreen && userRole === 'wholesaler'
+                  ? 'Conectá con minoristas y expandí tu distribución'
+                  : 'Gestiona tu tienda y productos'
             }
           </Text>
         </View>

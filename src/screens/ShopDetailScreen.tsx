@@ -91,12 +91,13 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
           productService.getByShop(shopId, { page: 1, limit: 100 }),
         ]);
 
-        const total = productsRes.pagination?.total || 0;
+        const activeProducts = (productsRes.data || []).filter(p => p.isActive !== false);
+        const total = activeProducts.length;
         setTotalProducts(total);
 
         // Extraer IDs de categorías y subcategorías usadas en los productos de la tienda
         const usedSubcategoryIds = new Set<string>();
-        (productsRes.data || []).forEach(p => {
+        activeProducts.forEach(p => {
           if (p.categoryId) usedSubcategoryIds.add(p.categoryId);
           if (p.category?.id) usedSubcategoryIds.add(p.category.id);
         });

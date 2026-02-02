@@ -1,6 +1,6 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, Between, LessThanOrEqual, MoreThanOrEqual, In } from 'typeorm';
+import { Repository, Between, LessThan, LessThanOrEqual, MoreThanOrEqual, In } from 'typeorm';
 import { Cron } from '@nestjs/schedule';
 
 import { Subscription, SubscriptionStatus, SubscriptionPlan, BillingCycle } from '../entities/subscription.entity';
@@ -269,7 +269,10 @@ export class SubscriptionsService {
         throw new NotFoundException('No tienes una suscripción activa o pendiente');
       }
 
-      return subscription;
+      return {
+        ...subscription,
+        endDate: subscription.nextPaymentDate,
+      };
     } catch (error) {
       console.error('📋 findMySubscription - Error:', error.message);
       throw error;
@@ -553,6 +556,45 @@ export class SubscriptionsService {
       generated: generatedShops.length,
       shops: generatedShops,
     };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CRON: EXPIRACIÓN AUTOMÁTICA DE SUSCRIPCIONES VENCIDAS
+  // Se ejecuta todos los días a las 0:05 AM (Argentina)
+  // -------------------------------------------------------------
+  @Cron('5 0 * * *', { timeZone: 'America/Argentina/Buenos_Aires' })
+  async handleExpiredSubscriptions() {
+    this.logger.log('Ejecutando cron de expiración de suscripciones...');
+
+    const now = new Date();
+
+    const expiredSubscriptions = await this.subsRepo.find({
+      where: {
+        status: SubscriptionStatus.ACTIVE,
+        nextPaymentDate: LessThan(now),
+      },
+    });
+
+    this.logger.log(`Encontradas ${expiredSubscriptions.length} suscripciones vencidas`);
+
+    for (const sub of expiredSubscriptions) {
+      sub.status = SubscriptionStatus.EXPIRED;
+      await this.subsRepo.save(sub);
+      this.logger.log(`Suscripción ${sub.id} (usuario ${sub.userId}) marcada como EXPIRED`);
+
+      // Suspender tiendas del usuario
+      const shops = await this.shopRepo.find({
+        where: { owner: { id: sub.userId } },
+      });
+
+      for (const shop of shops) {
+        shop.status = ShopStatus.SUSPENDED;
+        await this.shopRepo.save(shop);
+        this.logger.log(`Tienda ${shop.name} (${shop.id}) suspendida`);
+      }
+    }
+
+    this.logger.log(`Cron de expiración finalizado. ${expiredSubscriptions.length} suscripciones expiradas.`);
   }
 
   // -------------------------------------------------------------

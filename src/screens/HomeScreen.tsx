@@ -507,12 +507,13 @@ const HomeScreen = () => {
               style={styles.recenterButton}
               onPress={async () => {
                 if (deviceLocation) {
-                  setMapRegion({
+                  const region = {
                     latitude: deviceLocation.coords.latitude,
                     longitude: deviceLocation.coords.longitude,
                     latitudeDelta: MAP_ZOOM.default,
                     longitudeDelta: MAP_ZOOM.default,
-                  });
+                  };
+                  mapRef.current?.animateToRegion(region, 500);
                 } else {
                   await getDeviceLocation();
                 }

@@ -607,7 +607,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                 <Ionicons name="logo-whatsapp" size={20} color="#25D366" style={styles.inputIcon} />
                 <TextInput
                   style={styles.input}
-                  placeholder="+5491112345678"
+                  placeholder="+541112345678"
                   placeholderTextColor={COLORS.placeholder}
                   value={whatsapp}
                   onChangeText={setWhatsapp}

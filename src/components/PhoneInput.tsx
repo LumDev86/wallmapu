@@ -16,7 +16,7 @@ const COUNTRY_CODE = '+54';
 export default function PhoneInput({
   value,
   onChangeText,
-  placeholder = '9111234567',
+  placeholder = '1112345678',
   editable = true,
   icon = 'call-outline',
 }: PhoneInputProps) {

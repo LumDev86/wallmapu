@@ -232,8 +232,9 @@ export class ShopResponseDto {
     if (!schedule) return false;
 
     const now = new Date();
-    const currentDay = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][now.getDay()];
-    const currentTime = now.toTimeString().slice(0, 5); // HH:MM format
+    const argentinaTime = new Date(now.toLocaleString('en-US', { timeZone: 'America/Buenos_Aires' }));
+    const currentDay = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'][argentinaTime.getDay()];
+    const currentTime = argentinaTime.toTimeString().slice(0, 5); // HH:MM format
 
     const shifts = this.normalizeShifts(schedule[currentDay]);
     return shifts.some(shift => currentTime >= shift.open && currentTime <= shift.close);

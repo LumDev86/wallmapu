@@ -222,6 +222,7 @@ export interface UpdateProductRequest {
   brand?: string;
   categoryId?: string;
   images?: ImageFile[];
+  isActive?: boolean;
 }
 
 export type TaxType = 'responsable_inscripto' | 'monotributista' | 'exento';

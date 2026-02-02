@@ -492,6 +492,7 @@ export const productService = {
     if (data.barcode) requestBody.barcode = data.barcode;
     if (data.brand) requestBody.brand = data.brand;
     if (data.categoryId) requestBody.categoryId = data.categoryId;
+    if (data.isActive !== undefined) requestBody.isActive = data.isActive;
 
     // Image URLs from Supabase
     if (imageUrls.length > 0) {

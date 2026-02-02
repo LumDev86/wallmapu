@@ -495,6 +495,21 @@ const HomeScreen = () => {
               onShopPress={(shop) => navigation.navigate('ShopDetail', { shopId: shop.id })}
               showCallouts={true}
             />
+            {deviceLocation && (
+              <TouchableOpacity
+                style={styles.recenterButton}
+                onPress={() => {
+                  setMapRegion({
+                    latitude: deviceLocation.coords.latitude,
+                    longitude: deviceLocation.coords.longitude,
+                    latitudeDelta: MAP_ZOOM.default,
+                    longitudeDelta: MAP_ZOOM.default,
+                  });
+                }}
+              >
+                <Ionicons name="locate" size={20} color={COLORS.primary} />
+              </TouchableOpacity>
+            )}
           </View>
 
           <View style={styles.mapHeader}>
@@ -865,6 +880,22 @@ const styles = StyleSheet.create({
   miniMap: {
     width: '100%',
     height: '100%',
+  },
+  recenterButton: {
+    position: 'absolute',
+    bottom: 12,
+    right: 12,
+    backgroundColor: COLORS.white,
+    borderRadius: 20,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    elevation: 4,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   mapPlaceholder: {
     flex: 1,

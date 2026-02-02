@@ -21,6 +21,7 @@ import ImageWithFallback from '../components/ImageWithFallback';
 import HomeHeader from '../components/HomeHeader';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
+import { getProductDisplayPrice } from '../utils/formatters';
 
 interface MyShopScreenProps {
   navigation: MainStackNavigationProp<any>;
@@ -234,6 +235,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                     shopId: shop.id,
                     shopName: shop.name,
                     title: 'Mis Productos',
+                    shopType: shop.type,
                   })}
                 >
                   <Ionicons name="chevron-forward" size={24} color={COLORS.gray} />
@@ -357,6 +359,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                     shopId: shop.id,
                     shopName: shop.name,
                     title: 'Mis Productos',
+                    shopType: shop.type,
                   })}
                 >
                   <View style={[styles.quickActionIcon, { backgroundColor: '#E8F5E9' }]}>
@@ -424,6 +427,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                     shopId: shop.id,
                     shopName: shop.name,
                     title: 'Mis Productos',
+                    shopType: shop.type,
                   })}>
                     <Text style={styles.seeAllText}>Ver todos</Text>
                   </TouchableOpacity>
@@ -457,9 +461,17 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                       />
                       <View style={styles.productInfo}>
                         <Text style={styles.productName} numberOfLines={2}>{product.name}</Text>
-                        <Text style={styles.productPrice}>
-                          ${parseFloat(product.priceRetail).toLocaleString('es-AR')}
-                        </Text>
+                        {(() => {
+                          const { mainPrice, suggestedPrice } = getProductDisplayPrice(product, shop?.type);
+                          return (
+                            <>
+                              <Text style={styles.productPrice}>{mainPrice}</Text>
+                              {suggestedPrice && (
+                                <Text style={styles.suggestedPrice}>PVP sug. {suggestedPrice}</Text>
+                              )}
+                            </>
+                          );
+                        })()}
                         <View style={styles.productStock}>
                           <Ionicons
                             name={product.stock > 0 ? 'checkmark-circle' : 'close-circle'}
@@ -907,6 +919,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
     color: COLORS.primary,
+    marginBottom: 2,
+  },
+  suggestedPrice: {
+    fontSize: 10,
+    color: '#999',
     marginBottom: 4,
   },
   productStock: {

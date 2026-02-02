@@ -20,9 +20,9 @@ export const getProductDisplayPrice = (product: {
   priceRetail: string | number;
   priceWholesale: string | number;
   shop?: { type?: string };
-}): { mainPrice: string; suggestedPrice?: string } => {
-  const shopType = product.shop?.type;
-  if (shopType === 'wholesaler' && product.priceWholesale) {
+}, shopType?: string): { mainPrice: string; suggestedPrice?: string } => {
+  const type = shopType || product.shop?.type;
+  if (type === 'wholesaler' && product.priceWholesale) {
     return {
       mainPrice: formatPrice(product.priceWholesale),
       suggestedPrice: formatPrice(product.priceRetail),

@@ -33,7 +33,7 @@ interface ShopCatalogScreenProps {
 }
 
 const ShopCatalogScreen: React.FC<ShopCatalogScreenProps> = ({ navigation, route }) => {
-  const { shopId, shopName } = route.params;
+  const { shopId, shopName, shopType } = route.params;
   const { user } = useAuth();
   const { addItem } = useCart();
   const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
@@ -140,10 +140,13 @@ const ShopCatalogScreen: React.FC<ShopCatalogScreenProps> = ({ navigation, route
     : products;
 
   const handleAddToCart = (product: Product) => {
+    const price = shopType === 'wholesaler' && product.priceWholesale
+      ? parseFloat(String(product.priceWholesale))
+      : parseFloat(String(product.priceRetail));
     addItem({
       id: product.id,
       name: product.name,
-      price: parseFloat(product.priceRetail),
+      price,
       image: product.images?.[0],
       shopId: product.shopId,
       shopName: shopName,
@@ -173,7 +176,7 @@ const ShopCatalogScreen: React.FC<ShopCatalogScreenProps> = ({ navigation, route
           <Text style={styles.productBrand} numberOfLines={1}>{product.brand}</Text>
         ) : null}
         {(() => {
-          const { mainPrice, suggestedPrice } = getProductDisplayPrice(product);
+          const { mainPrice, suggestedPrice } = getProductDisplayPrice(product, shopType);
           return (
             <View style={styles.productPriceRow}>
               <View>
@@ -219,6 +222,7 @@ const ShopCatalogScreen: React.FC<ShopCatalogScreenProps> = ({ navigation, route
                     title: category.name,
                     shopName,
                     categoryId: category.id,
+                    shopType,
                   })
                 }
               >

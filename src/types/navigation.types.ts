@@ -16,10 +16,10 @@ export type AuthStackParamList = {
 export type MainStackParamList = {
   HomeTabs: undefined;
   CompleteProfile: undefined;
-  ProductList: { title?: string; categoryId?: string; categoryName?: string; shopId?: string; shopName?: string };
+  ProductList: { title?: string; categoryId?: string; categoryName?: string; shopId?: string; shopName?: string; shopType?: 'retailer' | 'wholesaler' };
   ProductDetail: { productId: string };
   ShopDetail: { shopId: string };
-  ShopCatalog: { shopId: string; shopName: string };
+  ShopCatalog: { shopId: string; shopName: string; shopType?: 'retailer' | 'wholesaler' };
   Search: undefined;
   EditProfile: undefined;
   Cart: undefined;

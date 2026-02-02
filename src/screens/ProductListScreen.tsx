@@ -33,7 +33,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   const screenNavigation = useNavigation<MainStackNavigationProp<any>>();
   const { user } = useAuth();
   const { getTotalItems, addItem } = useCart();
-  const { title, categoryId, categoryName, shopId, shopName } = route.params || {};
+  const { title, categoryId, categoryName, shopId, shopName, shopType } = route.params || {};
 
   // Solo los mayoristas NO deben ver el carrito (solo venden)
   // Los minoristas SÍ pueden comprar (de mayoristas)
@@ -366,7 +366,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         </Text>
       )}
       {(() => {
-        const { mainPrice, suggestedPrice } = getProductDisplayPrice(product);
+        const { mainPrice, suggestedPrice } = getProductDisplayPrice(product, shopType);
         return (
           <>
             <Text style={styles.productPrice}>{mainPrice}</Text>

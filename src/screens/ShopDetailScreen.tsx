@@ -340,6 +340,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
                       title: category.name,
                       shopName: shop.name,
                       categoryId: category.id,
+                      shopType: shop.type,
                     })
                   }
                 >
@@ -380,6 +381,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
                 navigation.navigate('ShopCatalog', {
                   shopId: shop.id,
                   shopName: shop.name,
+                  shopType: shop.type,
                 })
               }
             >

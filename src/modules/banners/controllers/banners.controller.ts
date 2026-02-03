@@ -35,11 +35,11 @@ export class BannersController {
   constructor(private readonly bannersService: BannersService) {}
 
   /**
-   * Solicitar un banner publicitario (retailers/wholesalers con suscripción activa)
+   * Solicitar un banner publicitario (solo wholesalers con suscripción activa)
    */
   @Post('request')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @Roles(UserRole.WHOLESALER)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Solicitar un banner publicitario' })
   @ApiResponse({
@@ -66,7 +66,7 @@ export class BannersController {
    */
   @Get('my-request')
   @UseGuards(JwtAuthGuard, RolesGuard)
-  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @Roles(UserRole.WHOLESALER)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({ summary: 'Obtener mi solicitud de banner actual' })
   @ApiResponse({ status: 200, description: 'Banner encontrado o null' })

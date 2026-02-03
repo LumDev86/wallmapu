@@ -7,6 +7,7 @@ import {
   MaxLength,
   IsDateString,
   ValidateNested,
+  IsNumber,
 } from 'class-validator';
 import { Type, Transform } from 'class-transformer';
 import { ApiPropertyOptional } from '@nestjs/swagger';
@@ -68,6 +69,22 @@ export class UpdateProfileDto {
   @IsOptional()
   @MaxLength(100, { message: 'El barrio no puede tener más de 100 caracteres' })
   barrio?: string;
+
+  @ApiPropertyOptional({
+    example: -34.6037,
+    description: 'Latitud de la ubicación del usuario',
+  })
+  @IsNumber({}, { message: 'La latitud debe ser un número' })
+  @IsOptional()
+  latitude?: number;
+
+  @ApiPropertyOptional({
+    example: -58.3816,
+    description: 'Longitud de la ubicación del usuario',
+  })
+  @IsNumber({}, { message: 'La longitud debe ser un número' })
+  @IsOptional()
+  longitude?: number;
 
   @ApiPropertyOptional({
     example: true,

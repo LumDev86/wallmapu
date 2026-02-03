@@ -78,6 +78,12 @@ export class UsersService {
     if (updateProfileDto.photo !== undefined) {
       user.photo = updateProfileDto.photo;
     }
+    if (updateProfileDto.latitude !== undefined) {
+      user.latitude = updateProfileDto.latitude;
+    }
+    if (updateProfileDto.longitude !== undefined) {
+      user.longitude = updateProfileDto.longitude;
+    }
 
     // Guardar cambios en el usuario
     await this.userRepository.save(user);

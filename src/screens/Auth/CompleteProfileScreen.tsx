@@ -18,7 +18,7 @@ import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import * as Location from 'expo-location';
 import { COLORS } from '../../constants/colors';
-import { userService } from '../../services/api';
+import { userService, authService } from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
 
 // Tipos para mascotas
@@ -38,7 +38,7 @@ interface CompleteProfileScreenProps {
 }
 
 const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigation }) => {
-  const { setNeedsProfileCompletion } = useAuth();
+  const { setNeedsProfileCompletion, refreshUser } = useAuth();
   const insets = useSafeAreaInsets();
 
   // Datos opcionales del cliente
@@ -64,6 +64,7 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
   // Ubicación
   const [locationPermission, setLocationPermission] = useState<'pending' | 'granted' | 'denied'>('pending');
   const [userLocation, setUserLocation] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [userAddress, setUserAddress] = useState<{ province: string; city: string; address: string } | null>(null);
   const [loadingLocation, setLoadingLocation] = useState(false);
 
   // UI state
@@ -104,6 +105,22 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
     }
   };
 
+  const reverseGeocode = async (latitude: number, longitude: number) => {
+    try {
+      const results = await Location.reverseGeocodeAsync({ latitude, longitude });
+      if (results && results.length > 0) {
+        const result = results[0];
+        setUserAddress({
+          province: result.region || '',
+          city: result.city || result.subregion || '',
+          address: [result.street, result.streetNumber].filter(Boolean).join(' ') || result.name || '',
+        });
+      }
+    } catch (error) {
+      console.error('Error reverse geocoding:', error);
+    }
+  };
+
   const getCurrentLocation = async () => {
     try {
       // Intentar obtener ubicación en caché primero (más rápido)
@@ -124,6 +141,9 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
       });
+
+      // Reverse geocode para obtener provincia y ciudad
+      await reverseGeocode(location.coords.latitude, location.coords.longitude);
     } catch (error) {
       console.error('Error getting current location:', error);
     }
@@ -213,8 +233,16 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
         profileData.barrio = barrio;
       }
 
-      // Coordenadas de ubicación GPS
-      if (userLocation) {
+      // Guardar ubicación completa (provincia, ciudad, coordenadas)
+      if (userLocation && userAddress) {
+        await authService.updateLocation({
+          province: userAddress.province,
+          city: userAddress.city,
+          address: userAddress.address,
+          latitude: userLocation.latitude,
+          longitude: userLocation.longitude,
+        });
+      } else if (userLocation) {
         profileData.latitude = userLocation.latitude;
         profileData.longitude = userLocation.longitude;
       }
@@ -231,6 +259,9 @@ const CompleteProfileScreen: React.FC<CompleteProfileScreenProps> = ({ navigatio
 
       // Llamar al API para actualizar el perfil
       await userService.updateProfile(profileData);
+
+      // Refrescar usuario en contexto para que el Home tenga los datos actualizados
+      await refreshUser();
 
       // Limpiar el flag
       setNeedsProfileCompletion(false);

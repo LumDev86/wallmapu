@@ -45,10 +45,12 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
   // Verificar si tiene suscripción activa
   const hasActiveSubscription = subscription?.status === 'active';
-  // Planes que permiten banners y estadísticas avanzadas
+  // Planes que permiten estadísticas avanzadas
   const advancedPlans = ['advanced', 'premium', 'wholesaler'];
-  const canRequestBanner = hasActiveSubscription && advancedPlans.includes(subscription?.plan || '');
-  const hasAdvancedStats = canRequestBanner;
+  const hasAdvancedStats = hasActiveSubscription && advancedPlans.includes(subscription?.plan || '');
+  // Solo mayoristas pueden solicitar banner
+  const isWholesaler = user?.role === 'wholesaler';
+  const canRequestBanner = isWholesaler && hasAdvancedStats;
 
   // Handler para solicitar banner
   const handleRequestBanner = () => {
@@ -390,29 +392,31 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
               </View>
 
-              {/* Botón Solicitar Banner - ancho completo (Plan Avanzado o superior) */}
-              <TouchableOpacity
-                style={[
-                  styles.quickActionCardFull,
-                  !canRequestBanner && styles.quickActionCardDisabled
-                ]}
-                onPress={handleRequestBanner}
-              >
-                <View style={[styles.quickActionIcon, { backgroundColor: '#E8EAF6', marginBottom: 0 }]}>
-                  <Ionicons name="megaphone" size={28} color="#3F51B5" />
-                </View>
-                <View style={styles.quickActionFullTextContainer}>
-                  <Text style={styles.quickActionText}>Solicitar Banner</Text>
-                  <Text style={styles.quickActionSubtext}>
-                    {canRequestBanner ? 'Promociona tu tienda en el Home' : 'Exclusivo Plan Avanzado'}
-                  </Text>
-                </View>
-                {!canRequestBanner && (
-                  <View style={styles.lockBadge}>
-                    <Ionicons name="lock-closed" size={12} color={COLORS.white} />
+              {/* Botón Solicitar Banner - solo para mayoristas */}
+              {isWholesaler && (
+                <TouchableOpacity
+                  style={[
+                    styles.quickActionCardFull,
+                    !canRequestBanner && styles.quickActionCardDisabled
+                  ]}
+                  onPress={handleRequestBanner}
+                >
+                  <View style={[styles.quickActionIcon, { backgroundColor: '#E8EAF6', marginBottom: 0 }]}>
+                    <Ionicons name="megaphone" size={28} color="#3F51B5" />
                   </View>
-                )}
-              </TouchableOpacity>
+                  <View style={styles.quickActionFullTextContainer}>
+                    <Text style={styles.quickActionText}>Solicitar Banner</Text>
+                    <Text style={styles.quickActionSubtext}>
+                      {canRequestBanner ? 'Promociona tu tienda en el Home' : 'Exclusivo Plan Avanzado'}
+                    </Text>
+                  </View>
+                  {!canRequestBanner && (
+                    <View style={styles.lockBadge}>
+                      <Ionicons name="lock-closed" size={12} color={COLORS.white} />
+                    </View>
+                  )}
+                </TouchableOpacity>
+              )}
             </View>
 
             {/* Mis productos recientes */}

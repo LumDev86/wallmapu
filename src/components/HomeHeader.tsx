@@ -45,7 +45,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
         'Por favor, configura tu ubicación para ver tiendas cercanas',
         [
           { text: 'Cancelar', style: 'cancel' },
-          { text: 'Configurar', onPress: () => navigation.navigate('Perfil', { screen: 'EditProfile' }) }
+          { text: 'Configurar', onPress: () => navigation.navigate('EditProfile') }
         ]
       );
     }

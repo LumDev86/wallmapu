@@ -135,7 +135,7 @@ async function bootstrap() {
         operationsSorter: 'method',
         docExpansion: 'list',
         filter: true,
-        defaultModelsExpandDepth: 1,
+        defaultModelsExpandDepth: -1,
       },
     });
   }

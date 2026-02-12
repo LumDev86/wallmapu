@@ -61,28 +61,33 @@ async function bootstrap() {
   // Configuracion de Swagger - solo en desarrollo
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('Pet Shops API')
+      .setTitle('Wallmapu API')
       .setDescription(
-        `REST API for a **pet shop marketplace platform** that connects pet owners with nearby stores through geolocation-based discovery, product browsing, and order management.\n\n` +
-          `## Key Features\n` +
-          `- **Geolocation search** — Find nearby pet shops by coordinates with radius filtering\n` +
-          `- **Role-based access control** — Consumer, Wholesaler, and Admin roles with granular permissions\n` +
-          `- **E-commerce engine** — Full cart, checkout, and order lifecycle with real-time status tracking\n` +
-          `- **Subscription billing** — Tiered plans (Basic/Professional/Premium) integrated with MercadoPago\n` +
-          `- **Admin CRM** — Analytics dashboard, support tickets, promotional banners, and report generation\n\n` +
-          `## Tech Stack\n` +
+        `> **Wallmapu** is a pet shop marketplace platform that connects pet owners with nearby stores through geolocation-based discovery, product browsing, and order management.\n\n` +
+          `---\n\n` +
+          `## Key Features\n\n` +
+          `| Feature | Description |\n` +
+          `|:--------|:------------|\n` +
+          `| **Geolocation Search** | Find nearby pet shops by coordinates with radius filtering |\n` +
+          `| **Role-Based Access Control** | Consumer, Wholesaler, and Admin roles with granular permissions |\n` +
+          `| **E-Commerce Engine** | Full cart, checkout, and order lifecycle with real-time status tracking |\n` +
+          `| **Subscription Billing** | Tiered plans (Basic / Professional / Premium) integrated with MercadoPago |\n` +
+          `| **Admin CRM** | Analytics dashboard, support tickets, promotional banners, and report generation |\n\n` +
+          `---\n\n` +
+          `## Tech Stack\n\n` +
           `| Layer | Technology |\n` +
-          `|-------|------------|\n` +
+          `|:------|:-----------|\n` +
           `| Framework | NestJS 10 + TypeScript |\n` +
           `| Database | PostgreSQL + TypeORM |\n` +
-          `| Cache | Redis (via ioredis) |\n` +
+          `| Cache | Redis (ioredis) |\n` +
           `| Payments | MercadoPago SDK |\n` +
           `| Storage | Cloudinary |\n` +
           `| Auth | JWT + Passport |\n` +
-          `| Scheduling | @nestjs/schedule (CRON jobs) |\n\n` +
-          `## Authorization\n` +
-          `Most endpoints require a valid JWT. Click the **Authorize** button above, then enter your token as:\n\n` +
-          `\`Bearer <your_token>\``,
+          `| Scheduling | @nestjs/schedule (CRON) |\n\n` +
+          `---\n\n` +
+          `## Authorization\n\n` +
+          `Most endpoints require a valid JWT. Click the **Authorize** button, then enter your token:\n\n` +
+          `\`\`\`\nBearer <your_token>\n\`\`\``,
       )
       .setVersion('1.0.0')
       .setContact(
@@ -90,7 +95,7 @@ async function bootstrap() {
         'https://github.com/LumDev86',
         'lms.segovia86@gmail.com',
       )
-      .setExternalDoc('GitHub Repository', 'https://github.com/LumDev86/petshops-api')
+      .setExternalDoc('GitHub Repository', 'https://github.com/LumDev86/Wall-MapuApi')
       // --- Authentication & Users ---
       .addTag('Auth', 'Registration, login, password recovery, and email verification. Issues JWT tokens used to authenticate all protected endpoints.')
       .addTag('Users', 'Profile management, role-based data access, and avatar uploads. Supports Consumer, Wholesaler, and Admin roles with different permission levels.')
@@ -124,7 +129,7 @@ async function bootstrap() {
 
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api/docs', app, document, {
-      customSiteTitle: 'Pet Shops API — Documentation',
+      customSiteTitle: 'Wallmapu API — Documentation',
       swaggerOptions: {
         persistAuthorization: true,
         operationsSorter: 'method',

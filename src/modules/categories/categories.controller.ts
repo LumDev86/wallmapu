@@ -32,7 +32,7 @@ export class CategoriesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Crear categoría (solo admin)' })
+  @ApiOperation({ summary: 'Crear categoría (solo admin) | Create category (admin only)' })
   create(
     @Body() createCategoryDto: CreateCategoryMultipartDto,
   ) {
@@ -43,7 +43,7 @@ export class CategoriesController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Actualizar categoría (solo admin)' })
+  @ApiOperation({ summary: 'Actualizar categoría (solo admin) | Update category (admin only)' })
   update(
     @Param('id') id: string,
     @Body() updateCategoryDto: UpdateCategoryDto,
@@ -70,7 +70,7 @@ export class CategoriesController {
   }
 
   @Get(':id/products')
-  @ApiOperation({ summary: 'Obtener productos paginados por categoría' })
+  @ApiOperation({ summary: 'Obtener productos paginados por categoría | Get paginated products by category' })
   findProductsByCategory(
     @Param('id') id: string,
     @Query('page') page = 1,

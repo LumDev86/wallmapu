@@ -36,12 +36,12 @@ export class ShopsController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Registrar un nuevo local (HU-004)',
-    description: 'Registra un nuevo local. Las coordenadas (latitude, longitude) deben ser enviadas desde el frontend.',
+    summary: 'Registrar un nuevo local | Register a new shop',
+    description: 'Registra un nuevo local. Las coordenadas (latitude, longitude) deben ser enviadas desde el frontend.\n\nRegisters a new shop. Coordinates (latitude, longitude) must be sent from the frontend.',
   })
   @ApiResponse({
     status: 201,
-    description: 'Local registrado exitosamente',
+    description: 'Local registrado exitosamente | Shop registered successfully',
   })
   async create(
     @Body() createShopDto: CreateShopDto,
@@ -53,17 +53,17 @@ export class ShopsController {
   @Get('me')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ 
-    summary: 'Obtener mi local (usuario autenticado)',
-    description: 'Retorna el local del usuario autenticado. Útil para que el dueño gestione su propio local.'
+  @ApiOperation({
+    summary: 'Obtener mi local (usuario autenticado) | Get my shop (authenticated user)',
+    description: 'Retorna el local del usuario autenticado. Útil para que el dueño gestione su propio local.\n\nReturns the authenticated user\'s shop. Useful for the owner to manage their own shop.'
   })
   @ApiResponse({
     status: 200,
-    description: 'Local del usuario autenticado',
+    description: 'Local del usuario autenticado | Authenticated user\'s shop',
   })
   @ApiResponse({
     status: 404,
-    description: 'El usuario no tiene un local registrado',
+    description: 'El usuario no tiene un local registrado | The user does not have a registered shop',
   })
   findMyShop(@CurrentUser() user: User) {
     return this.shopsService.findMyShop(user);
@@ -72,23 +72,39 @@ export class ShopsController {
   @Get()
   @UseGuards(JwtAuthOptionalGuard)
   @ApiOperation({
-    summary: 'Listar locales en el mapa con filtros y paginación (HU-001, HU-002, HU-003, HU-007)',
+    summary: 'Listar locales en el mapa con filtros y paginación | List shops on the map with filters and pagination',
     description: `
       Retorna la lista de shops para mostrar en el mapa con soporte de paginación.
-      
+
       **Paginación:**
       - page: Número de página (default: 1)
       - limit: Resultados por página (default: 10, max: 100)
-      
-      **HU-002 - Filtrado automático por rol:**
+
+      **Filtrado automático por rol:**
       - CLIENTE → ve MINORISTAS
       - MINORISTA → ve MAYORISTAS
       - MAYORISTA / ADMIN → ve todos
       - Invitado → ve locales activos
-      
-      **HU-003 - Filtro "abiertos ahora"**
-      **HU-007 - Filtro por producto**
+
+      **Filtro "abiertos ahora"**
+      **Filtro por producto**
       **Filtro por ubicación**
+
+      Returns the list of shops to display on the map with pagination support.
+
+      **Pagination:**
+      - page: Page number (default: 1)
+      - limit: Results per page (default: 10, max: 100)
+
+      **Automatic filtering by role:**
+      - CLIENT → sees RETAILERS
+      - RETAILER → sees WHOLESALERS
+      - WHOLESALER / ADMIN → sees all
+      - Guest → sees active shops
+
+      **"Open now" filter**
+      **Filter by product**
+      **Filter by location**
     `,
   })
   @ApiQuery({ name: 'page', required: false, type: Number })
@@ -108,22 +124,28 @@ export class ShopsController {
 
   @Get(':id')
   @ApiOperation({
-    summary: 'Obtener detalle de un local con sus productos paginados',
+    summary: 'Obtener detalle de un local con sus productos paginados | Get shop details with paginated products',
     description: `
       Retorna el detalle del local incluyendo sus productos con paginación.
 
       **Paginación de productos:**
       - page: Número de página (default: 1)
       - limit: Productos por página (default: 10, max: 100)
+
+      Returns the shop details including its products with pagination.
+
+      **Product pagination:**
+      - page: Page number (default: 1)
+      - limit: Products per page (default: 10, max: 100)
     `,
   })
-  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Número de página para productos' })
-  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Cantidad de productos por página' })
+  @ApiQuery({ name: 'page', required: false, type: Number, description: 'Número de página para productos | Page number for products' })
+  @ApiQuery({ name: 'limit', required: false, type: Number, description: 'Cantidad de productos por página | Number of products per page' })
   @ApiResponse({
     status: 200,
-    description: 'Detalle del local con información completa y productos paginados',
+    description: 'Detalle del local con información completa y productos paginados | Shop details with full information and paginated products',
   })
-  @ApiResponse({ status: 404, description: 'Local no encontrado' })
+  @ApiResponse({ status: 404, description: 'Local no encontrado | Shop not found' })
   findOne(
     @Param('id') id: string,
     @Query('page') page?: number,
@@ -136,12 +158,12 @@ export class ShopsController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Actualizar un local (solo dueño) (HU-009)',
-    description: 'Actualiza un local existente. Las coordenadas (latitude, longitude) deben ser enviadas desde el frontend si cambian.',
+    summary: 'Actualizar un local (solo dueño) | Update a shop (owner only)',
+    description: 'Actualiza un local existente. Las coordenadas (latitude, longitude) deben ser enviadas desde el frontend si cambian.\n\nUpdates an existing shop. Coordinates (latitude, longitude) must be sent from the frontend if they change.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Local actualizado exitosamente',
+    description: 'Local actualizado exitosamente | Shop updated successfully',
   })
   update(
     @Param('id') id: string,
@@ -154,10 +176,10 @@ export class ShopsController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Eliminar un local (solo dueño)' })
+  @ApiOperation({ summary: 'Eliminar un local (solo dueño) | Delete a shop (owner only)' })
   @ApiResponse({
     status: 200,
-    description: 'Local eliminado exitosamente',
+    description: 'Local eliminado exitosamente | Shop deleted successfully',
   })
   remove(@Param('id') id: string, @CurrentUser() user: User) {
     return this.shopsService.remove(id, user);
@@ -167,17 +189,17 @@ export class ShopsController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Actualizar banner promocional (solo plan wholesaler)',
-    description: 'Actualiza o crea el banner promocional de la tienda. Solo disponible para tiendas con plan wholesaler.',
+    summary: 'Actualizar banner promocional (solo plan wholesaler) | Update promotional banner (wholesaler plan only)',
+    description: 'Actualiza o crea el banner promocional de la tienda. Solo disponible para tiendas con plan wholesaler.\n\nUpdates or creates the shop\'s promotional banner. Only available for shops with a wholesaler plan.',
   })
   @ApiBody({ type: UpdatePromotionalBannerDto })
   @ApiResponse({
     status: 200,
-    description: 'Banner promocional actualizado exitosamente',
+    description: 'Banner promocional actualizado exitosamente | Promotional banner updated successfully',
   })
   @ApiResponse({
     status: 403,
-    description: 'Solo tiendas con plan wholesaler pueden tener banners promocionales',
+    description: 'Solo tiendas con plan wholesaler pueden tener banners promocionales | Only shops with a wholesaler plan can have promotional banners',
   })
   async updatePromotionalBanner(
     @Param('id') id: string,
@@ -189,12 +211,12 @@ export class ShopsController {
 
   @Post(':id/increment-click')
   @ApiOperation({
-    summary: 'Incrementar contador de clicks de un local',
-    description: 'Registra un click cuando un usuario visita el perfil de un local. Este endpoint es público y no requiere autenticación.',
+    summary: 'Incrementar contador de clicks de un local | Increment shop click counter',
+    description: 'Registra un click cuando un usuario visita el perfil de un local. Este endpoint es público y no requiere autenticación.\n\nRegisters a click when a user visits a shop\'s profile. This endpoint is public and does not require authentication.',
   })
   @ApiResponse({
     status: 200,
-    description: 'Click registrado exitosamente',
+    description: 'Click registrado exitosamente | Click registered successfully',
     schema: {
       type: 'object',
       properties: {
@@ -205,7 +227,7 @@ export class ShopsController {
   })
   @ApiResponse({
     status: 404,
-    description: 'Local no encontrado',
+    description: 'Local no encontrado | Shop not found',
   })
   async incrementClick(@Param('id') id: string) {
     return this.shopsService.incrementClickCount(id);

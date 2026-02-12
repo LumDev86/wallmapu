@@ -41,18 +41,18 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.WHOLESALER)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Solicitar un banner publicitario' })
+  @ApiOperation({ summary: 'Solicitar un banner publicitario | Request an advertising banner' })
   @ApiResponse({
     status: 201,
-    description: 'Solicitud de banner creada exitosamente',
+    description: 'Solicitud de banner creada exitosamente | Banner request created successfully',
   })
   @ApiResponse({
     status: 400,
-    description: 'Ya tienes una solicitud pendiente o activa',
+    description: 'Ya tienes una solicitud pendiente o activa | You already have a pending or active request',
   })
   @ApiResponse({
     status: 403,
-    description: 'Necesitas suscripción activa',
+    description: 'Necesitas suscripción activa | Active subscription required',
   })
   async requestBanner(
     @Body() requestBannerDto: RequestBannerDto,
@@ -68,8 +68,8 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.WHOLESALER)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Obtener mi solicitud de banner actual' })
-  @ApiResponse({ status: 200, description: 'Banner encontrado o null' })
+  @ApiOperation({ summary: 'Obtener mi solicitud de banner actual | Get my current banner request' })
+  @ApiResponse({ status: 200, description: 'Banner encontrado o null | Banner found or null' })
   async getMyBannerRequest(@CurrentUser() user: User) {
     return this.bannersService.getMyBannerRequest(user);
   }
@@ -82,13 +82,13 @@ export class BannersController {
    * - wholesaler → no muestra banners (retorna vacío)
    */
   @Get('active')
-  @ApiOperation({ summary: 'Obtener banners activos para el Home' })
+  @ApiOperation({ summary: 'Obtener banners activos para el Home | Get active banners for Home' })
   @ApiQuery({
     name: 'viewerRole',
     required: false,
-    description: 'Rol del usuario que visualiza (client, retailer, wholesaler)',
+    description: 'Rol del usuario que visualiza (client, retailer, wholesaler) | Role of the viewing user (client, retailer, wholesaler)',
   })
-  @ApiResponse({ status: 200, description: 'Lista de banners activos' })
+  @ApiResponse({ status: 200, description: 'Lista de banners activos | List of active banners' })
   async getActiveBanners(@Query('viewerRole') viewerRole?: string) {
     return this.bannersService.getActiveBanners(viewerRole);
   }
@@ -100,8 +100,8 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Obtener estadísticas de banners' })
-  @ApiResponse({ status: 200, description: 'Estadísticas de banners' })
+  @ApiOperation({ summary: 'Obtener estadísticas de banners | Get banner statistics' })
+  @ApiResponse({ status: 200, description: 'Estadísticas de banners | Banner statistics' })
   async getStats() {
     return this.bannersService.getStats();
   }
@@ -113,12 +113,12 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Listar todos los banners con filtros' })
+  @ApiOperation({ summary: 'Listar todos los banners con filtros | List all banners with filters' })
   @ApiQuery({ name: 'status', required: false })
   @ApiQuery({ name: 'search', required: false })
   @ApiQuery({ name: 'page', required: false })
   @ApiQuery({ name: 'limit', required: false })
-  @ApiResponse({ status: 200, description: 'Lista de banners paginada' })
+  @ApiResponse({ status: 200, description: 'Lista de banners paginada | Paginated banner list' })
   async findAll(@Query() filters: FilterBannersDto) {
     return this.bannersService.findAll(filters);
   }
@@ -130,9 +130,9 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Obtener detalle de un banner' })
-  @ApiResponse({ status: 200, description: 'Detalle del banner' })
-  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  @ApiOperation({ summary: 'Obtener detalle de un banner | Get banner details' })
+  @ApiResponse({ status: 200, description: 'Detalle del banner | Banner details' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado | Banner not found' })
   async findOne(@Param('id') id: string) {
     return this.bannersService.findOne(id);
   }
@@ -144,10 +144,10 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Aprobar un banner' })
-  @ApiResponse({ status: 200, description: 'Banner aprobado exitosamente' })
-  @ApiResponse({ status: 400, description: 'El banner no está pendiente' })
-  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  @ApiOperation({ summary: 'Aprobar un banner | Approve a banner' })
+  @ApiResponse({ status: 200, description: 'Banner aprobado exitosamente | Banner approved successfully' })
+  @ApiResponse({ status: 400, description: 'El banner no está pendiente | Banner is not pending' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado | Banner not found' })
   async approveBanner(
     @Param('id') id: string,
     @Body() approveBannerDto: ApproveBannerDto,
@@ -162,10 +162,10 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Rechazar un banner' })
-  @ApiResponse({ status: 200, description: 'Banner rechazado' })
-  @ApiResponse({ status: 400, description: 'El banner no está pendiente' })
-  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  @ApiOperation({ summary: 'Rechazar un banner | Reject a banner' })
+  @ApiResponse({ status: 200, description: 'Banner rechazado | Banner rejected' })
+  @ApiResponse({ status: 400, description: 'El banner no está pendiente | Banner is not pending' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado | Banner not found' })
   async rejectBanner(
     @Param('id') id: string,
     @Body() rejectBannerDto: RejectBannerDto,
@@ -180,10 +180,10 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Desactivar un banner activo' })
-  @ApiResponse({ status: 200, description: 'Banner desactivado' })
-  @ApiResponse({ status: 400, description: 'El banner no está activo' })
-  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  @ApiOperation({ summary: 'Desactivar un banner activo | Deactivate an active banner' })
+  @ApiResponse({ status: 200, description: 'Banner desactivado | Banner deactivated' })
+  @ApiResponse({ status: 400, description: 'El banner no está activo | Banner is not active' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado | Banner not found' })
   async deactivateBanner(@Param('id') id: string) {
     return this.bannersService.deactivateBanner(id);
   }
@@ -195,9 +195,9 @@ export class BannersController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles(UserRole.ADMIN)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Eliminar un banner' })
-  @ApiResponse({ status: 200, description: 'Banner eliminado' })
-  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  @ApiOperation({ summary: 'Eliminar un banner | Delete a banner' })
+  @ApiResponse({ status: 200, description: 'Banner eliminado | Banner deleted' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado | Banner not found' })
   async remove(@Param('id') id: string) {
     return this.bannersService.remove(id);
   }

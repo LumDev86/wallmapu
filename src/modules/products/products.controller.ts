@@ -34,8 +34,8 @@ export class ProductsController {
   @Post('shop/:shopId')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Crear producto' })
-  @ApiResponse({ status: 201, description: 'Producto creado' })
+  @ApiOperation({ summary: 'Crear producto | Create product' })
+  @ApiResponse({ status: 201, description: 'Producto creado | Product created' })
   create(
     @Param('shopId') shopId: string,
     @Body() createProductDto: CreateProductDto,
@@ -45,7 +45,7 @@ export class ProductsController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'Listar todos los productos con filtros' })
+  @ApiOperation({ summary: 'Listar todos los productos con filtros | List all products with filters' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'search', required: false, type: String })
@@ -54,47 +54,47 @@ export class ProductsController {
   @ApiQuery({ name: 'inStock', required: false, type: Boolean })
   @ApiQuery({ name: 'minPrice', required: false, type: Number })
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })
-  @ApiResponse({ status: 200, description: 'Lista de productos' })
+  @ApiResponse({ status: 200, description: 'Lista de productos | Product list' })
   findAll(@Query() filters: FilterProductsDto) {
     return this.productsService.findAll(filters);
   }
 
   @Get('search')
   @ApiOperation({
-    summary: 'Búsqueda en tiempo real de productos con información de tienda',
-    description: 'Endpoint optimizado para autocompletado. Busca productos mientras el usuario tipea y muestra la tienda con calificaciones. Si se proporciona geolocalización, ordena por distancia. Mínimo 2 caracteres requeridos.'
+    summary: 'Búsqueda en tiempo real de productos con información de tienda | Real-time product search with shop information',
+    description: 'Endpoint optimizado para autocompletado. Busca productos mientras el usuario tipea y muestra la tienda con calificaciones. Si se proporciona geolocalización, ordena por distancia. Mínimo 2 caracteres requeridos.\n\nEndpoint optimized for autocomplete. Searches products as the user types and displays the shop with ratings. If geolocation is provided, results are sorted by distance. Minimum 2 characters required.'
   })
   @ApiQuery({
     name: 'query',
     required: true,
     type: String,
-    description: 'Término de búsqueda (mínimo 2 caracteres)',
+    description: 'Término de búsqueda (mínimo 2 caracteres) | Search term (minimum 2 characters)',
     example: 'Royal'
   })
   @ApiQuery({
     name: 'limit',
     required: false,
     type: Number,
-    description: 'Máximo de resultados (default: 10, max: 20)',
+    description: 'Máximo de resultados (default: 10, max: 20) | Maximum results (default: 10, max: 20)',
     example: 10
   })
   @ApiQuery({
     name: 'latitude',
     required: false,
     type: Number,
-    description: 'Latitud del usuario para ordenar por distancia',
+    description: 'Latitud del usuario para ordenar por distancia | User latitude for sorting by distance',
     example: -34.6037
   })
   @ApiQuery({
     name: 'longitude',
     required: false,
     type: Number,
-    description: 'Longitud del usuario para ordenar por distancia',
+    description: 'Longitud del usuario para ordenar por distancia | User longitude for sorting by distance',
     example: -58.3816
   })
   @ApiResponse({
     status: 200,
-    description: 'Lista de productos con información de tienda',
+    description: 'Lista de productos con información de tienda | Product list with shop information',
     schema: {
       type: 'object',
       properties: {
@@ -137,19 +137,19 @@ export class ProductsController {
       }
     }
   })
-  @ApiResponse({ status: 400, description: 'Query inválido (menos de 2 caracteres)' })
+  @ApiResponse({ status: 400, description: 'Query inválido (menos de 2 caracteres) | Invalid query (less than 2 characters)' })
   searchProducts(@Query() searchDto: SearchProductsDto) {
     return this.productsService.searchProducts(searchDto);
   }
 
   @Get('shop/:shopId')
-  @ApiOperation({ summary: 'Listar productos de un local específico (HU-006)' })
+  @ApiOperation({ summary: 'Listar productos de un local específico | List products of a specific shop' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
   @ApiQuery({ name: 'categoryId', required: false, type: String })
   @ApiQuery({ name: 'inStock', required: false, type: Boolean })
   @ApiQuery({ name: 'includeInactive', required: false, type: Boolean })
-  @ApiResponse({ status: 200, description: 'Catálogo del local' })
+  @ApiResponse({ status: 200, description: 'Catálogo del local | Shop catalog' })
   findByShop(
     @Param('shopId') shopId: string,
     @Query() filters: FilterProductsDto,
@@ -158,9 +158,9 @@ export class ProductsController {
   }
 
   @Get(':id')
-  @ApiOperation({ summary: 'Obtener detalle de un producto' })
-  @ApiResponse({ status: 200, description: 'Detalle del producto' })
-  @ApiResponse({ status: 404, description: 'Producto no encontrado' })
+  @ApiOperation({ summary: 'Obtener detalle de un producto | Get product detail' })
+  @ApiResponse({ status: 200, description: 'Detalle del producto | Product detail' })
+  @ApiResponse({ status: 404, description: 'Producto no encontrado | Product not found' })
   findOne(@Param('id') id: string) {
     return this.productsService.findOne(id);
   }
@@ -168,8 +168,8 @@ export class ProductsController {
   @Patch(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Actualizar producto (solo dueño del shop)' })
-  @ApiResponse({ status: 200, description: 'Producto actualizado' })
+  @ApiOperation({ summary: 'Actualizar producto (solo dueño del shop) | Update product (shop owner only)' })
+  @ApiResponse({ status: 200, description: 'Producto actualizado | Product updated' })
   update(
     @Param('id') id: string,
     @Body() updateProductDto: UpdateProductDto,
@@ -181,8 +181,8 @@ export class ProductsController {
   @Delete(':id')
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Eliminar producto (solo dueño del shop)' })
-  @ApiResponse({ status: 200, description: 'Producto eliminado' })
+  @ApiOperation({ summary: 'Eliminar producto (solo dueño del shop) | Delete product (shop owner only)' })
+  @ApiResponse({ status: 200, description: 'Producto eliminado | Product deleted' })
   remove(@Param('id') id: string, @CurrentUser() user: User) {
     return this.productsService.remove(id, user);
   }

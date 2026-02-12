@@ -29,26 +29,26 @@ export class CartController {
   constructor(private readonly cartService: CartService) {}
 
   @Get()
-  @ApiOperation({ summary: 'Obtener el carrito del usuario autenticado' })
-  @ApiResponse({ status: 200, description: 'Carrito obtenido exitosamente' })
+  @ApiOperation({ summary: 'Obtener el carrito del usuario autenticado | Get the authenticated user\'s cart' })
+  @ApiResponse({ status: 200, description: 'Carrito obtenido exitosamente | Cart retrieved successfully' })
   getCart(@CurrentUser() user: User) {
     return this.cartService.getCart(user);
   }
 
   @Post('items')
-  @ApiOperation({ summary: 'Agregar producto al carrito' })
-  @ApiResponse({ status: 201, description: 'Producto agregado al carrito' })
-  @ApiResponse({ status: 400, description: 'Stock insuficiente' })
-  @ApiResponse({ status: 404, description: 'Producto no encontrado' })
+  @ApiOperation({ summary: 'Agregar producto al carrito | Add product to cart' })
+  @ApiResponse({ status: 201, description: 'Producto agregado al carrito | Product added to cart' })
+  @ApiResponse({ status: 400, description: 'Stock insuficiente | Insufficient stock' })
+  @ApiResponse({ status: 404, description: 'Producto no encontrado | Product not found' })
   addToCart(@CurrentUser() user: User, @Body() addToCartDto: AddToCartDto) {
     return this.cartService.addToCart(user, addToCartDto);
   }
 
   @Patch('items/:itemId')
-  @ApiOperation({ summary: 'Actualizar cantidad de un ítem del carrito' })
-  @ApiResponse({ status: 200, description: 'Cantidad actualizada' })
-  @ApiResponse({ status: 400, description: 'Stock insuficiente' })
-  @ApiResponse({ status: 404, description: 'Ítem no encontrado' })
+  @ApiOperation({ summary: 'Actualizar cantidad de un ítem del carrito | Update cart item quantity' })
+  @ApiResponse({ status: 200, description: 'Cantidad actualizada | Quantity updated' })
+  @ApiResponse({ status: 400, description: 'Stock insuficiente | Insufficient stock' })
+  @ApiResponse({ status: 404, description: 'Ítem no encontrado | Item not found' })
   updateCartItem(
     @CurrentUser() user: User,
     @Param('itemId') itemId: string,
@@ -58,16 +58,16 @@ export class CartController {
   }
 
   @Delete('items/:itemId')
-  @ApiOperation({ summary: 'Eliminar un ítem del carrito' })
-  @ApiResponse({ status: 200, description: 'Producto eliminado del carrito' })
-  @ApiResponse({ status: 404, description: 'Ítem no encontrado' })
+  @ApiOperation({ summary: 'Eliminar un ítem del carrito | Remove an item from the cart' })
+  @ApiResponse({ status: 200, description: 'Producto eliminado del carrito | Product removed from cart' })
+  @ApiResponse({ status: 404, description: 'Ítem no encontrado | Item not found' })
   removeCartItem(@CurrentUser() user: User, @Param('itemId') itemId: string) {
     return this.cartService.removeCartItem(user, itemId);
   }
 
   @Delete()
-  @ApiOperation({ summary: 'Vaciar el carrito completo' })
-  @ApiResponse({ status: 200, description: 'Carrito vaciado exitosamente' })
+  @ApiOperation({ summary: 'Vaciar el carrito completo | Clear the entire cart' })
+  @ApiResponse({ status: 200, description: 'Carrito vaciado exitosamente | Cart cleared successfully' })
   clearCart(@CurrentUser() user: User) {
     return this.cartService.clearCart(user);
   }

@@ -36,16 +36,16 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Crear checkout desde el carrito',
-    description: 'Genera una orden desde el carrito actual y crea el link de pago con MercadoPago',
+    summary: 'Crear checkout desde el carrito | Create checkout from cart',
+    description: 'Genera una orden desde el carrito actual y crea el link de pago con MercadoPago\n\nCreates an order from the current cart and generates the MercadoPago payment link',
   })
   @ApiResponse({
     status: 201,
-    description: 'Checkout creado exitosamente',
+    description: 'Checkout creado exitosamente | Checkout created successfully',
   })
   @ApiResponse({
     status: 400,
-    description: 'Carrito vacío o stock insuficiente',
+    description: 'Carrito vacío o stock insuficiente | Empty cart or insufficient stock',
   })
   createCheckout(@CurrentUser() user: User) {
     return this.ordersService.createCheckout(user);
@@ -55,17 +55,17 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Crear checkout vía WhatsApp',
-    description: 'Genera órdenes desde el carrito agrupadas por tienda y crea enlaces de WhatsApp con mensaje pre-formateado',
+    summary: 'Crear checkout vía WhatsApp | Create checkout via WhatsApp',
+    description: 'Genera órdenes desde el carrito agrupadas por tienda y crea enlaces de WhatsApp con mensaje pre-formateado\n\nCreates orders from the cart grouped by store and generates WhatsApp links with a pre-formatted message',
   })
   @ApiResponse({
     status: 201,
-    description: 'Checkout por WhatsApp creado exitosamente',
+    description: 'Checkout por WhatsApp creado exitosamente | WhatsApp checkout created successfully',
     type: WhatsappCheckoutResponse,
   })
   @ApiResponse({
     status: 400,
-    description: 'Carrito vacío, stock insuficiente o datos de entrega faltantes',
+    description: 'Carrito vacío, stock insuficiente o datos de entrega faltantes | Empty cart, insufficient stock, or missing delivery data',
   })
   createWhatsappCheckout(
     @CurrentUser() user: User,
@@ -78,11 +78,11 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Obtener todas las órdenes del usuario',
+    summary: 'Obtener todas las órdenes del usuario | Get all user orders',
   })
   @ApiResponse({
     status: 200,
-    description: 'Lista de órdenes',
+    description: 'Lista de órdenes | List of orders',
   })
   getOrders(@CurrentUser() user: User) {
     return this.ordersService.getOrders(user);
@@ -92,15 +92,15 @@ export class OrdersController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth('JWT-auth')
   @ApiOperation({
-    summary: 'Obtener detalle de una orden',
+    summary: 'Obtener detalle de una orden | Get order details',
   })
   @ApiResponse({
     status: 200,
-    description: 'Detalle de la orden',
+    description: 'Detalle de la orden | Order details',
   })
   @ApiResponse({
     status: 404,
-    description: 'Orden no encontrada',
+    description: 'Orden no encontrada | Order not found',
   })
   getOrder(@CurrentUser() user: User, @Param('id') id: string) {
     return this.ordersService.getOrder(user, id);
@@ -110,12 +110,12 @@ export class OrdersController {
   @HttpCode(HttpStatus.OK)
   @ApiExcludeEndpoint()
   @ApiOperation({
-    summary: 'Webhook de Mercado Pago para órdenes',
-    description: 'Recibe notificaciones de pagos (NO requiere auth)',
+    summary: 'Webhook de Mercado Pago para órdenes | Mercado Pago webhook for orders',
+    description: 'Recibe notificaciones de pagos (NO requiere auth)\n\nReceives payment notifications (does NOT require auth)',
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Webhook procesado correctamente',
+    description: 'Webhook procesado correctamente | Webhook processed successfully',
   })
   async handleMercadoPagoWebhook(
     @Body() dto: MercadoPagoWebhookDto,

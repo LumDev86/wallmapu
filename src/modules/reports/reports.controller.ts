@@ -17,23 +17,23 @@ export class ReportsController {
 
   @Get('users')
   @ApiOperation({
-    summary: 'Generar reporte PDF de usuarios (Solo Admin)',
-    description: 'Genera un reporte en PDF con la lista de usuarios y sus datos',
+    summary: 'Generar reporte PDF de usuarios (Solo Admin) | Generate users PDF report (Admin only)',
+    description: 'Genera un reporte en PDF con la lista de usuarios y sus datos\n\nGenerates a PDF report with the list of users and their data',
   })
   @ApiQuery({
     name: 'role',
     required: false,
     enum: UserRole,
-    description: 'Filtrar por rol de usuario',
+    description: 'Filtrar por rol de usuario | Filter by user role',
   })
   @ApiQuery({
     name: 'province',
     required: false,
-    description: 'Filtrar por provincia',
+    description: 'Filtrar por provincia | Filter by province',
   })
   @ApiResponse({
     status: 200,
-    description: 'Reporte PDF generado exitosamente',
+    description: 'Reporte PDF generado exitosamente | PDF report generated successfully',
     content: {
       'application/pdf': {
         schema: {
@@ -53,32 +53,32 @@ export class ReportsController {
 
   @Get('subscriptions')
   @ApiOperation({
-    summary: 'Generar reporte PDF de suscripciones (Solo Admin)',
-    description: 'Genera un reporte en PDF con la lista de suscripciones',
+    summary: 'Generar reporte PDF de suscripciones (Solo Admin) | Generate subscriptions PDF report (Admin only)',
+    description: 'Genera un reporte en PDF con la lista de suscripciones\n\nGenerates a PDF report with the list of subscriptions',
   })
   @ApiQuery({
     name: 'status',
     required: false,
-    description: 'Filtrar por estado de suscripción',
+    description: 'Filtrar por estado de suscripción | Filter by subscription status',
   })
   @ApiQuery({
     name: 'plan',
     required: false,
-    description: 'Filtrar por tipo de plan',
+    description: 'Filtrar por tipo de plan | Filter by plan type',
   })
   @ApiQuery({
     name: 'startDate',
     required: false,
-    description: 'Fecha de inicio (YYYY-MM-DD)',
+    description: 'Fecha de inicio (YYYY-MM-DD) | Start date (YYYY-MM-DD)',
   })
   @ApiQuery({
     name: 'endDate',
     required: false,
-    description: 'Fecha de fin (YYYY-MM-DD)',
+    description: 'Fecha de fin (YYYY-MM-DD) | End date (YYYY-MM-DD)',
   })
   @ApiResponse({
     status: 200,
-    description: 'Reporte PDF generado exitosamente',
+    description: 'Reporte PDF generado exitosamente | PDF report generated successfully',
     content: {
       'application/pdf': {
         schema: {
@@ -105,27 +105,27 @@ export class ReportsController {
 
   @Get('tickets')
   @ApiOperation({
-    summary: 'Generar reporte PDF de tickets (Solo Admin)',
-    description: 'Genera un reporte en PDF con la lista de tickets de soporte',
+    summary: 'Generar reporte PDF de tickets (Solo Admin) | Generate tickets PDF report (Admin only)',
+    description: 'Genera un reporte en PDF con la lista de tickets de soporte\n\nGenerates a PDF report with the list of support tickets',
   })
   @ApiQuery({
     name: 'status',
     required: false,
-    description: 'Filtrar por estado del ticket',
+    description: 'Filtrar por estado del ticket | Filter by ticket status',
   })
   @ApiQuery({
     name: 'priority',
     required: false,
-    description: 'Filtrar por prioridad',
+    description: 'Filtrar por prioridad | Filter by priority',
   })
   @ApiQuery({
     name: 'category',
     required: false,
-    description: 'Filtrar por categoría',
+    description: 'Filtrar por categoría | Filter by category',
   })
   @ApiResponse({
     status: 200,
-    description: 'Reporte PDF generado exitosamente',
+    description: 'Reporte PDF generado exitosamente | PDF report generated successfully',
     content: {
       'application/pdf': {
         schema: {
@@ -146,12 +146,12 @@ export class ReportsController {
 
   @Get('analytics')
   @ApiOperation({
-    summary: 'Generar reporte PDF de analíticas (Solo Admin)',
-    description: 'Genera un reporte en PDF con las métricas del dashboard',
+    summary: 'Generar reporte PDF de analíticas (Solo Admin) | Generate analytics PDF report (Admin only)',
+    description: 'Genera un reporte en PDF con las métricas del dashboard\n\nGenerates a PDF report with the dashboard metrics',
   })
   @ApiResponse({
     status: 200,
-    description: 'Reporte PDF generado exitosamente',
+    description: 'Reporte PDF generado exitosamente | PDF report generated successfully',
     content: {
       'application/pdf': {
         schema: {

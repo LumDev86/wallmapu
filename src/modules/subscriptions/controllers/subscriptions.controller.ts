@@ -39,10 +39,10 @@ export class SubscriptionsController {
   // 🔵 OBTENER PLANES DISPONIBLES (PÚBLICO)
   // -------------------------------------------------------------
   @Get('plans')
-  @ApiOperation({ summary: 'Obtener planes de suscripción disponibles' })
+  @ApiOperation({ summary: 'Obtener planes de suscripción disponibles | Get available subscription plans' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Lista de planes disponibles con precios y características',
+    description: 'Lista de planes disponibles con precios y características | List of available plans with prices and features',
   })
   getPlans() {
     return this.service.getAvailablePlans();
@@ -56,9 +56,9 @@ export class SubscriptionsController {
   @Post()
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
   @ApiBearerAuth('JWT-auth')
-  @ApiOperation({ summary: 'Crear suscripción mensual' })
+  @ApiOperation({ summary: 'Crear suscripción mensual | Create monthly subscription' })
   @ApiBody({
-    description: 'Datos necesarios para crear una suscripción',
+    description: 'Datos necesarios para crear una suscripción | Data required to create a subscription',
     schema: {
       example: {
         plan: "retailer",
@@ -68,7 +68,7 @@ export class SubscriptionsController {
   })
   @ApiResponse({
   status: HttpStatus.CREATED,
-  description: 'Suscripción creada y preference generada',
+  description: 'Suscripción creada y preference generada | Subscription created and preference generated',
   schema: {
     example: {
       subscriptionId: "uuid-123",
@@ -88,10 +88,10 @@ export class SubscriptionsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Obtener estadísticas de suscripciones (solo admin)' })
+  @ApiOperation({ summary: 'Obtener estadísticas de suscripciones (solo admin) | Get subscription statistics (admin only)' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Estadísticas de suscripciones',
+    description: 'Estadísticas de suscripciones | Subscription statistics',
     schema: {
       example: {
         total: 150,
@@ -125,10 +125,10 @@ export class SubscriptionsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
-  @ApiOperation({ summary: 'Listar todas las suscripciones con filtros (solo admin)' })
+  @ApiOperation({ summary: 'Listar todas las suscripciones con filtros (solo admin) | List all subscriptions with filters (admin only)' })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Lista paginada de suscripciones',
+    description: 'Lista paginada de suscripciones | Paginated list of subscriptions',
     schema: {
       example: {
         data: [
@@ -166,24 +166,24 @@ export class SubscriptionsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER, UserRole.CLIENT)
-  @ApiOperation({ summary: 'Ver mi historial completo de suscripciones' })
+  @ApiOperation({ summary: 'Ver mi historial completo de suscripciones | View my full subscription history' })
   @ApiQuery({
     name: 'page',
     required: false,
     type: Number,
     example: 1,
-    description: 'Número de página (default: 1)'
+    description: 'Número de página (default: 1) | Page number (default: 1)'
   })
   @ApiQuery({
     name: 'limit',
     required: false,
     type: Number,
     example: 10,
-    description: 'Resultados por página (default: 10, max: 100)'
+    description: 'Resultados por página (default: 10, max: 100) | Results per page (default: 10, max: 100)'
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Historial de suscripciones del usuario',
+    description: 'Historial de suscripciones del usuario | User subscription history',
     schema: {
       example: {
         data: [
@@ -221,7 +221,7 @@ export class SubscriptionsController {
   @UseGuards(JwtAuthGuard, RolesGuard)
   @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
-  @ApiOperation({ summary: 'Obtener mi suscripción actual' })
+  @ApiOperation({ summary: 'Obtener mi suscripción actual | Get my current subscription' })
   async getMySubscription(@CurrentUser() user: User) {
     return this.service.findMySubscription(user.id);
   }
@@ -234,12 +234,12 @@ export class SubscriptionsController {
   @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
   @ApiOperation({
-    summary: 'Cancelar mi suscripción actual',
-    description: 'Cancela la suscripción activa del usuario y desactiva sus shops'
+    summary: 'Cancelar mi suscripción actual | Cancel my current subscription',
+    description: 'Cancela la suscripción activa del usuario y desactiva sus shops\n\nCancels the user\'s active subscription and deactivates their shops'
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Suscripción cancelada exitosamente',
+    description: 'Suscripción cancelada exitosamente | Subscription cancelled successfully',
     schema: {
       example: {
         message: 'Suscripción cancelada exitosamente',
@@ -255,7 +255,7 @@ export class SubscriptionsController {
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'No hay suscripción activa para cancelar'
+    description: 'No hay suscripción activa para cancelar | No active subscription to cancel'
   })
   async cancelMySubscription(@CurrentUser() user: User) {
     return this.service.cancelMySubscription(user.id);
@@ -269,16 +269,23 @@ export class SubscriptionsController {
   @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Activar suscripción manualmente (solo admin)',
-    description: 'Permite al admin activar una suscripción sin pasar por el proceso de pago. Útil para testing o casos especiales. Opcionalmente puede cambiar el plan.'
+    summary: 'Activar suscripción manualmente (solo admin) | Manually activate subscription (admin only)',
+    description: 'Permite al admin activar una suscripción sin pasar por el proceso de pago. Útil para testing o casos especiales. Opcionalmente puede cambiar el plan.\n\nAllows the admin to activate a subscription without going through the payment process. Useful for testing or special cases. Optionally can change the plan.'
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Suscripción activada exitosamente',
+    description: 'Suscripción activada exitosamente | Subscription activated successfully',
+    schema: {
+      example: {
+        message: 'Suscripción activada exitosamente',
+        subscriptionId: 'uuid-123',
+        plan: 'wholesaler'
+      }
+    }
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
-    description: 'Suscripción no encontrada'
+    description: 'Suscripción no encontrada | Subscription not found'
   })
   async activateManually(
     @Param('id') id: string,
@@ -370,12 +377,12 @@ export class SubscriptionsController {
   @ApiBearerAuth('JWT-auth')
   @Roles(UserRole.ADMIN)
   @ApiOperation({
-    summary: 'Generar códigos para tiendas existentes (solo admin)',
-    description: 'Genera códigos únicos para todas las tiendas con suscripción activa que no tienen código asignado.'
+    summary: 'Generar códigos para tiendas existentes (solo admin) | Generate codes for existing shops (admin only)',
+    description: 'Genera códigos únicos para todas las tiendas con suscripción activa que no tienen código asignado.\n\nGenerates unique codes for all shops with an active subscription that do not have an assigned code.'
   })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Códigos generados exitosamente',
+    description: 'Códigos generados exitosamente | Codes generated successfully',
     schema: {
       example: {
         message: 'Códigos generados exitosamente',

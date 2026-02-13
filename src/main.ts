@@ -62,16 +62,59 @@ async function bootstrap() {
   // Configuracion de Swagger - solo en desarrollo
   if (process.env.NODE_ENV !== 'production') {
     const config = new DocumentBuilder()
-      .setTitle('Pet Shops API')
-      .setDescription('API para la plataforma de localizacion y gestion de Pet Shops')
-      .setVersion('1.0')
-      .addTag('Auth', 'Endpoints de autenticacion y registro')
-      .addTag('Users', 'Gestion de usuarios')
-      .addTag('Shops', 'Gestion de locales')
-      .addTag('Products', 'Gestion de productos')
-      .addTag('Categories', 'Gestion de categorias')
-      .addTag('Subscriptions', 'Gestion de suscripciones')
-      .addTag('Admin', 'Panel administrativo')
+      .setTitle('Wallmapu API')
+      .setDescription(
+        `> **Wallmapu** is a pet shop marketplace platform that connects pet owners with nearby stores through geolocation-based discovery, product browsing, and order management.\n\n` +
+          `---\n\n` +
+          `## Key Features\n\n` +
+          `| Feature | Description |\n` +
+          `|:--------|:------------|\n` +
+          `| **Geolocation Search** | Find nearby pet shops by coordinates with radius filtering |\n` +
+          `| **Role-Based Access Control** | Consumer, Wholesaler, and Admin roles with granular permissions |\n` +
+          `| **E-Commerce Engine** | Full cart, checkout, and order lifecycle with real-time status tracking |\n` +
+          `| **Subscription Billing** | Tiered plans (Basic / Professional / Premium) integrated with MercadoPago |\n` +
+          `| **Admin CRM** | Analytics dashboard, support tickets, promotional banners, and report generation |\n\n` +
+          `---\n\n` +
+          `## Tech Stack\n\n` +
+          `| Layer | Technology |\n` +
+          `|:------|:-----------|\n` +
+          `| Framework | NestJS 10 + TypeScript |\n` +
+          `| Database | PostgreSQL + TypeORM |\n` +
+          `| Cache | Redis (ioredis) |\n` +
+          `| Payments | MercadoPago SDK |\n` +
+          `| Storage | Cloudinary |\n` +
+          `| Auth | JWT + Passport |\n` +
+          `| Scheduling | @nestjs/schedule (CRON) |\n\n` +
+          `---\n\n` +
+          `## Authorization\n\n` +
+          `Most endpoints require a valid JWT. Click the **Authorize** button, then enter your token:\n\n` +
+          `\`\`\`\nBearer <your_token>\n\`\`\``,
+      )
+      .setVersion('1.0.0')
+      .setContact(
+        'Lucas Segovia',
+        'https://github.com/LumDev86',
+        'lms.segovia86@gmail.com',
+      )
+      .setExternalDoc('GitHub Repository', 'https://github.com/LumDev86/Wall-MapuApi')
+      // --- Authentication & Users ---
+      .addTag('Auth', 'Registration, login, password recovery, and email verification. Issues JWT tokens used to authenticate all protected endpoints.')
+      .addTag('Users', 'Profile management, role-based data access, and avatar uploads. Supports Consumer, Wholesaler, and Admin roles with different permission levels.')
+      // --- Shop Marketplace ---
+      .addTag('Shops', 'Pet shop CRUD operations, geolocation-based search with radius filtering, image galleries, and open/closed status calculated in real time using Argentina timezone.')
+      .addTag('Products', 'Product catalog management for wholesalers. Supports image uploads via Cloudinary, stock tracking, and category-based filtering.')
+      .addTag('Categories', 'Product category taxonomy. Used to organize and filter the product catalog across all shops.')
+      // --- Commerce ---
+      .addTag('Cart', 'Shopping cart management with add, update quantity, and remove operations. Cart is scoped per user and validated against product availability.')
+      .addTag('Orders', 'Order lifecycle from checkout to delivery. Includes status transitions (pending, confirmed, shipped, delivered, cancelled) and order history.')
+      .addTag('Reviews', 'Customer review system for shops. Supports star ratings, text reviews, and aggregated score calculations.')
+      // --- Subscriptions & Billing ---
+      .addTag('Subscriptions', 'Tiered subscription plans (Basic, Professional, Premium) for wholesalers. Handles MercadoPago payment integration, auto-expiration via CRON jobs, and plan upgrades.')
+      // --- Administration & Insights ---
+      .addTag('Banners', 'Promotional banner management for the admin panel. Controls visibility, ordering, and targeting of marketing content displayed to consumers.')
+      .addTag('Tickets', 'Support ticket system. Users can submit issues and admins can track, respond, and resolve them through a structured workflow.')
+      .addTag('Analytics', 'Platform-wide metrics and KPIs for the admin dashboard. Includes user growth, order volume, revenue trends, and shop performance data.')
+      .addTag('Reports', 'Exportable report generation for administrators. Produces structured data summaries for business intelligence and decision-making.')
       .addBearerAuth(
         {
           type: 'http',
@@ -87,10 +130,13 @@ async function bootstrap() {
 
     const document = SwaggerModule.createDocument(app, config);
     SwaggerModule.setup('api/docs', app, document, {
+      customSiteTitle: 'Wallmapu API — Documentation',
       swaggerOptions: {
         persistAuthorization: true,
-        tagsSorter: 'alpha',
-        operationsSorter: 'alpha',
+        operationsSorter: 'method',
+        docExpansion: 'list',
+        filter: true,
+        defaultModelsExpandDepth: -1,
       },
     });
   }

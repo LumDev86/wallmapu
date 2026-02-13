@@ -22,6 +22,8 @@ import {
   ApproveBannerDto,
   RejectBannerDto,
   FilterBannersDto,
+  CreateBannerAdminDto,
+  UpdateBannerAdminDto,
 } from '../dtos';
 import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../../common/guards/roles.guard';
@@ -33,6 +35,25 @@ import { User, UserRole } from '../../users/entities/user.entity';
 @Controller('banners')
 export class BannersController {
   constructor(private readonly bannersService: BannersService) {}
+
+  /**
+   * Crear un banner directamente (solo admin)
+   */
+  @Post()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Crear un banner directamente (admin)' })
+  @ApiResponse({
+    status: 201,
+    description: 'Banner creado exitosamente',
+  })
+  async createBanner(
+    @Body() createBannerAdminDto: CreateBannerAdminDto,
+    @CurrentUser() user: User,
+  ) {
+    return this.bannersService.createBannerAdmin(createBannerAdminDto, user);
+  }
 
   /**
    * Solicitar un banner publicitario (solo wholesalers con suscripción activa)
@@ -135,6 +156,23 @@ export class BannersController {
   @ApiResponse({ status: 404, description: 'Banner no encontrado' })
   async findOne(@Param('id') id: string) {
     return this.bannersService.findOne(id);
+  }
+
+  /**
+   * Actualizar un banner (solo admin)
+   */
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Actualizar un banner (admin)' })
+  @ApiResponse({ status: 200, description: 'Banner actualizado exitosamente' })
+  @ApiResponse({ status: 404, description: 'Banner no encontrado' })
+  async updateBanner(
+    @Param('id') id: string,
+    @Body() updateBannerAdminDto: UpdateBannerAdminDto,
+  ) {
+    return this.bannersService.updateBannerAdmin(id, updateBannerAdminDto);
   }
 
   /**

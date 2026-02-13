@@ -44,6 +44,9 @@ export class Banner {
   @Column({ type: 'int', default: 0 })
   priority: number;
 
+  @Column({ type: 'int', default: 5 })
+  displayDuration: number;
+
   @Column({ type: 'text', nullable: true })
   requestMessage: string | null;
 

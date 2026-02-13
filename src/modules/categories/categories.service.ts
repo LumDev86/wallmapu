@@ -73,7 +73,7 @@ export class CategoriesService {
     // 🚀 CHECK CACHE PRIMERO
     const cacheKey = 'categories:all:active';
     const cached = await this.redisService.getJSON<{total: number, categories: Category[]}>(cacheKey);
-    
+
     if (cached) {
       return { ...cached, cached: true };
     }
@@ -93,6 +93,40 @@ export class CategoriesService {
     await this.redisService.setJSON(cacheKey, result, 600);
 
     return result;
+  }
+
+  async findAllAdmin() {
+    const categories = await this.categoryRepository.find({
+      where: { parentId: IsNull() },
+      relations: ['subcategories'],
+      order: { order: 'ASC', name: 'ASC' },
+    });
+
+    return {
+      total: categories.length,
+      categories: categories.map(cat => ({
+        id: cat.id,
+        name: cat.name,
+        description: cat.description,
+        icon: cat.icon || undefined,
+        image: cat.image || undefined,
+        order: cat.order,
+        isActive: cat.isActive,
+        createdAt: cat.createdAt,
+        updatedAt: cat.updatedAt,
+        subcategories: (cat.subcategories || [])
+          .sort((a, b) => a.order - b.order || a.name.localeCompare(b.name))
+          .map(sub => ({
+            id: sub.id,
+            name: sub.name,
+            description: sub.description,
+            icon: sub.icon || undefined,
+            image: sub.image || undefined,
+            order: sub.order,
+            isActive: sub.isActive,
+          })),
+      })),
+    };
   }
 
   async findOne(id: string) {
@@ -235,18 +269,29 @@ export class CategoriesService {
       return { ...cached, cached: true };
     }
 
-    // 🔥 2. Validar categoría
-    const category = await this.categoryRepository.findOne({ where: { id: categoryId } });
+    // 🔥 2. Validar categoría e incluir subcategorías
+    const category = await this.categoryRepository.findOne({
+      where: { id: categoryId },
+      relations: ['subcategories'],
+    });
     if (!category) throw new NotFoundException('Categoría no encontrada');
 
+    // Si es categoría padre, buscar también en subcategorías
+    const categoryIds = [categoryId];
+    if (!category.parentId && category.subcategories?.length > 0) {
+      categoryIds.push(...category.subcategories.map(s => s.id));
+    }
+
     // 🔥 3. Traer productos paginados desde la base
-    const [products, total] = await this.productRepository.findAndCount({
-      where: { categoryId },
-      relations: ['shop', 'category'],
-      skip: offset,
-      take: limit,
-      order: { createdAt: 'DESC' },
-    });
+    const query = this.productRepository.createQueryBuilder('product')
+      .where('product.categoryId IN (:...categoryIds)', { categoryIds })
+      .leftJoinAndSelect('product.shop', 'shop')
+      .leftJoinAndSelect('product.category', 'category')
+      .skip(offset)
+      .take(limit)
+      .orderBy('product.createdAt', 'DESC');
+
+    const [products, total] = await query.getManyAndCount();
 
     const totalPages = Math.ceil(total / limit);
 

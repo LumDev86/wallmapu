@@ -56,6 +56,15 @@ export class CategoriesController {
     return this.categoriesService.findAll();
   }
 
+  @Get('admin/all')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Listar todas las categorías incluyendo inactivas (admin)' })
+  findAllAdmin() {
+    return this.categoriesService.findAllAdmin();
+  }
+
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.categoriesService.findOne(id);

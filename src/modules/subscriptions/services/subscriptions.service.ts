@@ -439,9 +439,10 @@ export class SubscriptionsService {
     subscription.autoRenew = false;
     await this.subsRepo.save(subscription);
 
-    // Desactivar los shops del usuario
+    // Desactivar los shops del usuario (excepto los que tienen acceso gratuito)
     const shops = await this.shopRepo.find({ where: { owner: { id: userId } } });
     for (const shop of shops) {
+      if (shop.isFreeAccess) continue;
       shop.status = ShopStatus.SUSPENDED;
       await this.shopRepo.save(shop);
     }
@@ -449,6 +450,106 @@ export class SubscriptionsService {
     return {
       message: 'Suscripción cancelada exitosamente',
       subscription,
+    };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CAMBIAR PLAN DE SUSCRIPCIÓN (ADMIN)
+  // -------------------------------------------------------------
+  async changePlan(subscriptionId: string, newPlan: SubscriptionPlan) {
+    const sub = await this.subsRepo.findOne({ where: { id: subscriptionId } });
+    if (!sub) {
+      throw new NotFoundException('Suscripción no encontrada');
+    }
+
+    const oldPlan = sub.plan;
+    sub.plan = newPlan;
+    sub.amount = sub.billingCycle === BillingCycle.QUARTERLY
+      ? this.PLAN_QUARTERLY_PRICES[newPlan]
+      : this.PLAN_PRICES[newPlan];
+
+    await this.subsRepo.save(sub);
+
+    // Actualizar características del plan en las tiendas del usuario
+    const planFeatures = this.PLAN_FEATURES[newPlan] || this.PLAN_FEATURES.basic;
+    const shops = await this.shopRepo.find({ where: { owner: { id: sub.userId } } });
+    for (const shop of shops) {
+      shop.subscriptionPlan = newPlan;
+      shop.isHighlighted = planFeatures.highlighted;
+      shop.hasSearchPriority = planFeatures.searchPriority;
+      shop.hasAdvancedStats = planFeatures.advancedStats;
+      await this.shopRepo.save(shop);
+    }
+
+    this.logger.log(`Subscription ${subscriptionId} plan changed from ${oldPlan} to ${newPlan}`);
+
+    return {
+      message: 'Plan actualizado exitosamente',
+      subscriptionId,
+      oldPlan,
+      newPlan,
+      newAmount: sub.amount,
+    };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CANCELAR SUSCRIPCIÓN DESDE ADMIN
+  // -------------------------------------------------------------
+  async adminCancel(subscriptionId: string) {
+    const sub = await this.subsRepo.findOne({ where: { id: subscriptionId } });
+    if (!sub) {
+      throw new NotFoundException('Suscripción no encontrada');
+    }
+
+    if (sub.status === SubscriptionStatus.CANCELLED) {
+      return { message: 'La suscripción ya está cancelada', subscriptionId };
+    }
+
+    sub.status = SubscriptionStatus.CANCELLED;
+    sub.autoRenew = false;
+    await this.subsRepo.save(sub);
+
+    // Suspender tiendas del usuario (excepto las que tienen acceso gratuito)
+    const shops = await this.shopRepo.find({ where: { owner: { id: sub.userId } } });
+    for (const shop of shops) {
+      if (shop.isFreeAccess) continue;
+      shop.status = ShopStatus.SUSPENDED;
+      await this.shopRepo.save(shop);
+    }
+
+    this.logger.log(`Subscription ${subscriptionId} cancelled by admin`);
+
+    return {
+      message: 'Suscripción cancelada exitosamente',
+      subscriptionId,
+    };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 REACTIVAR SUSCRIPCIÓN (ADMIN)
+  // -------------------------------------------------------------
+  async reactivate(subscriptionId: string, plan?: SubscriptionPlan) {
+    const sub = await this.subsRepo.findOne({ where: { id: subscriptionId } });
+    if (!sub) {
+      throw new NotFoundException('Suscripción no encontrada');
+    }
+
+    if (sub.status === SubscriptionStatus.ACTIVE) {
+      return { message: 'La suscripción ya está activa', subscriptionId };
+    }
+
+    // Reactivar usando la lógica existente de activate
+    const activated = await this.activate(subscriptionId, {
+      manual: true,
+      plan: plan || sub.plan,
+    });
+
+    this.logger.log(`Subscription ${subscriptionId} reactivated by admin`);
+
+    return {
+      message: 'Suscripción reactivada exitosamente',
+      subscriptionId,
+      plan: activated?.plan,
     };
   }
 
@@ -588,6 +689,11 @@ export class SubscriptionsService {
       });
 
       for (const shop of shops) {
+        // No suspender tiendas con acceso gratuito habilitado por admin
+        if (shop.isFreeAccess) {
+          this.logger.log(`Tienda ${shop.name} (${shop.id}) tiene acceso gratuito, no se suspende`);
+          continue;
+        }
         shop.status = ShopStatus.SUSPENDED;
         await this.shopRepo.save(shop);
         this.logger.log(`Tienda ${shop.name} (${shop.id}) suspendida`);

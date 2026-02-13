@@ -157,6 +157,18 @@ export class Shop {
   @Column({ type: 'varchar', length: 255, nullable: true })
   bankName: string; // Nombre del banco o entidad financiera
 
+  // Código de autorización para distribuidores
+  @Column({ type: 'varchar', length: 20, nullable: true })
+  distributorCode: string;
+
+  // Ingresos Brutos
+  @Column({ type: 'varchar', length: 50, nullable: true })
+  iibb: string;
+
+  // Convenio Multilateral
+  @Column({ default: false })
+  convenioMultilateral: boolean;
+
   @Column({ default: true })
   isActive: boolean;
 
@@ -181,6 +193,10 @@ export class Shop {
   // Plan actual de la tienda (para referencia rápida)
   @Column({ type: 'varchar', length: 20, nullable: true })
   subscriptionPlan: string;
+
+  // Acceso gratuito (admin puede activar para que la tienda no requiera suscripción)
+  @Column({ default: false })
+  isFreeAccess: boolean;
 
   // Relaciones
   @ManyToOne(() => User, (user) => user.shops)

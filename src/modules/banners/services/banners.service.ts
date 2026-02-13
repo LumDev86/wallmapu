@@ -18,6 +18,8 @@ import {
   ApproveBannerDto,
   RejectBannerDto,
   FilterBannersDto,
+  CreateBannerAdminDto,
+  UpdateBannerAdminDto,
 } from '../dtos';
 
 @Injectable()
@@ -30,6 +32,71 @@ export class BannersService {
     @InjectRepository(Subscription)
     private subscriptionRepository: Repository<Subscription>,
   ) {}
+
+  /**
+   * Crear un banner directamente (solo admin)
+   */
+  async createBannerAdmin(
+    dto: CreateBannerAdminDto,
+    adminUser: User,
+  ): Promise<{ message: string; banner: Banner }> {
+    // Verificar que la tienda existe
+    const shop = await this.shopRepository.findOne({
+      where: { id: dto.shopId },
+    });
+
+    if (!shop) {
+      throw new NotFoundException('Tienda no encontrada');
+    }
+
+    const banner = this.bannerRepository.create({
+      title: dto.title,
+      description: dto.description || null,
+      imageUrl: dto.imageUrl,
+      linkUrl: dto.linkUrl || null,
+      priority: dto.priority || 0,
+      displayDuration: dto.displayDuration || 5,
+      status: BannerStatus.ACTIVE,
+      userId: adminUser.id,
+      shopId: dto.shopId,
+    });
+
+    const savedBanner = await this.bannerRepository.save(banner);
+
+    const bannerWithRelations = await this.bannerRepository.findOne({
+      where: { id: savedBanner.id },
+      relations: ['user', 'shop'],
+    });
+
+    return {
+      message: 'Banner creado exitosamente',
+      banner: bannerWithRelations!,
+    };
+  }
+
+  /**
+   * Actualizar un banner (solo admin)
+   */
+  async updateBannerAdmin(
+    id: string,
+    dto: UpdateBannerAdminDto,
+  ): Promise<{ message: string; banner: Banner }> {
+    const banner = await this.findOne(id);
+
+    if (dto.title !== undefined) banner.title = dto.title;
+    if (dto.description !== undefined) banner.description = dto.description || null;
+    if (dto.imageUrl !== undefined) banner.imageUrl = dto.imageUrl;
+    if (dto.linkUrl !== undefined) banner.linkUrl = dto.linkUrl || null;
+    if (dto.priority !== undefined) banner.priority = dto.priority;
+    if (dto.displayDuration !== undefined) banner.displayDuration = dto.displayDuration;
+
+    const updatedBanner = await this.bannerRepository.save(banner);
+
+    return {
+      message: 'Banner actualizado exitosamente',
+      banner: updatedBanner,
+    };
+  }
 
   /**
    * Solicitar un banner publicitario (solo retailers/wholesalers con suscripción activa)
@@ -154,60 +221,29 @@ export class BannersService {
    * - wholesaler → no muestra banners
    */
   async getActiveBanners(viewerRole?: string): Promise<Banner[]> {
-    console.log('🎯 getActiveBanners called with viewerRole:', viewerRole);
-
     // Determinar qué tipo de tienda mostrar según el rol del visualizador
     let targetShopType: ShopType | null = null;
 
     if (!viewerRole || viewerRole === 'client') {
-      // Clientes ven banners de minoristas
       targetShopType = ShopType.RETAILER;
     } else if (viewerRole === 'retailer') {
-      // Minoristas ven banners de mayoristas
       targetShopType = ShopType.WHOLESALER;
     } else if (viewerRole === 'wholesaler') {
-      // Mayoristas no ven banners
-      console.log('🚫 Wholesaler - no banners');
       return [];
     }
 
-    console.log('🏪 Target shop type:', targetShopType);
-
-    // Obtener tiendas del tipo objetivo con suscripción activa
-    const shopsWithActiveSubscription = await this.shopRepository
-      .createQueryBuilder('shop')
-      .innerJoin(
-        Subscription,
-        'subscription',
-        'subscription.shopId = shop.id OR subscription.userId = shop.ownerId',
-      )
-      .where('subscription.status = :status', {
-        status: SubscriptionStatus.ACTIVE,
-      })
-      .andWhere('shop.type = :shopType', { shopType: targetShopType })
-      .select('shop.id')
-      .getMany();
-
-    const activeShopIds = shopsWithActiveSubscription.map((s) => s.id);
-    console.log('🏪 Shops with active subscription:', activeShopIds);
-
-    if (activeShopIds.length === 0) {
-      console.log('❌ No shops with active subscription found');
-      return [];
-    }
-
-    // Obtener banners activos de esas tiendas
+    // Obtener banners activos de tiendas del tipo correspondiente
     const banners = await this.bannerRepository.find({
       where: {
         status: BannerStatus.ACTIVE,
-        shopId: In(activeShopIds),
+        shop: { type: targetShopType! },
       },
       relations: ['shop'],
       order: { priority: 'DESC', createdAt: 'DESC' },
     });
 
-    console.log('✅ Active banners found:', banners.length);
-    return banners;
+    // Filtro defensivo post-query: garantizar que nunca se escapen banners del tipo incorrecto
+    return banners.filter(b => b.shop?.type === targetShopType);
   }
 
   /**
@@ -304,6 +340,9 @@ export class BannersService {
     banner.imageUrl = approveBannerDto.imageUrl;
     banner.linkUrl = approveBannerDto.linkUrl || null;
     banner.priority = approveBannerDto.priority || 0;
+    if (approveBannerDto.displayDuration) {
+      banner.displayDuration = approveBannerDto.displayDuration;
+    }
 
     const updatedBanner = await this.bannerRepository.save(banner);
 

@@ -90,6 +90,14 @@ export class FilterShopsDto {
   openNow?: boolean;
 
   @ApiPropertyOptional({
+    example: 'Pet Shop',
+    description: 'Buscar tienda por nombre',
+  })
+  @IsOptional()
+  @IsString()
+  search?: string;
+
+  @ApiPropertyOptional({
     example: 'alimento',
     description: 'Buscar por nombre de producto',
   })

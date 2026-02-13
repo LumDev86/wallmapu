@@ -189,6 +189,15 @@ export class ShopResponseDto {
   @ApiProperty({ required: false })
   fiscalAddress?: string;
 
+  @ApiProperty({ required: false, description: 'Código de autorización para distribuidores' })
+  distributorCode?: string;
+
+  @ApiProperty({ required: false, description: 'Número de inscripción en Ingresos Brutos' })
+  iibb?: string;
+
+  @ApiProperty({ required: false, description: 'Inscripto en Convenio Multilateral' })
+  convenioMultilateral?: boolean;
+
   @ApiProperty({ type: () => OwnerBasicDto, required: false })
   owner?: OwnerBasicDto;
 
@@ -280,6 +289,9 @@ export class ShopResponseDto {
       cuit: shop.cuit,
       taxType: shop.taxType,
       fiscalAddress: shop.fiscalAddress,
+      distributorCode: shop.distributorCode,
+      iibb: shop.iibb,
+      convenioMultilateral: shop.convenioMultilateral,
       // Estadísticas
       clickCount: shop.clickCount || 0,
       averageRating,

@@ -1,4 +1,4 @@
-import { IsString, IsOptional, IsInt, Min, IsUrl } from 'class-validator';
+import { IsString, IsOptional, IsInt, Min } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 
@@ -30,4 +30,15 @@ export class ApproveBannerDto {
   @Min(0)
   @Transform(({ value }) => parseInt(value, 10))
   priority?: number;
+
+  @ApiPropertyOptional({
+    example: 5,
+    description: 'Segundos que se muestra el banner antes de pasar al siguiente',
+    default: 5,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(2)
+  @Transform(({ value }) => parseInt(value, 10))
+  displayDuration?: number;
 }

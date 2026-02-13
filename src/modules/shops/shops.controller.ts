@@ -24,8 +24,10 @@ import { UpdatePromotionalBannerDto } from './dtos/update-promotional-banner.dto
 import { FilterShopsDto } from './dtos/filter-shops.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { JwtAuthOptionalGuard } from '../../common/guards/jwt-auth-optional.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { User } from '../users/entities/user.entity';
+import { User, UserRole } from '../users/entities/user.entity';
 
 @ApiTags('Shops')
 @Controller('shops')
@@ -104,6 +106,32 @@ export class ShopsController {
     @CurrentUser() user: User | null,
   ) {
     return this.shopsService.findAll(filters, user);
+  }
+
+  @Get('admin/all')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Listar todas las tiendas sin filtro de suscripción (admin)' })
+  findAllAdmin(
+    @Query('search') search?: string,
+    @Query('type') type?: string,
+    @Query('page') page?: number,
+    @Query('limit') limit?: number,
+  ) {
+    return this.shopsService.findAllAdmin({ search, type, page: Number(page) || 1, limit: Number(limit) || 20 });
+  }
+
+  @Patch(':id/free-access')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({ summary: 'Activar/desactivar acceso gratuito de una tienda (admin)' })
+  async toggleFreeAccess(
+    @Param('id') id: string,
+    @Body() body: { isFreeAccess: boolean },
+  ) {
+    return this.shopsService.toggleFreeAccess(id, body.isFreeAccess);
   }
 
   @Get(':id')

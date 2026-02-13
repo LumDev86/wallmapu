@@ -279,4 +279,29 @@ banner?: any;
   @IsString()
   @Transform(({ value }) => value?.trim())
   bankName?: string;
+
+  @ApiPropertyOptional({
+    example: 'CPAB01',
+    description: 'Código de autorización para distribuidores',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim().toUpperCase())
+  distributorCode?: string;
+
+  @ApiPropertyOptional({
+    example: '12345678',
+    description: 'Número de inscripción en Ingresos Brutos',
+  })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  iibb?: string;
+
+  @ApiPropertyOptional({
+    example: false,
+    description: 'Inscripto en Convenio Multilateral',
+  })
+  @IsOptional()
+  convenioMultilateral?: boolean;
 }

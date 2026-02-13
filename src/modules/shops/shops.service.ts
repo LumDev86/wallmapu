@@ -184,6 +184,7 @@ export class ShopsService {
       limit = 10,
       type,
       status,
+      search,
       latitude,
       longitude,
       radius = 10,
@@ -195,13 +196,14 @@ export class ShopsService {
     const query = this.shopRepository
       .createQueryBuilder('shop')
       .leftJoinAndSelect('shop.products', 'product')
-      // Join con owner y sus suscripciones (1 usuario = 1 tienda)
       .leftJoin('shop.owner', 'owner')
-      .leftJoin('owner.subscriptions', 'subscription')
       .where('shop.isActive = true')
-      // ⭐ FILTRO PRINCIPAL: Solo mostrar tiendas con suscripción ACTIVA
-      .andWhere('subscription.status = :subscriptionStatus', { subscriptionStatus: 'active' })
-      .andWhere('shop.status = :activeShopStatus', { activeShopStatus: ShopStatus.ACTIVE });
+      .andWhere('shop.status = :activeShopStatus', { activeShopStatus: ShopStatus.ACTIVE })
+      // ⭐ FILTRO PRINCIPAL: Suscripción activa O acceso gratuito habilitado por admin
+      .andWhere(
+        '(shop.isFreeAccess = true OR EXISTS (SELECT 1 FROM subscriptions s WHERE s."userId" = owner.id AND s.status = :subscriptionStatus))',
+        { subscriptionStatus: 'active' },
+      );
 
     // Filtrar por rol
     if (user) {
@@ -215,6 +217,7 @@ export class ShopsService {
     // Filtros opcionales
     if (type) query.andWhere('shop.type = :filterType', { filterType: type });
     if (status) query.andWhere('shop.status = :filterStatus', { filterStatus: status });
+    if (search) query.andWhere('LOWER(shop.name) LIKE LOWER(:search)', { search: `%${search}%` });
 
     // Filtro de tiendas destacadas con criterios adicionales
     if (isHighlighted === true) {
@@ -416,6 +419,76 @@ export class ShopsService {
       return { ...shop, owner };
     }
     return shop;
+  }
+
+  // ============================================
+  // FIND ALL SHOPS (ADMIN - sin filtro de suscripción)
+  // ============================================
+  async findAllAdmin(filters: { search?: string; type?: string; page?: number; limit?: number }) {
+    const page = filters.page || 1;
+    const limit = filters.limit || 20;
+    const skip = (page - 1) * limit;
+
+    const query = this.shopRepository
+      .createQueryBuilder('shop')
+      .leftJoin('shop.owner', 'owner')
+      .addSelect(['owner.id', 'owner.name', 'owner.email'])
+      .where('shop.isActive = true');
+
+    if (filters.search) {
+      query.andWhere('LOWER(shop.name) LIKE LOWER(:search)', { search: `%${filters.search}%` });
+    }
+    if (filters.type) {
+      query.andWhere('shop.type = :type', { type: filters.type });
+    }
+
+    const total = await query.getCount();
+
+    query.skip(skip).take(limit);
+    query.orderBy('shop.createdAt', 'DESC');
+
+    const shops = await query.getMany();
+
+    return {
+      data: shops,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  // ============================================
+  // TOGGLE FREE ACCESS (ADMIN)
+  // ============================================
+  async toggleFreeAccess(id: string, isFreeAccess: boolean) {
+    const shop = await this.shopRepository.findOne({ where: { id } });
+    if (!shop) {
+      throw new NotFoundException('Tienda no encontrada');
+    }
+
+    shop.isFreeAccess = isFreeAccess;
+
+    // Si se activa el acceso gratuito, activar la tienda también
+    if (isFreeAccess && shop.status !== ShopStatus.ACTIVE) {
+      shop.status = ShopStatus.ACTIVE;
+    }
+
+    await this.shopRepository.save(shop);
+
+    return {
+      message: isFreeAccess
+        ? 'Acceso gratuito activado. La tienda aparecerá sin necesidad de suscripción.'
+        : 'Acceso gratuito desactivado. La tienda necesitará suscripción activa para aparecer.',
+      shop: {
+        id: shop.id,
+        name: shop.name,
+        isFreeAccess: shop.isFreeAccess,
+        status: shop.status,
+      },
+    };
   }
 
   // ============================================

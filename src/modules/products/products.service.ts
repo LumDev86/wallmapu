@@ -120,9 +120,23 @@ export class ProductsService {
     }
 
     if (filters.categoryId) {
-      query.andWhere('product.categoryId = :categoryId', {
-        categoryId: filters.categoryId,
+      const filterCategory = await this.categoryRepository.findOne({
+        where: { id: filters.categoryId },
+        relations: ['subcategories'],
       });
+
+      if (filterCategory) {
+        const categoryIds = [filters.categoryId];
+        // Si es categoría padre, incluir todas sus subcategorías
+        if (!filterCategory.parentId && filterCategory.subcategories?.length > 0) {
+          categoryIds.push(...filterCategory.subcategories.map(s => s.id));
+        }
+        query.andWhere('product.categoryId IN (:...categoryIds)', { categoryIds });
+      } else {
+        query.andWhere('product.categoryId = :categoryId', {
+          categoryId: filters.categoryId,
+        });
+      }
     }
 
     if (filters.brand) {
@@ -214,9 +228,22 @@ export class ProductsService {
     }
 
     if (filters.categoryId) {
-      query.andWhere('product.categoryId = :categoryId', {
-        categoryId: filters.categoryId,
+      const filterCategory = await this.categoryRepository.findOne({
+        where: { id: filters.categoryId },
+        relations: ['subcategories'],
       });
+
+      if (filterCategory) {
+        const categoryIds = [filters.categoryId];
+        if (!filterCategory.parentId && filterCategory.subcategories?.length > 0) {
+          categoryIds.push(...filterCategory.subcategories.map(s => s.id));
+        }
+        query.andWhere('product.categoryId IN (:...categoryIds)', { categoryIds });
+      } else {
+        query.andWhere('product.categoryId = :categoryId', {
+          categoryId: filters.categoryId,
+        });
+      }
     }
 
     if (filters.search) {

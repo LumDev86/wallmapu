@@ -275,13 +275,6 @@ export class SubscriptionsController {
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Suscripción activada exitosamente',
-    schema: {
-      example: {
-        message: 'Suscripción activada exitosamente',
-        subscriptionId: 'uuid-123',
-        plan: 'wholesaler'
-      }
-    }
   })
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
@@ -300,6 +293,73 @@ export class SubscriptionsController {
       subscriptionId: id,
       plan: subscription!.plan
     };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CAMBIAR PLAN DE SUSCRIPCIÓN (ADMIN)
+  // -------------------------------------------------------------
+  @Patch(':id/change-plan')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Cambiar plan de suscripción (solo admin)',
+    description: 'Permite al admin cambiar el plan de una suscripción existente.'
+  })
+  @ApiBody({
+    schema: {
+      example: { plan: 'advanced' }
+    }
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Plan actualizado exitosamente' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Suscripción no encontrada' })
+  async changePlan(
+    @Param('id') id: string,
+    @Body() body: ActivateSubscriptionDto,
+  ) {
+    return this.service.changePlan(id, body.plan!);
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CANCELAR SUSCRIPCIÓN DESDE ADMIN
+  // -------------------------------------------------------------
+  @Patch(':id/admin-cancel')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Cancelar suscripción (solo admin)',
+    description: 'Cancela la suscripción y suspende las tiendas del usuario (excepto las de acceso gratuito).'
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Suscripción cancelada exitosamente' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Suscripción no encontrada' })
+  async adminCancel(@Param('id') id: string) {
+    return this.service.adminCancel(id);
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 REACTIVAR SUSCRIPCIÓN (ADMIN)
+  // -------------------------------------------------------------
+  @Patch(':id/reactivate')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({
+    summary: 'Reactivar suscripción (solo admin)',
+    description: 'Reactiva una suscripción cancelada o expirada. Opcionalmente puede cambiar el plan.'
+  })
+  @ApiBody({
+    schema: {
+      example: { plan: 'basic' }
+    }
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Suscripción reactivada exitosamente' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Suscripción no encontrada' })
+  async reactivate(
+    @Param('id') id: string,
+    @Body() body: ActivateSubscriptionDto,
+  ) {
+    return this.service.reactivate(id, body.plan);
   }
 
   // -------------------------------------------------------------

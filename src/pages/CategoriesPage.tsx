@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { useCategories, useDeleteCategory } from "@/hooks/useCategories";
+import { useCategories, useDeleteCategory, useUpdateCategory } from "@/hooks/useCategories";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,8 @@ import {
   FolderTree,
   Layers,
   ImageIcon,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { Category } from "@/services/api";
 import { CategoryModal } from "@/components/categories/CategoryModal";
@@ -39,6 +41,7 @@ export default function CategoriesPage() {
 
   const { data, isLoading } = useCategories();
   const deleteMutation = useDeleteCategory();
+  const updateMutation = useUpdateCategory();
 
   const categories = data?.categories || [];
 
@@ -80,6 +83,13 @@ export default function CategoriesPage() {
     setModalOpen(true);
   };
 
+  const handleToggleActive = (cat: Category) => {
+    updateMutation.mutate({
+      id: cat.id,
+      data: { isActive: !cat.isActive },
+    });
+  };
+
   const handleDelete = () => {
     if (deleteCategory) {
       deleteMutation.mutate(deleteCategory.id, {
@@ -95,21 +105,22 @@ export default function CategoriesPage() {
   };
 
   // Renderizar imagen o placeholder
-  const renderCategoryImage = (icon: string | undefined, size: "sm" | "md" = "md") => {
+  const renderCategoryImage = (category: { icon?: string; image?: string }, size: "sm" | "md" = "md") => {
     const sizeClasses = size === "sm" ? "h-8 w-8" : "h-12 w-12";
+    const imgSrc = category.image || category.icon;
 
-    if (icon && (icon.startsWith("http") || icon.startsWith("/"))) {
+    if (imgSrc && (imgSrc.startsWith("http") || imgSrc.startsWith("/"))) {
       return (
         <img
-          src={icon}
+          src={imgSrc}
           alt="Categoría"
           className={`${sizeClasses} rounded-lg object-cover`}
         />
       );
     }
 
-    if (icon) {
-      return <span className="text-2xl">{icon}</span>;
+    if (category.icon) {
+      return <span className="text-2xl">{category.icon}</span>;
     }
 
     return (
@@ -231,7 +242,7 @@ export default function CategoriesPage() {
                       </button>
 
                       {/* Image */}
-                      {renderCategoryImage(category.icon)}
+                      {renderCategoryImage(category)}
 
                       {/* Info */}
                       <div className="flex-1 min-w-0">
@@ -270,6 +281,17 @@ export default function CategoriesPage() {
                           <Plus className="h-4 w-4 mr-1" />
                           Subcategoría
                         </Button>
+                        <button
+                          onClick={() => handleToggleActive(category)}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                            category.isActive
+                              ? "bg-green-100 text-green-700 hover:bg-green-200"
+                              : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                          }`}
+                        >
+                          {category.isActive ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                          {category.isActive ? "Activa" : "Inactiva"}
+                        </button>
                         <Button
                           variant="ghost"
                           size="icon"
@@ -298,7 +320,7 @@ export default function CategoriesPage() {
                             className="flex items-center gap-4 p-4 pl-14 hover:bg-muted/50 transition-colors border-t border-border/50"
                           >
                             {/* Image */}
-                            {renderCategoryImage(sub.icon, "sm")}
+                            {renderCategoryImage(sub, "sm")}
 
                             {/* Info */}
                             <div className="flex-1 min-w-0">
@@ -324,6 +346,17 @@ export default function CategoriesPage() {
 
                             {/* Actions */}
                             <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => handleToggleActive(sub)}
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-colors cursor-pointer ${
+                                  sub.isActive
+                                    ? "bg-green-100 text-green-700 hover:bg-green-200"
+                                    : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                                }`}
+                              >
+                                {sub.isActive ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                                {sub.isActive ? "Activa" : "Inactiva"}
+                              </button>
                               <Button
                                 variant="ghost"
                                 size="icon"

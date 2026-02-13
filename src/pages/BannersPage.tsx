@@ -33,6 +33,8 @@ import { useBanners, useBannerStats, useDeleteBanner, useDeactivateBanner } from
 import { BannerStatsCards } from "@/components/banners/BannerStatsCards";
 import { BannerApprovalModal } from "@/components/banners/BannerApprovalModal";
 import { BannerRejectModal } from "@/components/banners/BannerRejectModal";
+import { BannerCreateModal } from "@/components/banners/BannerCreateModal";
+import { BannerEditModal } from "@/components/banners/BannerEditModal";
 import {
   Search,
   CheckCircle,
@@ -43,6 +45,8 @@ import {
   Loader2,
   ChevronLeft,
   ChevronRight,
+  Plus,
+  Pencil,
 } from "lucide-react";
 
 const ITEMS_PER_PAGE = 10;
@@ -67,6 +71,8 @@ export default function BannersPage() {
   const [currentPage, setCurrentPage] = useState(1);
 
   // Modales
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [bannerToEdit, setBannerToEdit] = useState<Banner | null>(null);
   const [bannerToApprove, setBannerToApprove] = useState<Banner | null>(null);
   const [bannerToReject, setBannerToReject] = useState<Banner | null>(null);
   const [bannerToDelete, setBannerToDelete] = useState<Banner | null>(null);
@@ -114,11 +120,17 @@ export default function BannersPage() {
     <DashboardLayout>
       <div className="space-y-6">
         {/* Header */}
-        <div>
-          <h2 className="text-2xl font-bold text-foreground">Banners Publicitarios</h2>
-          <p className="text-muted-foreground">
-            Gestiona las solicitudes de banners de las tiendas
-          </p>
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold text-foreground">Banners Publicitarios</h2>
+            <p className="text-muted-foreground">
+              Gestiona los banners publicitarios del Home
+            </p>
+          </div>
+          <Button onClick={() => setShowCreateModal(true)}>
+            <Plus className="mr-2 h-4 w-4" />
+            Crear Banner
+          </Button>
         </div>
 
         {/* Stats Cards */}
@@ -235,6 +247,14 @@ export default function BannersPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setBannerToEdit(banner)}
+                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-100"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
                         {banner.status === "pending_review" && (
                           <>
                             <Button
@@ -310,6 +330,16 @@ export default function BannersPage() {
         )}
 
         {/* Modales */}
+        <BannerCreateModal
+          open={showCreateModal}
+          onClose={() => setShowCreateModal(false)}
+        />
+
+        <BannerEditModal
+          banner={bannerToEdit}
+          onClose={() => setBannerToEdit(null)}
+        />
+
         <BannerApprovalModal
           banner={bannerToApprove}
           onClose={() => setBannerToApprove(null)}

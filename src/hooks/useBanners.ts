@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { bannersAPI } from "@/services/api";
+import { bannersAPI, shopsAPI, type CreateBannerData } from "@/services/api";
 import { toast } from "@/hooks/use-toast";
 
 interface UseBannersFilters {
@@ -31,6 +31,63 @@ export function useBannerStats() {
   return useQuery({
     queryKey: ['banner-stats'],
     queryFn: () => bannersAPI.getStats(),
+  });
+}
+
+// Hook para listar tiendas (selector en crear banner)
+export function useShops(search?: string) {
+  return useQuery({
+    queryKey: ['shops', search],
+    queryFn: () => shopsAPI.getAll({ search, limit: 50 }),
+  });
+}
+
+// Hook para crear un banner (admin)
+export function useCreateBanner() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: CreateBannerData) => bannersAPI.create(data),
+    onSuccess: () => {
+      toast({
+        title: "Banner creado",
+        description: "El banner ha sido creado y está activo"
+      });
+      queryClient.invalidateQueries({ queryKey: ['banners'] });
+      queryClient.invalidateQueries({ queryKey: ['banner-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}
+
+// Hook para actualizar un banner (admin)
+export function useUpdateBanner() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, data }: { id: string; data: Record<string, any> }) =>
+      bannersAPI.update(id, data),
+    onSuccess: () => {
+      toast({
+        title: "Banner actualizado",
+        description: "El banner ha sido actualizado exitosamente"
+      });
+      queryClient.invalidateQueries({ queryKey: ['banners'] });
+      queryClient.invalidateQueries({ queryKey: ['banner-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
   });
 }
 

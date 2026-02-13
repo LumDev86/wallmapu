@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
-import { useSubscriptions, useActivateSubscription } from "@/hooks/useSubscriptions";
+import { useSubscriptions, useActivateSubscription, useChangePlan, useAdminCancelSubscription, useReactivateSubscription } from "@/hooks/useSubscriptions";
 import { SubscriptionStats } from "@/components/subscriptions/SubscriptionStats";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Search, Loader2, ChevronLeft, ChevronRight, CheckCircle, AlertTriangle } from "lucide-react";
+import { Search, Loader2, ChevronLeft, ChevronRight, CheckCircle, AlertTriangle, MoreHorizontal, ArrowUpDown, XCircle, RotateCcw } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,10 +17,18 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const ITEMS_PER_PAGE = 10;
+
+type ActionType = 'activate' | 'change-plan' | 'cancel' | 'reactivate' | null;
 
 export default function SubscriptionsPage() {
   const [search, setSearch] = useState("");
@@ -28,9 +36,11 @@ export default function SubscriptionsPage() {
   const [planFilter, setPlanFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
-  // Estado para el diálogo de activación manual
-  const [activatingSubId, setActivatingSubId] = useState<string | null>(null);
-  const [selectedPlanForActivation, setSelectedPlanForActivation] = useState<string>('basic');
+  // Estado para diálogos de acciones
+  const [actionType, setActionType] = useState<ActionType>(null);
+  const [actionSubId, setActionSubId] = useState<string | null>(null);
+  const [actionSubStatus, setActionSubStatus] = useState<string>("");
+  const [selectedPlan, setSelectedPlan] = useState<string>("basic");
 
   const { data, isLoading } = useSubscriptions({
     search: search || undefined,
@@ -41,6 +51,11 @@ export default function SubscriptionsPage() {
   });
 
   const activateMutation = useActivateSubscription();
+  const changePlanMutation = useChangePlan();
+  const cancelMutation = useAdminCancelSubscription();
+  const reactivateMutation = useReactivateSubscription();
+
+  const isAnyMutating = activateMutation.isPending || changePlanMutation.isPending || cancelMutation.isPending || reactivateMutation.isPending;
 
   const subscriptions = data?.data || [];
   const totalPages = data?.meta?.totalPages || 1;
@@ -77,6 +92,125 @@ export default function SubscriptionsPage() {
     const { label, class: className } = config[plan] || { label: plan, class: "" };
     return <Badge variant="outline" className={className}>{label}</Badge>;
   };
+
+  const openAction = (type: ActionType, subId: string, subStatus: string, subPlan: string) => {
+    setActionType(type);
+    setActionSubId(subId);
+    setActionSubStatus(subStatus);
+    setSelectedPlan(subPlan || "basic");
+  };
+
+  const closeAction = () => {
+    setActionType(null);
+    setActionSubId(null);
+    setActionSubStatus("");
+  };
+
+  const handleConfirm = () => {
+    if (!actionSubId) return;
+
+    switch (actionType) {
+      case 'activate':
+        activateMutation.mutate({ id: actionSubId, plan: selectedPlan as any });
+        break;
+      case 'change-plan':
+        changePlanMutation.mutate({ id: actionSubId, plan: selectedPlan });
+        break;
+      case 'cancel':
+        cancelMutation.mutate(actionSubId);
+        break;
+      case 'reactivate':
+        reactivateMutation.mutate({ id: actionSubId, plan: selectedPlan });
+        break;
+    }
+    closeAction();
+  };
+
+  const getDialogConfig = () => {
+    switch (actionType) {
+      case 'activate':
+        return {
+          icon: <AlertTriangle className="h-5 w-5 text-amber-500" />,
+          title: "Activación Manual de Suscripción",
+          description: (
+            <div className="space-y-3">
+              <p>Esta acción es solo para <strong>casos excepcionales</strong>:</p>
+              <ul className="list-disc list-inside text-sm space-y-1">
+                <li>Fallo del webhook de Mercado Pago</li>
+                <li>Soporte técnico a usuarios</li>
+                <li>Testing en ambiente de desarrollo</li>
+              </ul>
+              <p className="text-amber-600 font-medium">El flujo normal es automático cuando el usuario paga.</p>
+            </div>
+          ),
+          showPlanSelect: true,
+          confirmLabel: "Confirmar Activación",
+          confirmClass: "bg-amber-600 hover:bg-amber-700",
+          confirmIcon: <CheckCircle className="h-4 w-4 mr-1" />,
+        };
+      case 'change-plan':
+        return {
+          icon: <ArrowUpDown className="h-5 w-5 text-blue-500" />,
+          title: "Cambiar Plan de Suscripción",
+          description: (
+            <div className="space-y-3">
+              <p>Vas a cambiar el plan de esta suscripción. Esto actualizará:</p>
+              <ul className="list-disc list-inside text-sm space-y-1">
+                <li>El monto de la suscripción</li>
+                <li>Las características de la tienda (destacado, prioridad, etc.)</li>
+              </ul>
+            </div>
+          ),
+          showPlanSelect: true,
+          confirmLabel: "Cambiar Plan",
+          confirmClass: "bg-blue-600 hover:bg-blue-700",
+          confirmIcon: <ArrowUpDown className="h-4 w-4 mr-1" />,
+        };
+      case 'cancel':
+        return {
+          icon: <XCircle className="h-5 w-5 text-red-500" />,
+          title: "Cancelar Suscripción",
+          description: (
+            <div className="space-y-3">
+              <p>Esta acción cancelará la suscripción y:</p>
+              <ul className="list-disc list-inside text-sm space-y-1">
+                <li>Cambiará el estado a <strong>cancelada</strong></li>
+                <li>Desactivará la auto-renovación</li>
+                <li>Suspenderá las tiendas del usuario (excepto las de acceso gratuito)</li>
+              </ul>
+              <p className="text-red-600 font-medium">Esta acción es reversible. Podés reactivar la suscripción después.</p>
+            </div>
+          ),
+          showPlanSelect: false,
+          confirmLabel: "Cancelar Suscripción",
+          confirmClass: "bg-red-600 hover:bg-red-700",
+          confirmIcon: <XCircle className="h-4 w-4 mr-1" />,
+        };
+      case 'reactivate':
+        return {
+          icon: <RotateCcw className="h-5 w-5 text-green-500" />,
+          title: "Reactivar Suscripción",
+          description: (
+            <div className="space-y-3">
+              <p>Esto reactivará la suscripción y:</p>
+              <ul className="list-disc list-inside text-sm space-y-1">
+                <li>Cambiará el estado a <strong>activa</strong></li>
+                <li>Establecerá un nuevo período de 30 días</li>
+                <li>Activará las tiendas del usuario</li>
+              </ul>
+            </div>
+          ),
+          showPlanSelect: true,
+          confirmLabel: "Reactivar",
+          confirmClass: "bg-green-600 hover:bg-green-700",
+          confirmIcon: <RotateCcw className="h-4 w-4 mr-1" />,
+        };
+      default:
+        return null;
+    }
+  };
+
+  const dialogConfig = getDialogConfig();
 
   return (
     <DashboardLayout>
@@ -192,86 +326,43 @@ export default function SubscriptionsPage() {
                       )}
                     </TableCell>
                     <TableCell className="text-right">
-                      {sub.status === "pending" && (
-                        <AlertDialog
-                          open={activatingSubId === sub.id}
-                          onOpenChange={(open) => {
-                            if (open) {
-                              setActivatingSubId(sub.id);
-                              setSelectedPlanForActivation(sub.plan || 'basic');
-                            } else {
-                              setActivatingSubId(null);
-                            }
-                          }}
-                        >
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              disabled={activateMutation.isPending}
-                              className="text-amber-600 hover:text-amber-700 hover:bg-amber-100"
-                            >
-                              <AlertTriangle className="h-4 w-4 mr-1" />
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8" disabled={isAnyMutating}>
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          {sub.status === "pending" && (
+                            <DropdownMenuItem onClick={() => openAction('activate', sub.id, sub.status, sub.plan)}>
+                              <CheckCircle className="h-4 w-4 mr-2 text-amber-600" />
                               Activar Manual
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle className="flex items-center gap-2">
-                                <AlertTriangle className="h-5 w-5 text-amber-500" />
-                                Activación Manual de Suscripción
-                              </AlertDialogTitle>
-                              <AlertDialogDescription asChild>
-                                <div className="space-y-3">
-                                  <p>
-                                    Esta acción es solo para <strong>casos excepcionales</strong>:
-                                  </p>
-                                  <ul className="list-disc list-inside text-sm space-y-1">
-                                    <li>Fallo del webhook de Mercado Pago</li>
-                                    <li>Soporte técnico a usuarios</li>
-                                    <li>Testing en ambiente de desarrollo</li>
-                                  </ul>
-                                  <p className="text-amber-600 font-medium">
-                                    El flujo normal es automático cuando el usuario paga.
-                                  </p>
-                                  <div className="pt-2 border-t">
-                                    <label className="text-sm font-medium text-foreground block mb-2">
-                                      Seleccionar tipo de suscripción:
-                                    </label>
-                                    <Select
-                                      value={selectedPlanForActivation}
-                                      onValueChange={(v) => setSelectedPlanForActivation(v)}
-                                    >
-                                      <SelectTrigger className="w-full">
-                                        <SelectValue />
-                                      </SelectTrigger>
-                                      <SelectContent>
-                                        <SelectItem value="basic">Básico ($9.999)</SelectItem>
-                                        <SelectItem value="advanced">Avanzado ($14.999)</SelectItem>
-                                        <SelectItem value="retailer">Minorista - legacy ($9.999)</SelectItem>
-                                        <SelectItem value="wholesaler">Mayorista - legacy ($9.999)</SelectItem>
-                                      </SelectContent>
-                                    </Select>
-                                  </div>
-                                </div>
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => {
-                                  activateMutation.mutate({ id: sub.id, plan: selectedPlanForActivation });
-                                  setActivatingSubId(null);
-                                }}
-                                className="bg-amber-600 hover:bg-amber-700"
+                            </DropdownMenuItem>
+                          )}
+                          {sub.status === "active" && (
+                            <>
+                              <DropdownMenuItem onClick={() => openAction('change-plan', sub.id, sub.status, sub.plan)}>
+                                <ArrowUpDown className="h-4 w-4 mr-2 text-blue-600" />
+                                Cambiar Plan
+                              </DropdownMenuItem>
+                              <DropdownMenuSeparator />
+                              <DropdownMenuItem
+                                onClick={() => openAction('cancel', sub.id, sub.status, sub.plan)}
+                                className="text-red-600 focus:text-red-600"
                               >
-                                <CheckCircle className="h-4 w-4 mr-1" />
-                                Confirmar Activación
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
-                      )}
+                                <XCircle className="h-4 w-4 mr-2" />
+                                Cancelar
+                              </DropdownMenuItem>
+                            </>
+                          )}
+                          {(sub.status === "cancelled" || sub.status === "expired") && (
+                            <DropdownMenuItem onClick={() => openAction('reactivate', sub.id, sub.status, sub.plan)}>
+                              <RotateCcw className="h-4 w-4 mr-2 text-green-600" />
+                              Reactivar
+                            </DropdownMenuItem>
+                          )}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                     </TableCell>
                   </TableRow>
                 ))
@@ -304,6 +395,52 @@ export default function SubscriptionsPage() {
           )}
         </div>
       </div>
+
+      {/* Dialog de confirmación para todas las acciones */}
+      <AlertDialog open={actionType !== null} onOpenChange={(open) => { if (!open) closeAction(); }}>
+        <AlertDialogContent>
+          {dialogConfig && (
+            <>
+              <AlertDialogHeader>
+                <AlertDialogTitle className="flex items-center gap-2">
+                  {dialogConfig.icon}
+                  {dialogConfig.title}
+                </AlertDialogTitle>
+                <AlertDialogDescription asChild>
+                  <div>
+                    {dialogConfig.description}
+                    {dialogConfig.showPlanSelect && (
+                      <div className="pt-3 mt-3 border-t">
+                        <label className="text-sm font-medium text-foreground block mb-2">
+                          {actionType === 'change-plan' ? 'Nuevo plan:' : 'Plan:'}
+                        </label>
+                        <Select value={selectedPlan} onValueChange={setSelectedPlan}>
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="basic">Básico ($9.999)</SelectItem>
+                            <SelectItem value="advanced">Avanzado ($14.999)</SelectItem>
+                            <SelectItem value="retailer">Minorista - legacy ($9.999)</SelectItem>
+                            <SelectItem value="wholesaler">Mayorista - legacy ($9.999)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                  </div>
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Volver</AlertDialogCancel>
+                <AlertDialogAction onClick={handleConfirm} className={dialogConfig.confirmClass}>
+                  {dialogConfig.confirmIcon}
+                  {dialogConfig.confirmLabel}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </>
+          )}
+        </AlertDialogContent>
+      </AlertDialog>
     </DashboardLayout>
   );
 }

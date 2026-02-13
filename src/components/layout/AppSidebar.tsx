@@ -16,6 +16,7 @@ import {
   Shield,
   Image,
   FolderTree,
+  Store,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -29,6 +30,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
   { title: "Usuarios", url: "/users", icon: Users },
+  { title: "Tiendas", url: "/shops", icon: Store },
   { title: "Suscripciones", url: "/subscriptions", icon: CreditCard },
   { title: "Categorías", url: "/categories", icon: FolderTree },
   { title: "Banners", url: "/banners", icon: Image },

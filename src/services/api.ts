@@ -141,7 +141,13 @@ export interface Shop {
   province?: string;
   city?: string;
   type: 'retailer' | 'wholesaler';
+  status: string;
   logo?: string;
+  isFreeAccess?: boolean;
+  subscriptionPlan?: string;
+  clickCount?: number;
+  createdAt?: string;
+  owner?: { id: string; name: string; email: string };
 }
 
 export interface Banner {
@@ -360,6 +366,26 @@ export const subscriptionsAPI = {
     });
   },
 
+  changePlan: async (id: string, plan: string): Promise<{ message: string; subscriptionId: string; oldPlan: string; newPlan: string; newAmount: number }> => {
+    return fetchAPI(`/subscriptions/${id}/change-plan`, {
+      method: 'PATCH',
+      body: JSON.stringify({ plan }),
+    });
+  },
+
+  adminCancel: async (id: string): Promise<{ message: string; subscriptionId: string }> => {
+    return fetchAPI(`/subscriptions/${id}/admin-cancel`, {
+      method: 'PATCH',
+    });
+  },
+
+  reactivate: async (id: string, plan?: string): Promise<{ message: string; subscriptionId: string; plan: string }> => {
+    return fetchAPI(`/subscriptions/${id}/reactivate`, {
+      method: 'PATCH',
+      body: JSON.stringify(plan ? { plan } : {}),
+    });
+  },
+
   generateShopCodes: async (): Promise<{
     message: string;
     generated: number;
@@ -516,6 +542,16 @@ export const reportsAPI = {
 };
 
 // ============= BANNERS =============
+export interface CreateBannerData {
+  title: string;
+  description?: string;
+  imageUrl: string;
+  linkUrl?: string;
+  priority?: number;
+  displayDuration?: number;
+  shopId: string;
+}
+
 export const bannersAPI = {
   getAll: async (filters?: {
     status?: string;
@@ -538,6 +574,20 @@ export const bannersAPI = {
 
   getStats: async (): Promise<BannerStats> => {
     return fetchAPI('/banners/stats');
+  },
+
+  create: async (data: CreateBannerData): Promise<{ message: string; banner: Banner }> => {
+    return fetchAPI('/banners', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  update: async (id: string, data: Partial<Omit<CreateBannerData, 'shopId'>> & { imageUrl?: string }): Promise<{ message: string; banner: Banner }> => {
+    return fetchAPI(`/banners/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(data),
+    });
   },
 
   approve: async (id: string, data: {
@@ -567,6 +617,46 @@ export const bannersAPI = {
   delete: async (id: string): Promise<{ message: string }> => {
     return fetchAPI(`/banners/${id}`, {
       method: 'DELETE',
+    });
+  },
+};
+
+// ============= SHOPS (para selector en banners) =============
+export const shopsAPI = {
+  getAll: async (filters?: {
+    search?: string;
+    type?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: Shop[]; pagination: any }> => {
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.type) params.append('type', filters.type);
+    if (filters?.page) params.append('page', String(filters.page));
+    if (filters?.limit) params.append('limit', String(filters.limit));
+
+    return fetchAPI(`/shops?${params}`);
+  },
+
+  getAllAdmin: async (filters?: {
+    search?: string;
+    type?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: Shop[]; pagination: any }> => {
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.type) params.append('type', filters.type);
+    if (filters?.page) params.append('page', String(filters.page));
+    if (filters?.limit) params.append('limit', String(filters.limit));
+
+    return fetchAPI(`/shops/admin/all?${params}`);
+  },
+
+  toggleFreeAccess: async (id: string, isFreeAccess: boolean): Promise<{ message: string; shop: Shop }> => {
+    return fetchAPI(`/shops/${id}/free-access`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isFreeAccess }),
     });
   },
 };
@@ -608,7 +698,7 @@ export interface UpdateCategoryData {
 
 export const categoriesAPI = {
   getAll: async (): Promise<{ total: number; categories: Category[] }> => {
-    return fetchAPI('/categories');
+    return fetchAPI('/categories/admin/all');
   },
 
   getById: async (id: string): Promise<Category> => {

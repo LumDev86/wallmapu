@@ -61,3 +61,76 @@ export function useActivateSubscription() {
     },
   });
 }
+
+export function useChangePlan() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, plan }: { id: string; plan: string }) =>
+      subscriptionsAPI.changePlan(id, plan),
+    onSuccess: (data) => {
+      const planLabel = PLAN_LABELS[data.newPlan as SubscriptionPlan] || data.newPlan;
+      toast({
+        title: "Plan actualizado",
+        description: `El plan ha sido cambiado a ${planLabel}`
+      });
+      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['subscription-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}
+
+export function useAdminCancelSubscription() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) => subscriptionsAPI.adminCancel(id),
+    onSuccess: () => {
+      toast({
+        title: "Suscripción cancelada",
+        description: "La suscripción ha sido cancelada y las tiendas suspendidas"
+      });
+      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['subscription-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}
+
+export function useReactivateSubscription() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ id, plan }: { id: string; plan?: string }) =>
+      subscriptionsAPI.reactivate(id, plan),
+    onSuccess: (data) => {
+      const planLabel = PLAN_LABELS[data.plan as SubscriptionPlan] || data.plan;
+      toast({
+        title: "Suscripción reactivada",
+        description: `La suscripción ha sido reactivada como Plan ${planLabel}`
+      });
+      queryClient.invalidateQueries({ queryKey: ['subscriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['subscription-stats'] });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: "Error",
+        description: error.message,
+        variant: "destructive"
+      });
+    },
+  });
+}

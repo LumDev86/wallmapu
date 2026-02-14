@@ -86,8 +86,9 @@ export default function SubscriptionsPage() {
       retailer: { label: "Minorista", class: "" },
       wholesaler: { label: "Mayorista", class: "" },
       basic: { label: "Básico", class: "bg-blue-500/10 text-blue-700" },
-      advanced: { label: "Avanzado", class: "bg-purple-500/10 text-purple-700" },
-      premium: { label: "Premium", class: "bg-amber-500/10 text-amber-700" },
+      advanced: { label: "Premium", class: "bg-purple-500/10 text-purple-700" },
+      premium: { label: "Superpremium", class: "bg-amber-500/10 text-amber-700" },
+      superpremium: { label: "Superpremium", class: "bg-amber-500/10 text-amber-700" },
     };
     const { label, class: className } = config[plan] || { label: plan, class: "" };
     return <Badge variant="outline" className={className}>{label}</Badge>;
@@ -253,7 +254,8 @@ export default function SubscriptionsPage() {
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
                 <SelectItem value="basic">Básico</SelectItem>
-                <SelectItem value="advanced">Avanzado</SelectItem>
+                <SelectItem value="advanced">Premium</SelectItem>
+                <SelectItem value="premium">Superpremium</SelectItem>
                 <SelectItem value="retailer">Minorista (legacy)</SelectItem>
                 <SelectItem value="wholesaler">Mayorista (legacy)</SelectItem>
               </SelectContent>
@@ -419,10 +421,11 @@ export default function SubscriptionsPage() {
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="basic">Básico ($9.999)</SelectItem>
-                            <SelectItem value="advanced">Avanzado ($14.999)</SelectItem>
-                            <SelectItem value="retailer">Minorista - legacy ($9.999)</SelectItem>
-                            <SelectItem value="wholesaler">Mayorista - legacy ($9.999)</SelectItem>
+                            <SelectItem value="basic">Básico ($35.000)</SelectItem>
+                            <SelectItem value="advanced">Premium ($50.000)</SelectItem>
+                            <SelectItem value="premium">Superpremium ($70.000)</SelectItem>
+                            <SelectItem value="retailer">Minorista - legacy ($35.000)</SelectItem>
+                            <SelectItem value="wholesaler">Mayorista - legacy ($35.000)</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>

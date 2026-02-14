@@ -46,10 +46,10 @@ export function SubscriptionStats() {
         </CardHeader>
         <CardContent>
           <div className="text-2xl font-bold">
-            {(stats.byPlan.basic || 0) + (stats.byPlan.advanced || 0) + (stats.byPlan.retailer || 0) + (stats.byPlan.wholesaler || 0)}
+            {(stats.byPlan.basic || 0) + (stats.byPlan.advanced || 0) + (stats.byPlan.premium || 0) + (stats.byPlan.superpremium || 0) + (stats.byPlan.retailer || 0) + (stats.byPlan.wholesaler || 0)}
           </div>
           <p className="text-xs text-muted-foreground">
-            {stats.byPlan.basic || 0} básico, {stats.byPlan.advanced || 0} avanzado
+            {stats.byPlan.basic || 0} básico, {stats.byPlan.advanced || 0} premium
           </p>
           {(stats.byPlan.retailer > 0 || stats.byPlan.wholesaler > 0) && (
             <p className="text-xs text-muted-foreground mt-1">

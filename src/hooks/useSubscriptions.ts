@@ -27,12 +27,13 @@ export function useSubscriptionStats() {
   });
 }
 
-type SubscriptionPlan = 'basic' | 'advanced' | 'premium' | 'retailer' | 'wholesaler';
+type SubscriptionPlan = 'basic' | 'advanced' | 'premium' | 'superpremium' | 'retailer' | 'wholesaler';
 
 const PLAN_LABELS: Record<SubscriptionPlan, string> = {
   basic: 'Básico',
-  advanced: 'Avanzado',
-  premium: 'Premium',
+  advanced: 'Premium',
+  premium: 'Superpremium',
+  superpremium: 'Superpremium',
   retailer: 'Minorista',
   wholesaler: 'Mayorista',
 };

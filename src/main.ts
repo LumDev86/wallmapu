@@ -37,6 +37,7 @@ async function bootstrap() {
         'http://localhost:8081',
         'https://admin-hub-rosy.vercel.app',
         'https://wall-mapu.vercel.app',
+        'https://admin-wallmapu.whapy.com',
       ];
 
       // Permitir requests sin origin (mobile apps, Postman, etc.)

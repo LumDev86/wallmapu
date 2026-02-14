@@ -29,4 +29,13 @@ export class CreateSubscriptionDto {
   @IsOptional()
   @IsBoolean()
   autoRenew?: boolean;
+
+  @ApiProperty({
+    example: false,
+    required: false,
+    description: 'Para planes semestrales de lanzamiento: true = 6 cuotas, false = pago único con 50% de descuento',
+  })
+  @IsOptional()
+  @IsBoolean()
+  launchInstallments?: boolean;
 }

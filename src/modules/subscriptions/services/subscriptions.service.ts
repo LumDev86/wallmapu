@@ -18,33 +18,46 @@ import { MailService } from 'src/mail/mail.service';
 export class SubscriptionsService {
   private readonly logger = new Logger(SubscriptionsService.name);
 
-  // Precios fijos por plan
+  // Precios mensuales por plan
   private readonly PLAN_PRICES: Record<string, number> = {
-    // Planes legacy
-    retailer: 9999,
-    wholesaler: 9999,
-    // Nuevos planes
-    basic: 9999,       // Funciones básicas
-    advanced: 14999,   // Destacado en mapa, prioridad búsqueda, estadísticas
-    premium: 19999,    // Futuro: CRM, dashboard web
+    // Planes legacy (mapeados a precio básico)
+    retailer: 35000,
+    wholesaler: 35000,
+    // Planes actuales
+    basic: 35000,           // Básico - $35,000/mes
+    advanced: 50000,        // Premium - $50,000/mes
+    premium: 70000,         // Superpremium - $70,000/mes
+    superpremium: 70000,
   };
 
   // Precios trimestrales (x3 meses - 10% descuento)
   private readonly PLAN_QUARTERLY_PRICES: Record<string, number> = {
-    retailer: 26997,    // 9999 * 3 * 0.9
-    wholesaler: 26997,
-    basic: 26997,       // 9999 * 3 * 0.9
-    advanced: 40497,    // 14999 * 3 * 0.9
-    premium: 53997,     // 19999 * 3 * 0.9
+    retailer: 94500,        // 35000 * 3 * 0.9
+    wholesaler: 94500,
+    basic: 94500,
+    advanced: 135000,       // 50000 * 3 * 0.9
+    premium: 189000,        // 70000 * 3 * 0.9
+    superpremium: 189000,
   };
 
-  // Precios de test trimestrales
-  private readonly PLAN_QUARTERLY_PRICES_TEST: Record<string, number> = {
-    retailer: 3,
-    wholesaler: 3,
-    basic: 3,
-    advanced: 5,
-    premium: 8,
+  // Precios semestrales - Pago único (50% de descuento sobre 6 meses)
+  private readonly PLAN_SEMESTRAL_PRICES: Record<string, number> = {
+    retailer: 105000,
+    wholesaler: 105000,
+    basic: 105000,          // 35000 * 6 * 0.5 = $105,000
+    advanced: 150000,       // 50000 * 6 * 0.5 = $150,000
+    premium: 210000,        // 70000 * 6 * 0.5
+    superpremium: 210000,
+  };
+
+  // Precios semestrales - 6 cuotas mensuales
+  private readonly PLAN_SEMESTRAL_INSTALLMENT_PRICES: Record<string, number> = {
+    retailer: 120000,
+    wholesaler: 120000,
+    basic: 120000,          // 6 x $20,000
+    advanced: 180000,       // 6 x $30,000
+    premium: 252000,        // 6 x $35,000
+    superpremium: 252000,
   };
 
   // Características por plan
@@ -52,14 +65,15 @@ export class SubscriptionsService {
     highlighted: boolean;      // Destacado en mapa
     searchPriority: boolean;   // Prioridad en búsqueda
     advancedStats: boolean;    // Estadísticas avanzadas
-    crmAccess: boolean;        // Acceso a CRM (futuro)
-    dashboardWeb: boolean;     // Dashboard web (futuro)
+    crmAccess: boolean;        // Acceso a CRM
+    dashboardWeb: boolean;     // Dashboard web
   }> = {
     retailer: { highlighted: false, searchPriority: false, advancedStats: false, crmAccess: false, dashboardWeb: false },
     wholesaler: { highlighted: false, searchPriority: false, advancedStats: false, crmAccess: false, dashboardWeb: false },
     basic: { highlighted: false, searchPriority: false, advancedStats: false, crmAccess: false, dashboardWeb: false },
     advanced: { highlighted: true, searchPriority: true, advancedStats: true, crmAccess: false, dashboardWeb: false },
     premium: { highlighted: true, searchPriority: true, advancedStats: true, crmAccess: true, dashboardWeb: true },
+    superpremium: { highlighted: true, searchPriority: true, advancedStats: true, crmAccess: true, dashboardWeb: true },
   };
 
   constructor(
@@ -79,9 +93,17 @@ export class SubscriptionsService {
   // -------------------------------------------------------------
   async create(dto: CreateSubscriptionDto, user: User) {
     const billingCycle = dto.billingCycle || BillingCycle.MONTHLY;
-    const amount = billingCycle === BillingCycle.QUARTERLY
-      ? this.PLAN_QUARTERLY_PRICES[dto.plan]
-      : this.PLAN_PRICES[dto.plan];
+    let amount: number;
+
+    if (billingCycle === BillingCycle.SEMESTRAL) {
+      amount = dto.launchInstallments
+        ? this.PLAN_SEMESTRAL_INSTALLMENT_PRICES[dto.plan]
+        : this.PLAN_SEMESTRAL_PRICES[dto.plan];
+    } else if (billingCycle === BillingCycle.QUARTERLY) {
+      amount = this.PLAN_QUARTERLY_PRICES[dto.plan];
+    } else {
+      amount = this.PLAN_PRICES[dto.plan];
+    }
 
     const subscriptionData: Partial<Subscription> = {
       plan: dto.plan,
@@ -133,13 +155,19 @@ export class SubscriptionsService {
     if (data.plan && data.plan !== sub.plan) {
       sub.plan = data.plan;
       // Actualizar el monto según el plan y ciclo de facturación
-      sub.amount = sub.billingCycle === BillingCycle.QUARTERLY
-        ? this.PLAN_QUARTERLY_PRICES[data.plan]
-        : this.PLAN_PRICES[data.plan];
+      if (sub.billingCycle === BillingCycle.SEMESTRAL) {
+        sub.amount = this.PLAN_SEMESTRAL_PRICES[data.plan];
+      } else if (sub.billingCycle === BillingCycle.QUARTERLY) {
+        sub.amount = this.PLAN_QUARTERLY_PRICES[data.plan];
+      } else {
+        sub.amount = this.PLAN_PRICES[data.plan];
+      }
     }
 
     const next = new Date();
-    const daysToAdd = sub.billingCycle === BillingCycle.QUARTERLY ? 90 : 30;
+    const daysToAdd = sub.billingCycle === BillingCycle.SEMESTRAL ? 180
+      : sub.billingCycle === BillingCycle.QUARTERLY ? 90
+      : 30;
     next.setDate(next.getDate() + daysToAdd);
     sub.nextPaymentDate = next;
 
@@ -464,9 +492,13 @@ export class SubscriptionsService {
 
     const oldPlan = sub.plan;
     sub.plan = newPlan;
-    sub.amount = sub.billingCycle === BillingCycle.QUARTERLY
-      ? this.PLAN_QUARTERLY_PRICES[newPlan]
-      : this.PLAN_PRICES[newPlan];
+    if (sub.billingCycle === BillingCycle.SEMESTRAL) {
+      sub.amount = this.PLAN_SEMESTRAL_PRICES[newPlan];
+    } else if (sub.billingCycle === BillingCycle.QUARTERLY) {
+      sub.amount = this.PLAN_QUARTERLY_PRICES[newPlan];
+    } else {
+      sub.amount = this.PLAN_PRICES[newPlan];
+    }
 
     await this.subsRepo.save(sub);
 
@@ -581,6 +613,9 @@ export class SubscriptionsService {
     const premiumActive = await this.subsRepo.count({
       where: { plan: SubscriptionPlan.PREMIUM, status: SubscriptionStatus.ACTIVE },
     });
+    const superpremiumActive = await this.subsRepo.count({
+      where: { plan: SubscriptionPlan.SUPERPREMIUM, status: SubscriptionStatus.ACTIVE },
+    });
 
     // Calcular ingresos mensuales proyectados (solo suscripciones activas)
     const monthlyRevenue =
@@ -588,7 +623,8 @@ export class SubscriptionsService {
       wholesalerActive * this.PLAN_PRICES.wholesaler +
       basicActive * this.PLAN_PRICES.basic +
       advancedActive * this.PLAN_PRICES.advanced +
-      premiumActive * this.PLAN_PRICES.premium;
+      premiumActive * this.PLAN_PRICES.premium +
+      superpremiumActive * this.PLAN_PRICES.superpremium;
 
     // Calcular tasa de renovación (subscripciones con autoRenew activo)
     const withAutoRenew = await this.subsRepo.count({
@@ -608,10 +644,11 @@ export class SubscriptionsService {
         // Planes legacy
         retailer: retailerActive,
         wholesaler: wholesalerActive,
-        // Nuevos planes
+        // Planes actuales
         basic: basicActive,
         advanced: advancedActive,
         premium: premiumActive,
+        superpremium: superpremiumActive,
       },
       revenue: {
         monthlyProjected: monthlyRevenue,
@@ -810,48 +847,54 @@ export class SubscriptionsService {
           name: 'Básico',
           price: this.PLAN_PRICES.basic,
           quarterlyPrice: this.PLAN_QUARTERLY_PRICES.basic,
+          semestralPrice: this.PLAN_SEMESTRAL_PRICES.basic,
+          semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.basic,
           currency: 'ARS',
           description: 'Plan básico para comenzar tu negocio en wallmapu',
           features: [
+            'Catálogo de productos',
             'Presencia en el mapa',
-            'Perfil de tienda completo',
-            'Gestión de productos',
-            'Recepción de pedidos',
+            'Banner comercial',
             'Código único de tienda',
+            'Recepción de pedidos',
           ],
           highlighted: false,
           recommended: false,
         },
         {
           id: 'advanced',
-          name: 'Avanzado',
+          name: 'Premium',
           price: this.PLAN_PRICES.advanced,
           quarterlyPrice: this.PLAN_QUARTERLY_PRICES.advanced,
+          semestralPrice: this.PLAN_SEMESTRAL_PRICES.advanced,
+          semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.advanced,
           currency: 'ARS',
           description: 'Más visibilidad y herramientas para hacer crecer tu negocio',
           features: [
             'Todo lo del plan Básico',
-            '⭐ Destacado en el mapa',
-            '🔍 Prioridad en búsquedas',
-            '📊 Estadísticas avanzadas',
-            '📈 Reportes de rendimiento',
+            'Destacado en el mapa',
+            'Prioridad en búsquedas',
+            'Estadísticas avanzadas',
+            'Banner comercial',
           ],
           highlighted: true,
           recommended: true,
         },
         {
           id: 'premium',
-          name: 'Premium',
+          name: 'Superpremium',
           price: this.PLAN_PRICES.premium,
           quarterlyPrice: this.PLAN_QUARTERLY_PRICES.premium,
+          semestralPrice: this.PLAN_SEMESTRAL_PRICES.premium,
+          semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.premium,
           currency: 'ARS',
-          description: 'La experiencia completa para profesionales',
+          description: 'La experiencia completa con CRM propio',
           features: [
-            'Todo lo del plan Avanzado',
-            '💼 Acceso a CRM',
-            '🖥️ Dashboard web',
-            '📧 Email marketing',
-            '🎯 Campañas promocionales',
+            'Todo lo del plan Premium',
+            'CRM propio',
+            'Dashboard web',
+            'Email marketing',
+            'Campañas promocionales',
           ],
           highlighted: false,
           recommended: false,

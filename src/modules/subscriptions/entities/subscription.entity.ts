@@ -16,15 +16,17 @@ export enum SubscriptionPlan {
   // Planes legacy (mantener para compatibilidad)
   RETAILER = 'retailer',
   WHOLESALER = 'wholesaler',
-  // Nuevos planes
-  BASIC = 'basic',         // $9,999 - Funciones actuales
-  ADVANCED = 'advanced',   // Destacado en mapa, prioridad búsqueda, estadísticas
-  PREMIUM = 'premium',     // Futuro: CRM, dashboard web
+  // Planes actuales
+  BASIC = 'basic',             // Básico - $35,000/mes
+  ADVANCED = 'advanced',       // Premium - $50,000/mes (destacado, prioridad)
+  PREMIUM = 'premium',         // Superpremium - $70,000/mes (CRM propio, futuro)
+  SUPERPREMIUM = 'superpremium', // Alias de premium (futuro)
 }
 
 export enum BillingCycle {
   MONTHLY = 'monthly',
   QUARTERLY = 'quarterly',
+  SEMESTRAL = 'semestral',     // 6 meses - Ofertas de lanzamiento
 }
 
 export enum SubscriptionStatus {

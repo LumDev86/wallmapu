@@ -186,6 +186,8 @@ export class AuthService {
         where: { email },
       });
 
+      let isNewUser = false;
+
       if (user) {
         // Usuario existente - verificar que esté activo
         if (!user.isActive) {
@@ -193,6 +195,7 @@ export class AuthService {
         }
       } else {
         // Crear nuevo usuario
+        isNewUser = true;
         // Para usuarios de Google, generamos una contraseña aleatoria que nunca usarán
         const randomPassword = randomBytes(32).toString('hex');
         const hashedPassword = await bcrypt.hash(randomPassword, 10);
@@ -201,7 +204,8 @@ export class AuthService {
           email,
           password: hashedPassword,
           name: name || email.split('@')[0] || 'Usuario',
-          role: UserRole.CLIENT,
+          role: googleLoginDto.role || UserRole.CLIENT,
+          provider: 'google',
           isEmailVerified: true, // Google ya verificó el email
         });
 
@@ -215,6 +219,7 @@ export class AuthService {
             if (!user) {
               throw new ConflictException('Error al crear usuario');
             }
+            isNewUser = false;
           } else {
             throw error;
           }
@@ -227,6 +232,7 @@ export class AuthService {
         message: 'Login con Google exitoso',
         user: this.sanitizeUser(user),
         token,
+        isNewUser,
       };
     } catch (error) {
       if (error instanceof UnauthorizedException) {

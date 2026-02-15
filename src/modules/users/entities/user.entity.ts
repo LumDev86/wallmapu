@@ -106,6 +106,9 @@ export class User {
   @Column({ default: true })
   isActive: boolean;
 
+  @Column({ default: 'email' })
+  provider: string; // 'email' | 'google'
+
   @Column({ nullable: true })
   pushToken: string;
 

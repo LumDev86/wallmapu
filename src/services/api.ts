@@ -126,8 +126,10 @@ export const authService = {
    * Iniciar sesión con Google
    * POST /api/auth/google
    */
-  loginWithGoogle: async (idToken: string): Promise<AuthResponse> => {
-    const response = await api.post<AuthResponse>('/auth/google', { idToken });
+  loginWithGoogle: async (idToken: string, role?: string): Promise<AuthResponse> => {
+    const body: Record<string, string> = { idToken };
+    if (role) body.role = role;
+    const response = await api.post<AuthResponse>('/auth/google', body);
     if (response.data.token) {
       await secureStorage.saveToken(response.data.token);
       await secureStorage.saveUser(response.data.user);
@@ -316,6 +318,7 @@ export const productService = {
     inStock?: boolean;
     minPrice?: number;
     maxPrice?: number;
+    shopType?: string;
   }): Promise<ProductsResponse> => {
     const response = await api.get<ProductsResponse>('/products', { params });
     return response.data;
@@ -330,6 +333,7 @@ export const productService = {
     limit?: number;
     latitude?: number;
     longitude?: number;
+    shopType?: string;
   }): Promise<SearchProductsResponse> => {
     const response = await api.get<SearchProductsResponse>('/products/search', { params });
     return response.data;
@@ -602,7 +606,6 @@ export const shopService = {
     }
 
     // Prepare request body with image URLs
-    // Note: Backend only accepts specific fields - category, ivaPosition, convenioMultilateral are NOT accepted
     const requestBody: Record<string, any> = {
       name: data.name,
       address: data.address,
@@ -618,12 +621,32 @@ export const shopService = {
     // Postal code - required by backend
     if (data.postalCode) requestBody.postalCode = data.postalCode;
 
-    // Optional fields accepted by backend
+    // Optional fields
     if (data.description) requestBody.description = data.description;
+    if (data.category) requestBody.category = data.category;
     if (data.phone) requestBody.phone = data.phone;
+    if (data.whatsapp) requestBody.whatsapp = data.whatsapp;
     if (data.email) requestBody.email = data.email;
+    if (data.notificationEmail) requestBody.notificationEmail = data.notificationEmail;
     if (data.website) requestBody.website = data.website;
     if (data.schedule) requestBody.schedule = data.schedule;
+
+    // Datos fiscales
+    if (data.businessName) requestBody.businessName = data.businessName;
+    if (data.cuit) requestBody.cuit = data.cuit;
+    if (data.taxType) requestBody.taxType = data.taxType;
+    if (data.fiscalAddress) requestBody.fiscalAddress = data.fiscalAddress;
+    if (data.iibb) requestBody.iibb = data.iibb;
+    if (data.convenioMultilateral !== undefined) requestBody.convenioMultilateral = data.convenioMultilateral;
+
+    // Datos bancarios
+    if (data.bankAccount) requestBody.bankAccount = data.bankAccount;
+    if (data.bankAlias) requestBody.bankAlias = data.bankAlias;
+    if (data.accountHolder) requestBody.accountHolder = data.accountHolder;
+    if (data.bankName) requestBody.bankName = data.bankName;
+
+    // Código distribuidor
+    if (data.distributorCode) requestBody.distributorCode = data.distributorCode;
 
     // Image URLs from Supabase
     if (logoUrl) requestBody.logo = logoUrl;
@@ -680,22 +703,34 @@ export const shopService = {
     if (data.address) requestBody.address = data.address;
     if (data.province) requestBody.province = data.province;
     if (data.city) requestBody.city = data.city;
+    if (data.postalCode) requestBody.postalCode = data.postalCode;
     if (data.type) requestBody.type = data.type;
+    if (data.category) requestBody.category = data.category;
     if (data.phone) requestBody.phone = data.phone;
+    if (data.whatsapp) requestBody.whatsapp = data.whatsapp;
     if (data.email) requestBody.email = data.email;
+    if (data.notificationEmail) requestBody.notificationEmail = data.notificationEmail;
     if (data.website) requestBody.website = data.website;
     if (data.latitude) requestBody.latitude = data.latitude;
     if (data.longitude) requestBody.longitude = data.longitude;
     if (data.schedule) requestBody.schedule = data.schedule;
 
     // Datos fiscales
+    if (data.businessName !== undefined) requestBody.businessName = data.businessName;
     if (data.cuit !== undefined) requestBody.cuit = data.cuit;
+    if (data.taxType !== undefined) requestBody.taxType = data.taxType;
+    if (data.fiscalAddress !== undefined) requestBody.fiscalAddress = data.fiscalAddress;
+    if (data.iibb !== undefined) requestBody.iibb = data.iibb;
+    if (data.convenioMultilateral !== undefined) requestBody.convenioMultilateral = data.convenioMultilateral;
 
     // Datos bancarios
     if (data.bankAccount !== undefined) requestBody.bankAccount = data.bankAccount;
     if (data.bankAlias !== undefined) requestBody.bankAlias = data.bankAlias;
     if (data.accountHolder !== undefined) requestBody.accountHolder = data.accountHolder;
     if (data.bankName !== undefined) requestBody.bankName = data.bankName;
+
+    // Código distribuidor
+    if (data.distributorCode !== undefined) requestBody.distributorCode = data.distributorCode;
 
     // Image URLs from Supabase
     if (logoUrl) requestBody.logo = logoUrl;
@@ -1099,8 +1134,10 @@ export const bannerService = {
    * GET /api/banners/active
    * @param viewerRole - Rol del usuario que visualiza (client, retailer, wholesaler)
    */
-  getActiveBanners: async (viewerRole?: string): Promise<Banner[]> => {
-    const params = viewerRole ? { viewerRole } : {};
+  getActiveBanners: async (viewerRole?: string, placement?: string): Promise<Banner[]> => {
+    const params: Record<string, string> = {};
+    if (viewerRole) params.viewerRole = viewerRole;
+    if (placement) params.placement = placement;
     const response = await api.get<Banner[]>('/banners/active', { params });
     return response.data;
   },

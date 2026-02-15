@@ -66,6 +66,7 @@ export interface AuthResponse {
   message: string;
   user: User;
   token: string;
+  isNewUser?: boolean;
 }
 
 export interface ForgotPasswordRequest {

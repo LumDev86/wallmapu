@@ -16,7 +16,7 @@ interface AuthContextData {
   hasActiveSubscription: boolean;
   login: (data: LoginRequest) => Promise<void>;
   register: (data: RegisterRequest) => Promise<{ needsCompletion: boolean }>;
-  loginWithGoogle: () => Promise<void>;
+  loginWithGoogle: (role?: string) => Promise<void>;
   logout: () => Promise<void>;
   clearData: () => Promise<void>;
   refreshUser: () => Promise<void>;
@@ -180,7 +180,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   };
 
 
-  const loginWithGoogle = async () => {
+  const loginWithGoogle = async (role?: string) => {
     // Verificar si Google Sign-In está disponible
     if (!isGoogleSignInAvailable) {
       throw new Error('Google Sign-In no está disponible en Expo Go.\n\nPara usar esta función, necesitas crear un build de desarrollo con:\n\nnpx expo run:android\no\nnpx expo run:ios');
@@ -200,10 +200,21 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       const idToken = userInfo.data?.idToken;
 
       if (idToken) {
-        const response = await authService.loginWithGoogle(idToken);
+        const response = await authService.loginWithGoogle(idToken, role);
         setUser(response.user);
         await checkSubscription(response.user);
-        setIsNewUser(false);
+
+        if (response.isNewUser) {
+          setIsNewUser(true);
+          // Si es nuevo usuario client, marcar que necesita completar perfil
+          const userRole = response.user.role;
+          if (userRole === 'client') {
+            setNeedsProfileCompletion(true);
+          }
+        } else {
+          setIsNewUser(false);
+        }
+
         setShowWelcome(true);
         registerPushToken();
       } else {

@@ -13,7 +13,7 @@ import { FilterProductsDto } from './dtos/filter-products.dto';
 import { SearchProductsDto } from './dtos/search-products.dto';
 import { ProductResponseDto } from './dtos/product-response.dto';
 import { User } from '../users/entities/user.entity';
-import { Shop } from '../shops/entities/shop.entity';
+import { Shop, ShopStatus } from '../shops/entities/shop.entity';
 import { Category } from '../categories/entities/category.entity';
 import { RedisService } from '../../common/redis/redis.service';
 
@@ -45,6 +45,12 @@ export class ProductsService {
 
     if (shop.owner.id !== user.id) {
       throw new ForbiddenException('No tienes permiso para agregar productos a este local');
+    }
+
+    if (shop.status !== ShopStatus.ACTIVE && !shop.isFreeAccess) {
+      throw new ForbiddenException(
+        'Tu tienda requiere una suscripción activa para crear productos',
+      );
     }
 
     const category = await this.categoryRepository.findOne({
@@ -167,6 +173,9 @@ export class ProductsService {
     query.leftJoinAndSelect('product.shop', 'shop');
     query.leftJoinAndSelect('product.category', 'category');
 
+    // Excluir productos de tiendas suspendidas (excepto las de acceso gratuito)
+    query.andWhere('(shop.status = :activeStatus OR shop.isFreeAccess = true)', { activeStatus: ShopStatus.ACTIVE });
+
     // Filtrar por tipo de tienda (visibilidad según rol del usuario)
     if (filters.shopType) {
       query.andWhere('shop.type = :shopType', { shopType: filters.shopType });
@@ -200,20 +209,27 @@ export class ProductsService {
     return result;
   }
 
-  async findByShop(shopId: string, filters: FilterProductsDto) {
+  async findByShop(shopId: string, filters: FilterProductsDto, user?: User | null) {
     // 🚀 CHECK CACHE PRIMERO
     const cacheKey = `products:shop:${shopId}:${JSON.stringify(filters)}`;
     const cached = await this.redisService.getJSON(cacheKey);
-    
+
     if (cached) {
       return { ...cached, cached: true };
     }
 
     const shop = await this.shopRepository.findOne({
       where: { id: shopId },
+      relations: ['owner'],
     });
 
     if (!shop) {
+      throw new NotFoundException('Local no encontrado');
+    }
+
+    // Bloquear acceso público a productos de tiendas suspendidas (excepto dueño y freeAccess)
+    const isOwner = user && shop.owner && shop.owner.id === user.id;
+    if (shop.status !== ShopStatus.ACTIVE && !shop.isFreeAccess && !isOwner) {
       throw new NotFoundException('Local no encontrado');
     }
 
@@ -304,6 +320,11 @@ export class ProductsService {
       throw new NotFoundException('Producto no encontrado');
     }
 
+    // Bloquear acceso a productos de tiendas suspendidas (excepto freeAccess)
+    if (product.shop.status !== ShopStatus.ACTIVE && !product.shop.isFreeAccess) {
+      throw new NotFoundException('Producto no encontrado');
+    }
+
     const result = ProductResponseDto.fromEntity(product, true);
 
     // 🚀 GUARDAR EN CACHE (5 minutos)
@@ -359,6 +380,7 @@ export class ProductsService {
     queryBuilder
       .where('product.isActive = :isActive', { isActive: true })
       .andWhere('shop.isActive = :shopIsActive', { shopIsActive: true })
+      .andWhere('(shop.status = :shopStatus OR shop.isFreeAccess = true)', { shopStatus: ShopStatus.ACTIVE })
       .andWhere(
         '(LOWER(product.name) LIKE LOWER(:query) OR LOWER(product.brand) LIKE LOWER(:query) OR LOWER(product.description) LIKE LOWER(:query))',
         { query: `%${query}%` }
@@ -445,6 +467,12 @@ export class ProductsService {
 
     if (product.shop.owner.id !== user.id) {
       throw new ForbiddenException('No tienes permiso para editar este producto');
+    }
+
+    if (product.shop.status !== ShopStatus.ACTIVE && !product.shop.isFreeAccess) {
+      throw new ForbiddenException(
+        'Tu tienda requiere una suscripción activa para editar productos',
+      );
     }
 
     if (updateProductDto.categoryId) {

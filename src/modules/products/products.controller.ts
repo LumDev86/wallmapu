@@ -23,6 +23,7 @@ import { UpdateProductDto } from './dtos/update-product.dto';
 import { FilterProductsDto } from './dtos/filter-products.dto';
 import { SearchProductsDto } from './dtos/search-products.dto';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { JwtAuthOptionalGuard } from '../../common/guards/jwt-auth-optional.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { User } from '../users/entities/user.entity';
 
@@ -144,6 +145,7 @@ export class ProductsController {
   }
 
   @Get('shop/:shopId')
+  @UseGuards(JwtAuthOptionalGuard)
   @ApiOperation({ summary: 'Listar productos de un local específico | List products of a specific shop' })
   @ApiQuery({ name: 'page', required: false, type: Number })
   @ApiQuery({ name: 'limit', required: false, type: Number })
@@ -154,8 +156,9 @@ export class ProductsController {
   findByShop(
     @Param('shopId') shopId: string,
     @Query() filters: FilterProductsDto,
+    @CurrentUser() user: User | null,
   ) {
-    return this.productsService.findByShop(shopId, filters);
+    return this.productsService.findByShop(shopId, filters, user);
   }
 
   @Get(':id')

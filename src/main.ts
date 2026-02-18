@@ -46,8 +46,7 @@ async function bootstrap() {
         return callback(null, true);
       }
 
-      // Permitir dominios específicos o cualquier subdominio de vercel.app
-      if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app')) {
+      if (allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
 

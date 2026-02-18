@@ -10,6 +10,7 @@ import { ShopStatus } from '../../shops/entities/shop.entity';
 
 import { MercadoPagoService } from '../../../common/services/mercadopago.service';
 import { PushNotificationService } from '../../../common/services/push-notification.service';
+import { RedisService } from '../../../common/redis/redis.service';
 import { CreateSubscriptionDto } from '../dtos/create-subscription.dto';
 import { CreatePlanDto } from '../dtos/create-plan.dto';
 import { UpdatePlanDto } from '../dtos/update-plan.dto';
@@ -92,6 +93,7 @@ export class SubscriptionsService {
     private mpService: MercadoPagoService,
     private mailService: MailService,
     private pushNotificationService: PushNotificationService,
+    private redisService: RedisService,
   ) {}
 
   // -------------------------------------------------------------
@@ -481,6 +483,10 @@ export class SubscriptionsService {
       await this.shopRepo.save(shop);
     }
 
+    // Invalidar cache de productos (ya no deben aparecer en listados)
+    await this.redisService.deleteKeysByPattern('products:*');
+    await this.redisService.deleteKeysByPattern('product:*');
+
     return {
       message: 'Suscripción cancelada exitosamente',
       subscription,
@@ -554,6 +560,10 @@ export class SubscriptionsService {
       shop.status = ShopStatus.SUSPENDED;
       await this.shopRepo.save(shop);
     }
+
+    // Invalidar cache de productos (ya no deben aparecer en listados)
+    await this.redisService.deleteKeysByPattern('products:*');
+    await this.redisService.deleteKeysByPattern('product:*');
 
     this.logger.log(`Subscription ${subscriptionId} cancelled by admin`);
 
@@ -741,6 +751,12 @@ export class SubscriptionsService {
         await this.shopRepo.save(shop);
         this.logger.log(`Tienda ${shop.name} (${shop.id}) suspendida`);
       }
+    }
+
+    // Invalidar cache de productos si hubo suspensiones
+    if (expiredSubscriptions.length > 0) {
+      await this.redisService.deleteKeysByPattern('products:*');
+      await this.redisService.deleteKeysByPattern('product:*');
     }
 
     this.logger.log(`Cron de expiración finalizado. ${expiredSubscriptions.length} suscripciones expiradas.`);

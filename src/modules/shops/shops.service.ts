@@ -299,7 +299,7 @@ export class ShopsService {
   // ============================================
   // GET — findOne (detalle + productos paginados)
   // ============================================
-  async findOne(id: string, page = 1, limit = 10) {
+  async findOne(id: string, page = 1, limit = 10, requestingUser?: User | null) {
     const shop = await this.shopRepository.findOne({
       where: { id },
       relations: ['owner'],
@@ -307,6 +307,14 @@ export class ShopsService {
 
     if (!shop) {
       throw new NotFoundException('Local no encontrado');
+    }
+
+    if (shop.status !== ShopStatus.ACTIVE && !shop.isFreeAccess) {
+      const isOwner = requestingUser && shop.owner?.id === requestingUser.id;
+      const isAdmin = requestingUser?.role === UserRole.ADMIN;
+      if (!isOwner && !isAdmin) {
+        throw new NotFoundException('Local no encontrado');
+      }
     }
 
     const [products, total] = await this.productRepository.findAndCount({
@@ -348,12 +356,17 @@ export class ShopsService {
     });
 
     if (!shop) throw new NotFoundException('Local no encontrado');
-    if (shop.owner.id !== user.id)
+
+    // Admins pueden borrar cualquier tienda, dueños solo la suya
+    if (user.role !== 'admin' && shop.owner.id !== user.id) {
       throw new ForbiddenException('No puedes eliminar este local');
+    }
 
     await this.shopRepository.remove(shop);
     await this.redisService.del(`shop:${id}`);
     await this.redisService.deleteKeysByPattern('shops:*');
+    await this.redisService.deleteKeysByPattern('products:*');
+    await this.redisService.deleteKeysByPattern('product:*');
 
     return { message: 'Local eliminado exitosamente' };
   }

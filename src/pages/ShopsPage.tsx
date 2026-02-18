@@ -26,6 +26,7 @@ import {
   Store,
   ShieldCheck,
   ShieldOff,
+  Trash2,
 } from "lucide-react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { shopsAPI } from "@/services/api";
@@ -68,6 +69,30 @@ export default function ShopsPage() {
         limit: ITEMS_PER_PAGE,
       }),
   });
+
+  const deleteShopMutation = useMutation({
+    mutationFn: (id: string) => shopsAPI.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["shops-admin"] });
+      toast({
+        title: "Eliminada",
+        description: "La tienda fue eliminada exitosamente",
+      });
+    },
+    onError: () => {
+      toast({
+        title: "Error",
+        description: "No se pudo eliminar la tienda",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteShop = (shop: { id: string; name: string }) => {
+    if (window.confirm(`¿Estás seguro de eliminar "${shop.name}"? Esta acción no se puede deshacer.`)) {
+      deleteShopMutation.mutate(shop.id);
+    }
+  };
 
   const toggleFreeAccessMutation = useMutation({
     mutationFn: ({ id, isFreeAccess }: { id: string; isFreeAccess: boolean }) =>
@@ -155,18 +180,19 @@ export default function ShopsPage() {
                 <TableHead>Dueno</TableHead>
                 <TableHead>Creada</TableHead>
                 <TableHead className="text-center">Acceso Gratuito</TableHead>
+                <TableHead className="text-center">Acciones</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-10">
+                  <TableCell colSpan={8} className="text-center py-10">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : shops.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} className="text-center py-10 text-muted-foreground">
+                  <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
                     No se encontraron tiendas
                   </TableCell>
                 </TableRow>
@@ -242,6 +268,17 @@ export default function ShopsPage() {
                         )}
                         {shop.isFreeAccess ? "Gratuito" : "Requiere pago"}
                       </button>
+                    </TableCell>
+                    <TableCell className="text-center">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleDeleteShop({ id: shop.id, name: shop.name })}
+                        disabled={deleteShopMutation.isPending}
+                        className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     </TableCell>
                   </TableRow>
                 ))

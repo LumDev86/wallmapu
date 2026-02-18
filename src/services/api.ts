@@ -156,6 +156,7 @@ export interface Banner {
   description?: string;
   imageUrl?: string;
   status: 'pending_review' | 'active' | 'rejected' | 'inactive';
+  placement: 'home' | 'map' | 'both';
   linkUrl?: string;
   priority: number;
   requestMessage?: string;
@@ -549,6 +550,7 @@ export interface CreateBannerData {
   linkUrl?: string;
   priority?: number;
   displayDuration?: number;
+  placement?: 'home' | 'map' | 'both';
   shopId: string;
 }
 
@@ -556,12 +558,14 @@ export const bannersAPI = {
   getAll: async (filters?: {
     status?: string;
     search?: string;
+    placement?: string;
     page?: number;
     limit?: number;
   }): Promise<{ data: Banner[]; pagination: any }> => {
     const params = new URLSearchParams();
     if (filters?.status) params.append('status', filters.status);
     if (filters?.search) params.append('search', filters.search);
+    if (filters?.placement) params.append('placement', filters.placement);
     if (filters?.page) params.append('page', String(filters.page));
     if (filters?.limit) params.append('limit', String(filters.limit));
 
@@ -657,6 +661,12 @@ export const shopsAPI = {
     return fetchAPI(`/shops/${id}/free-access`, {
       method: 'PATCH',
       body: JSON.stringify({ isFreeAccess }),
+    });
+  },
+
+  delete: async (id: string): Promise<{ message: string }> => {
+    return fetchAPI(`/shops/${id}`, {
+      method: 'DELETE',
     });
   },
 };

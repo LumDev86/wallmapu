@@ -21,7 +21,7 @@ import {
 } from '@nestjs/swagger';
 
 import { SubscriptionsService } from '../services/subscriptions.service';
-import { CreateSubscriptionDto, FilterSubscriptionsDto } from '../dtos';
+import { CreateSubscriptionDto, FilterSubscriptionsDto, CreatePlanDto, UpdatePlanDto } from '../dtos';
 import { ActivateSubscriptionDto } from '../dtos/activate-subscription.dto';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
 import { User, UserRole } from '../../users/entities/user.entity';
@@ -40,12 +40,13 @@ export class SubscriptionsController {
   // -------------------------------------------------------------
   @Get('plans')
   @ApiOperation({ summary: 'Obtener planes de suscripción disponibles | Get available subscription plans' })
+  @ApiQuery({ name: 'targetRole', required: false, enum: ['retailer', 'wholesaler'], description: 'Filtrar planes por rol objetivo' })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Lista de planes disponibles con precios y características | List of available plans with prices and features',
   })
-  getPlans() {
-    return this.service.getAvailablePlans();
+  async getPlans(@Query('targetRole') targetRole?: string) {
+    return this.service.getAvailablePlans(targetRole);
   }
 
   // -------------------------------------------------------------
@@ -397,5 +398,65 @@ export class SubscriptionsController {
   async generateShopCodes() {
     const result = await this.service.generateCodesForExistingShops();
     return result;
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CRUD PLANES DE SUSCRIPCIÓN (ADMIN)
+  // -------------------------------------------------------------
+  @Get('plans/admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Listar todos los planes (admin) | List all plans (admin)' })
+  async getAllPlans() {
+    return this.service.findAllPlanConfigs();
+  }
+
+  @Get('plans/admin/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Obtener un plan por ID (admin) | Get plan by ID (admin)' })
+  async getPlanById(@Param('id') id: string) {
+    return this.service.findPlanConfigById(id);
+  }
+
+  @Post('plans')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Crear un plan (admin) | Create a plan (admin)' })
+  @ApiResponse({ status: HttpStatus.CREATED, description: 'Plan creado exitosamente' })
+  async createPlan(@Body() dto: CreatePlanDto) {
+    return this.service.createPlanConfig(dto);
+  }
+
+  @Patch('plans/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Actualizar un plan (admin) | Update a plan (admin)' })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Plan actualizado exitosamente' })
+  async updatePlan(@Param('id') id: string, @Body() dto: UpdatePlanDto) {
+    return this.service.updatePlanConfig(id, dto);
+  }
+
+  @Delete('plans/:id')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Desactivar un plan (admin) | Deactivate a plan (admin)' })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Plan desactivado exitosamente' })
+  async deletePlan(@Param('id') id: string) {
+    return this.service.deletePlanConfig(id);
+  }
+
+  @Post('plans/seed')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.ADMIN)
+  @ApiOperation({ summary: 'Seed planes iniciales (admin) | Seed initial plans (admin)' })
+  async seedPlans() {
+    return this.service.seedPlans();
   }
 }

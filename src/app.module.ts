@@ -20,6 +20,8 @@ import { TicketsModule } from './modules/tickets/tickets.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { BannersModule } from './modules/banners/banners.module';
 import { ReviewsModule } from './modules/reviews/reviews.module';
+import { SuppliersModule } from './modules/suppliers/suppliers.module';
+import { PurchaseOrdersModule } from './modules/purchase-orders/purchase-orders.module';
 import redisConfig from './config/redis.config';
 import { RedisModule } from './common/redis/redis.module';
 
@@ -63,6 +65,8 @@ import { RedisModule } from './common/redis/redis.module';
     ReportsModule,
     BannersModule,
     ReviewsModule,
+    SuppliersModule,
+    PurchaseOrdersModule,
   ],
   providers: [
     {

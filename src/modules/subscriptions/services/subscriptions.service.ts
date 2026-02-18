@@ -4,12 +4,15 @@ import { Repository, Between, LessThan, LessThanOrEqual, MoreThanOrEqual, In } f
 import { Cron } from '@nestjs/schedule';
 
 import { Subscription, SubscriptionStatus, SubscriptionPlan, BillingCycle } from '../entities/subscription.entity';
+import { SubscriptionPlanConfig } from '../entities/subscription-plan.entity';
 import { Shop } from '../../shops/entities/shop.entity';
 import { ShopStatus } from '../../shops/entities/shop.entity';
 
 import { MercadoPagoService } from '../../../common/services/mercadopago.service';
 import { PushNotificationService } from '../../../common/services/push-notification.service';
 import { CreateSubscriptionDto } from '../dtos/create-subscription.dto';
+import { CreatePlanDto } from '../dtos/create-plan.dto';
+import { UpdatePlanDto } from '../dtos/update-plan.dto';
 import { FilterSubscriptionsDto } from '../dtos/filter-subscriptions.dto';
 import { User } from '../../users/entities/user.entity';
 import { MailService } from 'src/mail/mail.service';
@@ -79,6 +82,9 @@ export class SubscriptionsService {
   constructor(
     @InjectRepository(Subscription)
     private subsRepo: Repository<Subscription>,
+
+    @InjectRepository(SubscriptionPlanConfig)
+    private planConfigRepo: Repository<SubscriptionPlanConfig>,
 
     @InjectRepository(Shop)
     private shopRepo: Repository<Shop>,
@@ -837,9 +843,49 @@ export class SubscriptionsService {
   }
 
   // -------------------------------------------------------------
-  // 🔵 OBTENER PLANES DISPONIBLES
+  // 🔵 OBTENER PLANES DISPONIBLES (lee de DB, fallback hardcoded)
   // -------------------------------------------------------------
-  getAvailablePlans() {
+  async getAvailablePlans(targetRole?: string) {
+    try {
+      const where: any = { isActive: true };
+      if (targetRole) {
+        where.targetRole = targetRole;
+      }
+
+      const dbPlans = await this.planConfigRepo.find({
+        where,
+        order: { displayOrder: 'ASC' },
+      });
+
+      if (dbPlans.length > 0) {
+        return {
+          plans: dbPlans.map(plan => ({
+            id: plan.slug,
+            name: plan.name,
+            price: Number(plan.price),
+            quarterlyPrice: plan.quarterlyPrice ? Number(plan.quarterlyPrice) : null,
+            semestralPrice: plan.semestralPrice ? Number(plan.semestralPrice) : null,
+            semestralInstallmentPrice: plan.semestralInstallmentPrice ? Number(plan.semestralInstallmentPrice) : null,
+            currency: 'ARS',
+            description: plan.description,
+            features: plan.features,
+            targetRole: plan.targetRole,
+            maxProducts: plan.maxProducts,
+            maxImages: plan.maxImages,
+            hasAnalytics: plan.hasAnalytics,
+            hasBanners: plan.hasBanners,
+            hasHighlight: plan.hasHighlight,
+            hasSearchPriority: plan.hasSearchPriority,
+            recommended: plan.recommended,
+            displayOrder: plan.displayOrder,
+          })),
+        };
+      }
+    } catch (error) {
+      this.logger.warn('Could not load plans from DB, using hardcoded fallback');
+    }
+
+    // Fallback hardcoded
     return {
       plans: [
         {
@@ -854,11 +900,10 @@ export class SubscriptionsService {
           features: [
             'Catálogo de productos',
             'Presencia en el mapa',
-            'Banner comercial',
             'Código único de tienda',
             'Recepción de pedidos',
           ],
-          highlighted: false,
+          targetRole: 'retailer',
           recommended: false,
         },
         {
@@ -875,32 +920,165 @@ export class SubscriptionsService {
             'Destacado en el mapa',
             'Prioridad en búsquedas',
             'Estadísticas avanzadas',
-            'Banner comercial',
           ],
-          highlighted: true,
+          targetRole: 'retailer',
           recommended: true,
-        },
-        {
-          id: 'premium',
-          name: 'Superpremium',
-          price: this.PLAN_PRICES.premium,
-          quarterlyPrice: this.PLAN_QUARTERLY_PRICES.premium,
-          semestralPrice: this.PLAN_SEMESTRAL_PRICES.premium,
-          semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.premium,
-          currency: 'ARS',
-          description: 'La experiencia completa con CRM propio',
-          features: [
-            'Todo lo del plan Premium',
-            'CRM propio',
-            'Dashboard web',
-            'Email marketing',
-            'Campañas promocionales',
-          ],
-          highlighted: false,
-          recommended: false,
-          comingSoon: true,
         },
       ],
     };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 CRUD PLANES DE SUSCRIPCIÓN (ADMIN)
+  // -------------------------------------------------------------
+  async createPlanConfig(dto: CreatePlanDto): Promise<SubscriptionPlanConfig> {
+    const plan = this.planConfigRepo.create(dto);
+    return this.planConfigRepo.save(plan);
+  }
+
+  async findAllPlanConfigs(): Promise<SubscriptionPlanConfig[]> {
+    return this.planConfigRepo.find({ order: { displayOrder: 'ASC', targetRole: 'ASC' } });
+  }
+
+  async findPlanConfigById(id: string): Promise<SubscriptionPlanConfig> {
+    const plan = await this.planConfigRepo.findOne({ where: { id } });
+    if (!plan) {
+      throw new NotFoundException('Plan no encontrado');
+    }
+    return plan;
+  }
+
+  async updatePlanConfig(id: string, dto: UpdatePlanDto): Promise<SubscriptionPlanConfig> {
+    const plan = await this.findPlanConfigById(id);
+    Object.assign(plan, dto);
+    return this.planConfigRepo.save(plan);
+  }
+
+  async deletePlanConfig(id: string): Promise<{ message: string }> {
+    const plan = await this.findPlanConfigById(id);
+    plan.isActive = false;
+    await this.planConfigRepo.save(plan);
+    return { message: 'Plan desactivado exitosamente' };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 SEED: Crear planes iniciales si no existen
+  // -------------------------------------------------------------
+  async seedPlans(): Promise<{ message: string; created: number }> {
+    const existing = await this.planConfigRepo.count();
+    if (existing > 0) {
+      return { message: 'Plans already seeded', created: 0 };
+    }
+
+    const plans: Partial<SubscriptionPlanConfig>[] = [
+      // Retailer plans
+      {
+        name: 'Plan Básico',
+        slug: 'basico-retailer',
+        targetRole: 'retailer',
+        price: 35000,
+        semestralPrice: 105000,
+        semestralInstallmentPrice: 120000,
+        quarterlyPrice: 94500,
+        features: [
+          'Catálogo de productos',
+          'Presencia en el mapa',
+          'Código único de tienda',
+          'Recepción de pedidos',
+        ],
+        maxProducts: 50,
+        maxImages: 5,
+        hasAnalytics: false,
+        hasBanners: false,
+        hasHighlight: false,
+        hasSearchPriority: false,
+        isActive: true,
+        displayOrder: 1,
+        description: 'Plan básico para comenzar tu negocio en Wallmapu',
+        recommended: false,
+      },
+      {
+        name: 'Plan Premium',
+        slug: 'premium-retailer',
+        targetRole: 'retailer',
+        price: 50000,
+        semestralPrice: 150000,
+        semestralInstallmentPrice: 180000,
+        quarterlyPrice: 135000,
+        features: [
+          'Todo lo del plan Básico',
+          'Destacado en el mapa',
+          'Prioridad en búsquedas',
+          'Estadísticas avanzadas',
+        ],
+        maxProducts: 200,
+        maxImages: 10,
+        hasAnalytics: true,
+        hasBanners: true,
+        hasHighlight: true,
+        hasSearchPriority: true,
+        isActive: true,
+        displayOrder: 2,
+        description: 'Más visibilidad y herramientas para hacer crecer tu negocio',
+        recommended: true,
+      },
+      // Wholesaler plans
+      {
+        name: 'Plan Básico',
+        slug: 'basico-wholesaler',
+        targetRole: 'wholesaler',
+        price: 300000,
+        semestralPrice: 900000,
+        semestralInstallmentPrice: 1080000,
+        quarterlyPrice: 810000,
+        features: [
+          'Catálogo de productos',
+          'Presencia en el mapa',
+          'Código único de tienda',
+          'Recepción de pedidos',
+        ],
+        maxProducts: 100,
+        maxImages: 5,
+        hasAnalytics: false,
+        hasBanners: false,
+        hasHighlight: false,
+        hasSearchPriority: false,
+        isActive: true,
+        displayOrder: 1,
+        description: 'Plan básico para distribuidoras en Wallmapu',
+        recommended: false,
+      },
+      {
+        name: 'Plan Premium',
+        slug: 'premium-wholesaler',
+        targetRole: 'wholesaler',
+        price: 500000,
+        semestralPrice: 1500000,
+        semestralInstallmentPrice: 1800000,
+        quarterlyPrice: 1350000,
+        features: [
+          'Todo lo del plan Básico',
+          'Destacado en el mapa',
+          'Prioridad en búsquedas',
+          'Estadísticas avanzadas',
+        ],
+        maxProducts: 500,
+        maxImages: 10,
+        hasAnalytics: true,
+        hasBanners: true,
+        hasHighlight: true,
+        hasSearchPriority: true,
+        isActive: true,
+        displayOrder: 2,
+        description: 'Más visibilidad y herramientas para tu distribuidora',
+        recommended: true,
+      },
+    ];
+
+    const created = await this.planConfigRepo.save(
+      plans.map(p => this.planConfigRepo.create(p)),
+    );
+
+    return { message: 'Plans seeded successfully', created: created.length };
   }
 }

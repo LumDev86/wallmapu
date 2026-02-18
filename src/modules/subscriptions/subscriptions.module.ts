@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '@nestjs/config';
 import { Subscription } from './entities/subscription.entity';
+import { SubscriptionPlanConfig } from './entities/subscription-plan.entity';
 import { Shop } from '../shops/entities/shop.entity';
 import { User } from '../users/entities/user.entity';
 import { SubscriptionsService } from './services/subscriptions.service';
@@ -13,7 +14,7 @@ import { MailModule } from 'src/mail/mail.module';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Subscription, Shop, User]),
+    TypeOrmModule.forFeature([Subscription, SubscriptionPlanConfig, Shop, User]),
     ConfigModule,
     MailModule,
   ],

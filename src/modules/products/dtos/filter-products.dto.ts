@@ -95,4 +95,12 @@ export class FilterProductsDto {
   @Type(() => Boolean)
   @IsBoolean()
   includeInactive?: boolean;
+
+  @ApiPropertyOptional({
+    example: 'retailer',
+    description: 'Filtrar por tipo de tienda (retailer o wholesaler)',
+  })
+  @IsOptional()
+  @IsString()
+  shopType?: string;
 }

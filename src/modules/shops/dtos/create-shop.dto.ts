@@ -7,10 +7,46 @@ IsEmail,
 IsUrl,
 IsNumber,
 MinLength,
+IsArray,
+IsBoolean,
+ValidateNested,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { ShopType, TaxType, ShopCategory } from '../entities/shop.entity';
+
+export class BankAccountDto {
+  @ApiPropertyOptional({ description: 'ID de la cuenta bancaria (UUID)' })
+  @IsOptional()
+  @IsString()
+  id?: string;
+
+  @ApiProperty({ example: 'Banco Galicia', description: 'Nombre del banco' })
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  bankName: string;
+
+  @ApiProperty({ example: '0170058940000045678901', description: 'CBU o CVU' })
+  @IsString()
+  @Transform(({ value }) => value?.replace(/[\s]/g, '').trim())
+  bankAccount: string;
+
+  @ApiPropertyOptional({ example: 'mi.alias.mp', description: 'Alias bancario' })
+  @IsOptional()
+  @IsString()
+  @Transform(({ value }) => value?.trim().toLowerCase())
+  bankAlias?: string;
+
+  @ApiProperty({ example: 'Juan Pérez', description: 'Titular de la cuenta' })
+  @IsString()
+  @Transform(({ value }) => value?.trim())
+  accountHolder: string;
+
+  @ApiPropertyOptional({ example: true, description: 'Cuenta por defecto' })
+  @IsOptional()
+  @IsBoolean()
+  isDefault?: boolean;
+}
 
 class ShiftDto {
 @ApiPropertyOptional({ example: '09:00' })
@@ -243,38 +279,43 @@ banner?: any;
   @Transform(({ value }) => value?.trim())
   fiscalAddress?: string;
 
-  // Datos bancarios
+  // Múltiples cuentas bancarias
   @ApiPropertyOptional({
-    example: '0170058940000045678901',
-    description: 'CBU o CVU (22 dígitos)',
+    type: [BankAccountDto],
+    description: 'Lista de cuentas bancarias para recibir pagos',
   })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => BankAccountDto)
+  @Transform(({ value }) => {
+    if (typeof value === 'string') {
+      try { return JSON.parse(value); } catch { return undefined; }
+    }
+    return value;
+  })
+  bankAccounts?: BankAccountDto[];
+
+  // Campos legacy (retrocompatibilidad)
+  @ApiPropertyOptional({ description: 'DEPRECATED: usar bankAccounts' })
   @IsOptional()
   @IsString()
   @Transform(({ value }) => value?.replace(/[\s]/g, '').trim())
   bankAccount?: string;
 
-  @ApiPropertyOptional({
-    example: 'mipetshop.mp',
-    description: 'Alias de Mercado Pago o banco',
-  })
+  @ApiPropertyOptional({ description: 'DEPRECATED: usar bankAccounts' })
   @IsOptional()
   @IsString()
   @Transform(({ value }) => value?.trim().toLowerCase())
   bankAlias?: string;
 
-  @ApiPropertyOptional({
-    example: 'Juan Pérez',
-    description: 'Titular de la cuenta bancaria',
-  })
+  @ApiPropertyOptional({ description: 'DEPRECATED: usar bankAccounts' })
   @IsOptional()
   @IsString()
   @Transform(({ value }) => value?.trim())
   accountHolder?: string;
 
-  @ApiPropertyOptional({
-    example: 'Banco Galicia',
-    description: 'Nombre del banco o entidad financiera',
-  })
+  @ApiPropertyOptional({ description: 'DEPRECATED: usar bankAccounts' })
   @IsOptional()
   @IsString()
   @Transform(({ value }) => value?.trim())

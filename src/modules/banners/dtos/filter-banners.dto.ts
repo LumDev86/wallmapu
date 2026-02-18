@@ -1,7 +1,7 @@
 import { IsOptional, IsString, IsEnum, IsInt, Min } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { BannerStatus } from '../entities/banner.entity';
+import { BannerStatus, BannerPlacement } from '../entities/banner.entity';
 
 export class FilterBannersDto {
   @ApiPropertyOptional({
@@ -21,6 +21,15 @@ export class FilterBannersDto {
   @IsString()
   @Transform(({ value }) => value?.trim())
   search?: string;
+
+  @ApiPropertyOptional({
+    example: 'home',
+    description: 'Filtrar por ubicación (home, map, both)',
+    enum: BannerPlacement,
+  })
+  @IsOptional()
+  @IsEnum(BannerPlacement)
+  placement?: BannerPlacement;
 
   @ApiPropertyOptional({
     example: 1,

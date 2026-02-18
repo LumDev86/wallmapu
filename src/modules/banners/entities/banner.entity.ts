@@ -17,6 +17,12 @@ export enum BannerStatus {
   INACTIVE = 'inactive',
 }
 
+export enum BannerPlacement {
+  HOME = 'home',
+  MAP = 'map',
+  BOTH = 'both',
+}
+
 @Entity('banners')
 export class Banner {
   @PrimaryGeneratedColumn('uuid')
@@ -53,6 +59,13 @@ export class Banner {
   @Column({ type: 'text', nullable: true })
   rejectedReason: string | null;
 
+  @Column({
+    type: 'enum',
+    enum: BannerPlacement,
+    default: BannerPlacement.HOME,
+  })
+  placement: BannerPlacement;
+
   @ManyToOne(() => User)
   @JoinColumn({ name: 'userId' })
   user: User;
@@ -60,12 +73,12 @@ export class Banner {
   @Column()
   userId: string;
 
-  @ManyToOne(() => Shop)
+  @ManyToOne(() => Shop, { nullable: true })
   @JoinColumn({ name: 'shopId' })
   shop: Shop;
 
-  @Column()
-  shopId: string;
+  @Column({ nullable: true })
+  shopId: string | null;
 
   @CreateDateColumn()
   createdAt: Date;

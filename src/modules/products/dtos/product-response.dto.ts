@@ -34,6 +34,9 @@ export class ShopBasicDto {
   @ApiProperty({ required: false })
   address?: string;
 
+  @ApiProperty({ required: false })
+  phone?: string;
+
   @ApiProperty({ type: () => OwnerBasicDto, required: false })
   owner?: OwnerBasicDto;
 
@@ -44,6 +47,7 @@ export class ShopBasicDto {
       type: shop.type,
       logo: shop.logo,
       address: shop.address,
+      phone: shop.phone,
     };
 
     if (shop.owner) {

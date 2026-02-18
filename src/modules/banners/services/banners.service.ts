@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
-import { Banner, BannerStatus } from '../entities/banner.entity';
+import { Banner, BannerStatus, BannerPlacement } from '../entities/banner.entity';
 import { User } from '../../users/entities/user.entity';
 import { Shop, ShopType } from '../../shops/entities/shop.entity';
 import {
@@ -40,13 +40,15 @@ export class BannersService {
     dto: CreateBannerAdminDto,
     adminUser: User,
   ): Promise<{ message: string; banner: Banner }> {
-    // Verificar que la tienda existe
-    const shop = await this.shopRepository.findOne({
-      where: { id: dto.shopId },
-    });
+    // Verificar que la tienda existe (solo si se asocia a una tienda)
+    if (dto.shopId) {
+      const shop = await this.shopRepository.findOne({
+        where: { id: dto.shopId },
+      });
 
-    if (!shop) {
-      throw new NotFoundException('Tienda no encontrada');
+      if (!shop) {
+        throw new NotFoundException('Tienda no encontrada');
+      }
     }
 
     const banner = this.bannerRepository.create({
@@ -56,9 +58,10 @@ export class BannersService {
       linkUrl: dto.linkUrl || null,
       priority: dto.priority || 0,
       displayDuration: dto.displayDuration || 5,
+      placement: dto.placement || BannerPlacement.HOME,
       status: BannerStatus.ACTIVE,
       userId: adminUser.id,
-      shopId: dto.shopId,
+      shopId: dto.shopId || null,
     });
 
     const savedBanner = await this.bannerRepository.save(banner);
@@ -89,6 +92,7 @@ export class BannersService {
     if (dto.linkUrl !== undefined) banner.linkUrl = dto.linkUrl || null;
     if (dto.priority !== undefined) banner.priority = dto.priority;
     if (dto.displayDuration !== undefined) banner.displayDuration = dto.displayDuration;
+    if (dto.placement !== undefined) banner.placement = dto.placement;
 
     const updatedBanner = await this.bannerRepository.save(banner);
 
@@ -220,7 +224,7 @@ export class BannersService {
    * - retailer → banners de tiendas wholesaler
    * - wholesaler → no muestra banners
    */
-  async getActiveBanners(viewerRole?: string): Promise<Banner[]> {
+  async getActiveBanners(viewerRole?: string, placement?: string, province?: string, city?: string): Promise<Banner[]> {
     // Determinar qué tipo de tienda mostrar según el rol del visualizador
     let targetShopType: ShopType | null = null;
 
@@ -232,12 +236,45 @@ export class BannersService {
       return [];
     }
 
+    // Determinar qué placements incluir según el parámetro
+    let targetPlacements: BannerPlacement[] | null = null;
+    if (placement === 'home') {
+      targetPlacements = [BannerPlacement.HOME, BannerPlacement.BOTH];
+    } else if (placement === 'map') {
+      targetPlacements = [BannerPlacement.MAP, BannerPlacement.BOTH];
+    }
+
+    // Construir condiciones de shop incluyendo localidad
+    const shopConditions: any = { type: targetShopType! };
+    if (province) {
+      shopConditions.province = province;
+    }
+    if (city) {
+      shopConditions.city = city;
+    }
+
     // Obtener banners activos de tiendas del tipo correspondiente
-    const banners = await this.bannerRepository.find({
-      where: {
+    const whereConditions: any[] = [];
+
+    if (targetPlacements) {
+      // Filtrar por placements específicos
+      for (const p of targetPlacements) {
+        whereConditions.push({
+          status: BannerStatus.ACTIVE,
+          placement: p,
+          shop: shopConditions,
+        });
+      }
+    } else {
+      // Sin filtro de placement → retornar todos (backwards compatible)
+      whereConditions.push({
         status: BannerStatus.ACTIVE,
-        shop: { type: targetShopType! },
-      },
+        shop: shopConditions,
+      });
+    }
+
+    const banners = await this.bannerRepository.find({
+      where: whereConditions,
       relations: ['shop'],
       order: { priority: 'DESC', createdAt: 'DESC' },
     });
@@ -258,7 +295,7 @@ export class BannersService {
       totalPages: number;
     };
   }> {
-    const { status, search, page = 1, limit = 10 } = filters;
+    const { status, search, placement, page = 1, limit = 10 } = filters;
 
     const queryBuilder = this.bannerRepository
       .createQueryBuilder('banner')
@@ -268,6 +305,11 @@ export class BannersService {
     // Filtrar por estado
     if (status) {
       queryBuilder.andWhere('banner.status = :status', { status });
+    }
+
+    // Filtrar por placement
+    if (placement) {
+      queryBuilder.andWhere('banner.placement = :placement', { placement });
     }
 
     // Buscar por título o nombre de tienda

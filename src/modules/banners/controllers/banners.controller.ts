@@ -103,15 +103,35 @@ export class BannersController {
    * - wholesaler → no muestra banners (retorna vacío)
    */
   @Get('active')
-  @ApiOperation({ summary: 'Obtener banners activos para el Home | Get active banners for Home' })
+  @ApiOperation({ summary: 'Obtener banners activos | Get active banners' })
   @ApiQuery({
     name: 'viewerRole',
     required: false,
     description: 'Rol del usuario que visualiza (client, retailer, wholesaler) | Role of the viewing user (client, retailer, wholesaler)',
   })
+  @ApiQuery({
+    name: 'placement',
+    required: false,
+    description: 'Ubicación donde se muestran (home, map) | Placement filter (home, map)',
+  })
+  @ApiQuery({
+    name: 'province',
+    required: false,
+    description: 'Filtrar banners por provincia de la tienda | Filter banners by shop province',
+  })
+  @ApiQuery({
+    name: 'city',
+    required: false,
+    description: 'Filtrar banners por ciudad de la tienda | Filter banners by shop city',
+  })
   @ApiResponse({ status: 200, description: 'Lista de banners activos | List of active banners' })
-  async getActiveBanners(@Query('viewerRole') viewerRole?: string) {
-    return this.bannersService.getActiveBanners(viewerRole);
+  async getActiveBanners(
+    @Query('viewerRole') viewerRole?: string,
+    @Query('placement') placement?: string,
+    @Query('province') province?: string,
+    @Query('city') city?: string,
+  ) {
+    return this.bannersService.getActiveBanners(viewerRole, placement, province, city);
   }
 
   /**

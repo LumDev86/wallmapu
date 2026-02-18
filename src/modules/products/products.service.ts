@@ -167,6 +167,11 @@ export class ProductsService {
     query.leftJoinAndSelect('product.shop', 'shop');
     query.leftJoinAndSelect('product.category', 'category');
 
+    // Filtrar por tipo de tienda (visibilidad según rol del usuario)
+    if (filters.shopType) {
+      query.andWhere('shop.type = :shopType', { shopType: filters.shopType });
+    }
+
     const total = await query.getCount();
 
     query.skip(skip).take(limit);
@@ -357,7 +362,14 @@ export class ProductsService {
       .andWhere(
         '(LOWER(product.name) LIKE LOWER(:query) OR LOWER(product.brand) LIKE LOWER(:query) OR LOWER(product.description) LIKE LOWER(:query))',
         { query: `%${query}%` }
-      )
+      );
+
+    // Filtrar por tipo de tienda (visibilidad según rol del usuario)
+    if (searchDto.shopType) {
+      queryBuilder.andWhere('shop.type = :shopType', { shopType: searchDto.shopType });
+    }
+
+    queryBuilder
       .groupBy('product.id')
       .addGroupBy('shop.id')
       .addGroupBy('category.id');

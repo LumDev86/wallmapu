@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsNotEmpty, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID } from 'class-validator';
 import { DeliveryType, PaymentMethod } from '../entities/order.entity';
 
 export class CheckoutWhatsappDto {
@@ -57,6 +57,14 @@ export class CheckoutWhatsappDto {
   @IsOptional()
   deliveryBarrio?: string;
 
+  @ApiPropertyOptional({
+    description: 'Teléfono de contacto para la entrega',
+    example: '+5491112345678',
+  })
+  @IsString()
+  @IsOptional()
+  deliveryPhone?: string;
+
   @ApiProperty({
     description: 'Notas adicionales para el pedido',
     example: 'Timbre roto, llamar al celular',
@@ -65,6 +73,14 @@ export class CheckoutWhatsappDto {
   @IsString()
   @IsOptional()
   notes?: string;
+
+  @ApiPropertyOptional({
+    description: 'ID de la cuenta bancaria seleccionada por el comprador (de shop.bankAccounts)',
+    example: 'uuid-de-cuenta',
+  })
+  @IsString()
+  @IsOptional()
+  selectedBankAccountId?: string;
 }
 
 export class ShopWhatsappInfo {

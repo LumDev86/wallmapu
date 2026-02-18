@@ -5,8 +5,9 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
-import { Order, OrderStatus, DeliveryType } from './entities/order.entity';
+import { Repository, DataSource } from 'typeorm';
+import { Order, OrderStatus, DeliveryType, FulfillmentStatus } from './entities/order.entity';
+import { FilterShopOrdersDto } from './dtos/filter-shop-orders.dto';
 import { OrderItem } from './entities/order-item.entity';
 import { User } from '../users/entities/user.entity';
 import { CartService } from '../cart/cart.service';
@@ -20,6 +21,9 @@ import {
   ShopWhatsappInfo
 } from './dtos/checkout-whatsapp.dto';
 import { Shop } from '../shops/entities/shop.entity';
+import { Product } from '../products/entities/product.entity';
+import { StockMovement, StockMovementType } from '../products/entities/stock-movement.entity';
+import { RedisService } from '../../common/redis/redis.service';
 
 @Injectable()
 export class OrdersService {
@@ -38,6 +42,8 @@ export class OrdersService {
     private mercadoPagoService: MercadoPagoService,
     private configService: ConfigService,
     private mailService: MailService,
+    private dataSource: DataSource,
+    private redisService: RedisService,
   ) {}
 
   async createCheckout(user: User) {
@@ -227,6 +233,300 @@ export class OrdersService {
     }
   }
 
+  // ─── SHOP ORDERS (para dueños de tienda) ───────────────────────────
+
+  private async findUserShop(user: User): Promise<Shop> {
+    const shop = await this.shopRepository.findOne({
+      where: { owner: { id: user.id } },
+    });
+    if (!shop) {
+      throw new NotFoundException('No tienes una tienda registrada');
+    }
+    return shop;
+  }
+
+  async getShopOrders(user: User, filters: FilterShopOrdersDto) {
+    const shop = await this.findUserShop(user);
+    const { page = 1, limit = 20, fulfillmentStatus, status, search } = filters;
+
+    const qb = this.orderRepository
+      .createQueryBuilder('order')
+      .innerJoin('order.items', 'item', 'item.shopId = :shopId', { shopId: shop.id })
+      .leftJoinAndSelect('order.items', 'allItems')
+      .leftJoinAndSelect('order.user', 'buyer')
+      .where('1=1');
+
+    if (fulfillmentStatus) {
+      qb.andWhere('order.fulfillmentStatus = :fulfillmentStatus', { fulfillmentStatus });
+    }
+    if (status) {
+      qb.andWhere('order.status = :status', { status });
+    }
+    if (search) {
+      qb.andWhere(
+        '(order.id::text ILIKE :search OR buyer.name ILIKE :search OR buyer.email ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    const total = await qb.getCount();
+
+    const orders = await qb
+      .orderBy('order.createdAt', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
+
+    // Filter items to only show this shop's items and calculate shop subtotal
+    const data = orders.map((order) => {
+      const shopItems = order.items.filter((i) => i.shopId === shop.id);
+      const shopSubtotal = shopItems.reduce((sum, i) => sum + Number(i.subtotal), 0);
+      return {
+        id: order.id,
+        status: order.status,
+        fulfillmentStatus: order.fulfillmentStatus,
+        deliveryType: order.deliveryType,
+        paymentMethod: order.paymentMethod,
+        deliveryAddress: order.deliveryAddress,
+        deliveryCity: order.deliveryCity,
+        deliveryProvince: order.deliveryProvince,
+        deliveryBarrio: order.deliveryBarrio,
+        deliveryPhone: order.deliveryPhone,
+        notes: order.notes,
+        shopSubtotal,
+        totalAmount: Number(order.totalAmount),
+        buyer: order.user
+          ? { id: order.user.id, name: order.user.name, email: order.user.email, phone: order.user.phone }
+          : null,
+        items: shopItems.map((i) => ({
+          id: i.id,
+          productId: i.productId,
+          productName: i.productName,
+          quantity: i.quantity,
+          price: Number(i.price),
+          subtotal: Number(i.subtotal),
+        })),
+        createdAt: order.createdAt,
+        updatedAt: order.updatedAt,
+      };
+    });
+
+    return {
+      data,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    };
+  }
+
+  async getShopOrderDetail(user: User, orderId: string) {
+    const shop = await this.findUserShop(user);
+
+    const order = await this.orderRepository.findOne({
+      where: { id: orderId },
+      relations: ['items', 'user'],
+    });
+
+    if (!order) {
+      throw new NotFoundException('Orden no encontrada');
+    }
+
+    const shopItems = order.items.filter((i) => i.shopId === shop.id);
+    if (shopItems.length === 0) {
+      throw new NotFoundException('Esta orden no contiene productos de tu tienda');
+    }
+
+    const shopSubtotal = shopItems.reduce((sum, i) => sum + Number(i.subtotal), 0);
+
+    return {
+      id: order.id,
+      status: order.status,
+      fulfillmentStatus: order.fulfillmentStatus,
+      deliveryType: order.deliveryType,
+      paymentMethod: order.paymentMethod,
+      deliveryAddress: order.deliveryAddress,
+      deliveryCity: order.deliveryCity,
+      deliveryProvince: order.deliveryProvince,
+      deliveryBarrio: order.deliveryBarrio,
+      deliveryPhone: order.deliveryPhone,
+      notes: order.notes,
+      shopSubtotal,
+      totalAmount: Number(order.totalAmount),
+      buyer: order.user
+        ? { id: order.user.id, name: order.user.name, email: order.user.email, phone: order.user.phone }
+        : null,
+      items: shopItems.map((i) => ({
+        id: i.id,
+        productId: i.productId,
+        productName: i.productName,
+        quantity: i.quantity,
+        price: Number(i.price),
+        subtotal: Number(i.subtotal),
+      })),
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+    };
+  }
+
+  private static FULFILLMENT_TRANSITIONS: Record<FulfillmentStatus, FulfillmentStatus[]> = {
+    [FulfillmentStatus.PENDING]: [FulfillmentStatus.CONFIRMED, FulfillmentStatus.CANCELLED],
+    [FulfillmentStatus.CONFIRMED]: [FulfillmentStatus.PREPARING, FulfillmentStatus.CANCELLED],
+    [FulfillmentStatus.PREPARING]: [FulfillmentStatus.READY, FulfillmentStatus.CANCELLED],
+    [FulfillmentStatus.READY]: [FulfillmentStatus.SHIPPED, FulfillmentStatus.DELIVERED, FulfillmentStatus.CANCELLED],
+    [FulfillmentStatus.SHIPPED]: [FulfillmentStatus.DELIVERED],
+    [FulfillmentStatus.DELIVERED]: [],
+    [FulfillmentStatus.CANCELLED]: [],
+  };
+
+  /** Statuses from which stock has already been deducted */
+  private static STOCK_DEDUCTED_STATUSES = new Set([
+    FulfillmentStatus.CONFIRMED,
+    FulfillmentStatus.PREPARING,
+    FulfillmentStatus.READY,
+    FulfillmentStatus.SHIPPED,
+    FulfillmentStatus.DELIVERED,
+  ]);
+
+  async updateFulfillmentStatus(user: User, orderId: string, newStatus: FulfillmentStatus) {
+    const shop = await this.findUserShop(user);
+
+    const order = await this.orderRepository.findOne({
+      where: { id: orderId },
+      relations: ['items'],
+    });
+
+    if (!order) {
+      throw new NotFoundException('Orden no encontrada');
+    }
+
+    const shopItems = order.items.filter((i) => i.shopId === shop.id);
+    if (shopItems.length === 0) {
+      throw new NotFoundException('Esta orden no contiene productos de tu tienda');
+    }
+
+    const currentStatus = order.fulfillmentStatus || FulfillmentStatus.PENDING;
+    const allowedTransitions = OrdersService.FULFILLMENT_TRANSITIONS[currentStatus];
+
+    if (!allowedTransitions.includes(newStatus)) {
+      throw new BadRequestException(
+        `No se puede cambiar de '${currentStatus}' a '${newStatus}'. Transiciones permitidas: ${allowedTransitions.join(', ') || 'ninguna'}`,
+      );
+    }
+
+    // Atomic stock deduction when CONFIRMED
+    if (newStatus === FulfillmentStatus.CONFIRMED) {
+      await this.deductStockForOrder(order, shopItems);
+    }
+
+    // Return stock when CANCELLED (only if stock was already deducted)
+    if (newStatus === FulfillmentStatus.CANCELLED && OrdersService.STOCK_DEDUCTED_STATUSES.has(currentStatus)) {
+      await this.returnStockForOrder(order, shopItems);
+    }
+
+    order.fulfillmentStatus = newStatus;
+    await this.orderRepository.save(order);
+
+    // Invalidar cache del dashboard de la tienda
+    await this.redisService.deleteKeysByPattern(`shop-analytics:*${shop.id}*`);
+
+    return {
+      message: 'Estado de cumplimiento actualizado',
+      orderId: order.id,
+      fulfillmentStatus: order.fulfillmentStatus,
+    };
+  }
+
+  private async deductStockForOrder(order: Order, shopItems: OrderItem[]) {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      for (const item of shopItems) {
+        // Atomic: UPDATE ... WHERE stock >= qty
+        const result = await queryRunner.manager
+          .createQueryBuilder()
+          .update(Product)
+          .set({ stock: () => `stock - ${item.quantity}` })
+          .where('id = :id AND stock >= :qty', { id: item.productId, qty: item.quantity })
+          .execute();
+
+        if (result.affected === 0) {
+          throw new BadRequestException(
+            `Stock insuficiente para "${item.productName}". No se puede confirmar el pedido.`,
+          );
+        }
+
+        // Get the updated stock value
+        const product = await queryRunner.manager.findOne(Product, { where: { id: item.productId } });
+        const newStock = product?.stock ?? 0;
+        const previousStock = newStock + item.quantity;
+
+        await queryRunner.manager.save(StockMovement, {
+          productId: item.productId,
+          shopId: item.shopId,
+          type: StockMovementType.SALE_DEDUCTION,
+          quantity: -item.quantity,
+          previousStock,
+          newStock,
+          referenceType: 'order',
+          referenceId: order.id,
+          notes: `Venta - Orden #${order.id.substring(0, 8)}`,
+        });
+      }
+
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  private async returnStockForOrder(order: Order, shopItems: OrderItem[]) {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      for (const item of shopItems) {
+        await queryRunner.manager
+          .createQueryBuilder()
+          .update(Product)
+          .set({ stock: () => `stock + ${item.quantity}` })
+          .where('id = :id', { id: item.productId })
+          .execute();
+
+        const product = await queryRunner.manager.findOne(Product, { where: { id: item.productId } });
+        const newStock = product?.stock ?? 0;
+        const previousStock = newStock - item.quantity;
+
+        await queryRunner.manager.save(StockMovement, {
+          productId: item.productId,
+          shopId: item.shopId,
+          type: StockMovementType.RETURN,
+          quantity: item.quantity,
+          previousStock,
+          newStock,
+          referenceType: 'order',
+          referenceId: order.id,
+          notes: `Devolución - Orden #${order.id.substring(0, 8)} cancelada`,
+        });
+      }
+
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
   /**
    * Crear checkout vía WhatsApp
    * - Agrupa items del carrito por tienda
@@ -315,6 +615,7 @@ export class OrdersService {
         deliveryCity: dto.deliveryCity || null,
         deliveryProvince: dto.deliveryProvince || null,
         deliveryBarrio: dto.deliveryBarrio || null,
+        deliveryPhone: dto.deliveryPhone || null,
         notes: dto.notes || null,
       });
 
@@ -448,6 +749,10 @@ export class OrdersService {
       }
       message += `${dto.deliveryCity}, ${dto.deliveryProvince}
 `;
+      if (dto.deliveryPhone) {
+        message += `Telefono: ${dto.deliveryPhone}
+`;
+      }
     } else {
       message += `Retiro en: ${shop.address}
 `;
@@ -462,25 +767,40 @@ export class OrdersService {
 `;
 
     // Mostrar datos bancarios solo si el método es transferencia
-    if (dto.paymentMethod === 'transferencia' && shop.bankAccount) {
-      message += `
+    if (dto.paymentMethod === 'transferencia') {
+      // Buscar cuenta seleccionada o default
+      let bankData: { bankAlias?: string; bankAccount?: string; accountHolder?: string; bankName?: string } | null = null;
+
+      if (shop.bankAccounts && shop.bankAccounts.length > 0) {
+        const selected = dto.selectedBankAccountId
+          ? shop.bankAccounts.find(b => b.id === dto.selectedBankAccountId)
+          : shop.bankAccounts.find(b => b.isDefault) || shop.bankAccounts[0];
+        if (selected) bankData = selected;
+      } else if (shop.bankAccount) {
+        // Legacy fallback
+        bankData = { bankAlias: shop.bankAlias, bankAccount: shop.bankAccount, accountHolder: shop.accountHolder, bankName: shop.bankName };
+      }
+
+      if (bankData && (bankData.bankAccount || bankData.bankAlias)) {
+        message += `
 *DATOS BANCARIOS*
 `;
-      if (shop.bankAlias) {
-        message += `Alias: ${shop.bankAlias}
+        if (bankData.bankAlias) {
+          message += `Alias: ${bankData.bankAlias}
 `;
-      }
-      if (shop.bankAccount) {
-        message += `CBU/CVU: ${shop.bankAccount}
+        }
+        if (bankData.bankAccount) {
+          message += `CBU/CVU: ${bankData.bankAccount}
 `;
-      }
-      if (shop.accountHolder) {
-        message += `Titular: ${shop.accountHolder}
+        }
+        if (bankData.accountHolder) {
+          message += `Titular: ${bankData.accountHolder}
 `;
-      }
-      if (shop.bankName) {
-        message += `Banco: ${shop.bankName}
+        }
+        if (bankData.bankName) {
+          message += `Banco: ${bankData.bankName}
 `;
+        }
       }
     }
 

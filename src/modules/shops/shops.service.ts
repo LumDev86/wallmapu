@@ -138,6 +138,7 @@ export class ShopsService {
     await this.redisService.del(`shop:${id}`);
     await this.redisService.deleteKeysByPattern('shops:location:*');
     await this.redisService.deleteKeysByPattern('shops:product:*');
+    await this.redisService.deleteKeysByPattern('product:*');
 
     // Cargar relaciones para el DTO
     const shopWithRelations = await this.shopRepository.findOne({

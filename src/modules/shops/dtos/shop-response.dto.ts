@@ -163,7 +163,18 @@ export class ShopResponseDto {
   @ApiProperty()
   isActive: boolean;
 
-  // Datos bancarios (públicos para que los clientes puedan pagar)
+  // Múltiples cuentas bancarias
+  @ApiProperty({ required: false, type: [Object], description: 'Lista de cuentas bancarias' })
+  bankAccounts?: {
+    id: string;
+    bankName: string;
+    bankAccount: string;
+    bankAlias: string;
+    accountHolder: string;
+    isDefault: boolean;
+  }[];
+
+  // Legacy (retrocompatibilidad)
   @ApiProperty({ required: false })
   bankAccount?: string;
 
@@ -249,6 +260,25 @@ export class ShopResponseDto {
     return shifts.some(shift => currentTime >= shift.open && currentTime <= shift.close);
   }
 
+  // Retrocompatibilidad: si bankAccounts está vacío pero existen campos legacy, crear entrada
+  private static resolveBankAccounts(shop: Shop): ShopResponseDto['bankAccounts'] {
+    if (shop.bankAccounts && shop.bankAccounts.length > 0) {
+      return shop.bankAccounts;
+    }
+    // Migrar campos legacy a array
+    if (shop.bankAccount || shop.bankAlias) {
+      return [{
+        id: 'legacy',
+        bankName: shop.bankName || '',
+        bankAccount: shop.bankAccount || '',
+        bankAlias: shop.bankAlias || '',
+        accountHolder: shop.accountHolder || '',
+        isDefault: true,
+      }];
+    }
+    return [];
+  }
+
   static fromEntity(shop: Shop, includeOwner = false, includeProducts = false): ShopResponseDto {
     // Calcular rating promedio si hay reviews
     let averageRating: number | undefined;
@@ -281,6 +311,7 @@ export class ShopResponseDto {
       logo: shop.logo,
       banner: shop.banner,
       isActive: shop.isActive,
+      bankAccounts: this.resolveBankAccounts(shop),
       bankAccount: shop.bankAccount,
       bankAlias: shop.bankAlias,
       accountHolder: shop.accountHolder,

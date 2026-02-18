@@ -54,6 +54,7 @@ export class ProductsController {
   @ApiQuery({ name: 'inStock', required: false, type: Boolean })
   @ApiQuery({ name: 'minPrice', required: false, type: Number })
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })
+  @ApiQuery({ name: 'shopType', required: false, type: String, description: 'Filtrar por tipo de tienda (retailer o wholesaler)' })
   @ApiResponse({ status: 200, description: 'Lista de productos | Product list' })
   findAll(@Query() filters: FilterProductsDto) {
     return this.productsService.findAll(filters);

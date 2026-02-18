@@ -1,0 +1,772 @@
+{
+  "version": "2.7",
+  "children": [
+    {
+      "type": "rectangle",
+      "id": "0kt6W",
+      "x": -312.1864406779661,
+      "y": -1148,
+      "name": "ACTUAL",
+      "fill": {
+        "type": "image",
+        "enabled": true,
+        "url": "images/simulator_screenshot_255AD81A-C8BA-44A3-8841-72F18DFB48BC.png",
+        "mode": "fill"
+      },
+      "width": 1320,
+      "height": 2868
+    },
+    {
+      "type": "frame",
+      "id": "QR3bt",
+      "x": 109,
+      "y": -1912,
+      "name": "Component/Input",
+      "reusable": true,
+      "width": 350,
+      "layout": "vertical",
+      "gap": 6,
+      "children": [
+        {
+          "type": "text",
+          "id": "WEvRS",
+          "name": "inputLabel",
+          "fill": "$--foreground",
+          "content": "Label",
+          "fontFamily": "$--font-primary",
+          "fontSize": 14,
+          "fontWeight": "500"
+        },
+        {
+          "type": "frame",
+          "id": "puATh",
+          "name": "inputField",
+          "width": "fill_container",
+          "height": 48,
+          "fill": "$--input-bg",
+          "cornerRadius": "$--radius-sm",
+          "gap": 12,
+          "padding": [
+            0,
+            16
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "icon_font",
+              "id": "YfBJH",
+              "name": "inputIcon",
+              "width": 20,
+              "height": 20,
+              "iconFontName": "user",
+              "iconFontFamily": "lucide",
+              "fill": "$--muted"
+            },
+            {
+              "type": "text",
+              "id": "KbEyF",
+              "name": "inputText",
+              "fill": "$--muted",
+              "content": "Placeholder",
+              "fontFamily": "$--font-primary",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "Slw2i",
+      "x": 109,
+      "y": -1764,
+      "name": "Component/Button",
+      "reusable": true,
+      "height": 48,
+      "fill": "$--primary",
+      "cornerRadius": "$--radius-sm",
+      "padding": [
+        0,
+        24
+      ],
+      "justifyContent": "center",
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "text",
+          "id": "ecWFn",
+          "name": "btnText",
+          "fill": "#FFFFFF",
+          "content": "Button",
+          "fontFamily": "Inter",
+          "fontSize": 16,
+          "fontWeight": "600"
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "DYIGb",
+      "x": 109,
+      "y": -1664,
+      "name": "Component/AccountTypeCard",
+      "reusable": true,
+      "width": 156,
+      "fill": "$--background",
+      "cornerRadius": "$--radius-md",
+      "stroke": {
+        "align": "inside",
+        "thickness": 2,
+        "fill": "$--border"
+      },
+      "layout": "vertical",
+      "gap": 8,
+      "padding": 16,
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "frame",
+          "id": "u76Zw",
+          "name": "cardIconBg",
+          "width": 48,
+          "height": 48,
+          "fill": "$--primary-light",
+          "cornerRadius": 24,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "icon_font",
+              "id": "OG0LR",
+              "name": "cardIconInner",
+              "width": 24,
+              "height": 24,
+              "iconFontName": "shopping-cart",
+              "iconFontFamily": "lucide",
+              "fill": "$--primary"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "83XVj",
+          "name": "cardTitle",
+          "fill": "$--primary",
+          "content": "Cliente",
+          "fontFamily": "Inter",
+          "fontSize": 14,
+          "fontWeight": "600"
+        },
+        {
+          "type": "text",
+          "id": "6HmCi",
+          "name": "cardDesc",
+          "fill": "$--muted",
+          "textGrowth": "fixed-width",
+          "width": 124,
+          "content": "Quiero comprar productos para mi mascota",
+          "textAlign": "center",
+          "fontFamily": "Inter",
+          "fontSize": 11,
+          "fontWeight": "normal"
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "A3xMU",
+      "x": 109,
+      "y": -1484,
+      "name": "Component/AccountTypeCard-Selected",
+      "reusable": true,
+      "width": 156,
+      "fill": "$--primary-light",
+      "cornerRadius": "$--radius-md",
+      "stroke": {
+        "align": "inside",
+        "thickness": 2,
+        "fill": "$--primary"
+      },
+      "layout": "vertical",
+      "gap": 8,
+      "padding": 16,
+      "alignItems": "center",
+      "children": [
+        {
+          "type": "frame",
+          "id": "CJdfh",
+          "name": "cardIconBgS",
+          "width": 48,
+          "height": 48,
+          "fill": "$--primary",
+          "cornerRadius": 24,
+          "justifyContent": "center",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "icon_font",
+              "id": "jOM8y",
+              "name": "cardIconS",
+              "width": 24,
+              "height": 24,
+              "iconFontName": "shopping-cart",
+              "iconFontFamily": "lucide",
+              "fill": "#FFFFFF"
+            }
+          ]
+        },
+        {
+          "type": "text",
+          "id": "C9CXD",
+          "name": "cardTitleS",
+          "fill": "$--primary",
+          "content": "Cliente",
+          "fontFamily": "Inter",
+          "fontSize": 14,
+          "fontWeight": "600"
+        },
+        {
+          "type": "text",
+          "id": "TbA2E",
+          "name": "cardDescS",
+          "fill": "$--muted",
+          "textGrowth": "fixed-width",
+          "width": 124,
+          "content": "Quiero comprar productos para mi mascota",
+          "textAlign": "center",
+          "fontFamily": "Inter",
+          "fontSize": 11,
+          "fontWeight": "normal"
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "wOfYJ",
+      "x": 1108,
+      "y": -1148,
+      "name": "Crear Cuenta - Componentes",
+      "width": 390,
+      "height": 844,
+      "fill": "$--background",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "R20FS",
+          "name": "statusBar",
+          "width": "fill_container",
+          "height": 44,
+          "padding": [
+            0,
+            24
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "GwoNw",
+              "name": "timeText",
+              "fill": "$--foreground",
+              "content": "4:33",
+              "fontFamily": "Inter",
+              "fontSize": 15,
+              "fontWeight": "600"
+            },
+            {
+              "type": "frame",
+              "id": "glRzX",
+              "name": "statusIcons",
+              "gap": 4,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon_font",
+                  "id": "tV499",
+                  "name": "signalIcon",
+                  "width": 16,
+                  "height": 16,
+                  "iconFontName": "signal",
+                  "iconFontFamily": "lucide",
+                  "fill": "$--foreground"
+                },
+                {
+                  "type": "icon_font",
+                  "id": "j3GeX",
+                  "name": "wifiIcon",
+                  "width": 16,
+                  "height": 16,
+                  "iconFontName": "wifi",
+                  "iconFontFamily": "lucide",
+                  "fill": "$--foreground"
+                },
+                {
+                  "type": "icon_font",
+                  "id": "z4eB0",
+                  "name": "batteryIcon",
+                  "width": 22,
+                  "height": 16,
+                  "iconFontName": "battery-full",
+                  "iconFontFamily": "lucide",
+                  "fill": "$--foreground"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "vWC5d",
+          "name": "headerSection",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 8,
+          "padding": [
+            16,
+            24
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "wi2NR",
+              "name": "logoBg",
+              "width": 72,
+              "height": 72,
+              "fill": "$--primary",
+              "cornerRadius": 36,
+              "justifyContent": "center",
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon_font",
+                  "id": "9wSTP",
+                  "name": "logoIcon",
+                  "width": 36,
+                  "height": 36,
+                  "iconFontName": "paw-print",
+                  "iconFontFamily": "lucide",
+                  "fill": "#FFFFFF"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "id": "KXk5p",
+              "name": "brandName",
+              "fill": "$--foreground",
+              "content": "Wallmapu",
+              "fontFamily": "Inter",
+              "fontSize": 18,
+              "fontWeight": "600"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "C8dvx",
+          "name": "titleSection",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 8,
+          "padding": [
+            8,
+            24
+          ],
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "text",
+              "id": "wuAMG",
+              "name": "mainTitle",
+              "fill": "$--foreground",
+              "content": "Crear cuenta",
+              "fontFamily": "Inter",
+              "fontSize": 24,
+              "fontWeight": "700"
+            },
+            {
+              "type": "text",
+              "id": "RBJGF",
+              "name": "subtitle",
+              "fill": "$--muted",
+              "textGrowth": "fixed-width",
+              "width": 280,
+              "content": "Únete a nuestra comunidad de amantes de mascotas",
+              "textAlign": "center",
+              "fontFamily": "Inter",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "uqz1n",
+          "name": "formSection",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 16,
+          "padding": [
+            16,
+            24
+          ],
+          "children": [
+            {
+              "id": "cTvGa",
+              "type": "ref",
+              "ref": "QR3bt",
+              "width": "fill_container",
+              "name": "inputNombre",
+              "descendants": {
+                "WEvRS": {
+                  "content": "Nombre completo"
+                },
+                "YfBJH": {
+                  "iconFontName": "user"
+                },
+                "KbEyF": {
+                  "content": "Juan Pérez",
+                  "fill": "$--foreground"
+                }
+              }
+            },
+            {
+              "id": "GWFuw",
+              "type": "ref",
+              "ref": "QR3bt",
+              "width": "fill_container",
+              "name": "inputEmail",
+              "descendants": {
+                "WEvRS": {
+                  "content": "Email"
+                },
+                "YfBJH": {
+                  "iconFontName": "mail"
+                },
+                "KbEyF": {
+                  "content": "correo@ejemplo.com"
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "KMoPW",
+              "name": "helperText",
+              "fill": "$--muted",
+              "textGrowth": "fixed-width",
+              "width": "fill_container",
+              "content": "Este es el mail donde recibirá todas las notificaciones y novedades de Wallmapu",
+              "fontFamily": "Inter",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "id": "sp2Fj",
+              "type": "ref",
+              "ref": "QR3bt",
+              "width": "fill_container",
+              "name": "inputTelefono",
+              "descendants": {
+                "WEvRS": {
+                  "content": "Teléfono"
+                },
+                "puATh": {
+                  "type": "frame",
+                  "id": "brH6i",
+                  "name": "newPhoneContainer",
+                  "width": "fill_container",
+                  "height": 48,
+                  "gap": 8,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "WKzIj",
+                      "height": 48,
+                      "fill": "$--input-bg",
+                      "cornerRadius": "$--radius-sm",
+                      "gap": 6,
+                      "padding": [
+                        0,
+                        12
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "jvOBR",
+                          "name": "flagContainer",
+                          "clip": true,
+                          "width": 24,
+                          "height": 16,
+                          "cornerRadius": 2,
+                          "layout": "vertical",
+                          "children": [
+                            {
+                              "type": "rectangle",
+                              "id": "vHCBA",
+                              "fill": "#74ACDF",
+                              "width": 24,
+                              "height": 5
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "sOisT",
+                              "fill": "#FFFFFF",
+                              "width": 24,
+                              "height": 6
+                            },
+                            {
+                              "type": "rectangle",
+                              "id": "v719s",
+                              "fill": "#74ACDF",
+                              "width": 24,
+                              "height": 5
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "KvlsV",
+                          "fill": "$--foreground",
+                          "content": "+54",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "icon_font",
+                          "id": "93yq2",
+                          "width": 16,
+                          "height": 16,
+                          "iconFontName": "chevron-down",
+                          "iconFontFamily": "lucide",
+                          "fill": "$--muted"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "ugxb5",
+                      "width": "fill_container",
+                      "height": 48,
+                      "fill": "$--input-bg",
+                      "cornerRadius": "$--radius-sm",
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        16
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "icon_font",
+                          "id": "JOnBW",
+                          "width": 20,
+                          "height": 20,
+                          "iconFontName": "phone",
+                          "iconFontFamily": "lucide",
+                          "fill": "$--muted"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ZW1rv",
+                          "fill": "$--muted",
+                          "content": "11123456678",
+                          "fontFamily": "Inter",
+                          "fontSize": 14,
+                          "fontWeight": "normal"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "text",
+              "id": "oHLKR",
+              "name": "helperTel",
+              "fill": "$--muted",
+              "textGrowth": "fixed-width",
+              "width": "fill_container",
+              "content": "Este es el teléfono donde recibirá todas las notificaciones y novedades de Wallmapu",
+              "fontFamily": "Inter",
+              "fontSize": 12,
+              "fontWeight": "normal"
+            },
+            {
+              "id": "pC4PT",
+              "type": "ref",
+              "ref": "QR3bt",
+              "width": "fill_container",
+              "name": "inputCodigo",
+              "descendants": {
+                "WEvRS": {
+                  "content": "Código Postal"
+                },
+                "YfBJH": {
+                  "iconFontName": "map-pin"
+                },
+                "KbEyF": {
+                  "content": "Ej: 1414"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "yExDL",
+          "name": "accountSection",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 12,
+          "padding": [
+            8,
+            24
+          ],
+          "children": [
+            {
+              "type": "text",
+              "id": "otARE",
+              "name": "accountLabel",
+              "fill": "$--foreground",
+              "content": "Tipo de cuenta",
+              "fontFamily": "Inter",
+              "fontSize": 14,
+              "fontWeight": "500"
+            },
+            {
+              "type": "frame",
+              "id": "cKb3R",
+              "name": "accountCards",
+              "width": "fill_container",
+              "gap": 12,
+              "justifyContent": "center",
+              "children": [
+                {
+                  "id": "XKCFF",
+                  "type": "ref",
+                  "ref": "A3xMU",
+                  "name": "clienteCard",
+                  "descendants": {
+                    "jOM8y": {
+                      "iconFontName": "shopping-cart"
+                    },
+                    "C9CXD": {
+                      "content": "Cliente"
+                    },
+                    "TbA2E": {
+                      "content": "Quiero comprar productos para mi mascota"
+                    }
+                  }
+                },
+                {
+                  "id": "NaWb5",
+                  "type": "ref",
+                  "ref": "DYIGb",
+                  "name": "comercianteCard",
+                  "flipX": false,
+                  "flipY": false,
+                  "width": 156,
+                  "height": "fit_content",
+                  "x": 177,
+                  "y": 0,
+                  "textGrowth": "auto",
+                  "descendants": {
+                    "u76Zw": {
+                      "flipX": false,
+                      "flipY": false,
+                      "width": 48,
+                      "height": 48,
+                      "x": 54,
+                      "y": 16,
+                      "textGrowth": "auto"
+                    },
+                    "OG0LR": {
+                      "iconFontName": "store"
+                    },
+                    "83XVj": {
+                      "content": "Comerciante",
+                      "flipX": false,
+                      "flipY": false,
+                      "width": 0,
+                      "height": 0,
+                      "x": 34.5,
+                      "y": 72,
+                      "textGrowth": "auto"
+                    },
+                    "6HmCi": {
+                      "content": "Tengo un negocio y quiero vender",
+                      "flipX": false,
+                      "flipY": false,
+                      "width": 124,
+                      "height": 0,
+                      "x": 16,
+                      "y": 97,
+                      "textGrowth": "fixed-width"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variables": {
+    "--background": {
+      "type": "color",
+      "value": "#FFFFFF"
+    },
+    "--border": {
+      "type": "color",
+      "value": "#E5E5E5"
+    },
+    "--font-primary": {
+      "type": "string",
+      "value": "Inter"
+    },
+    "--foreground": {
+      "type": "color",
+      "value": "#1A1A1A"
+    },
+    "--input-bg": {
+      "type": "color",
+      "value": "#F5F5F5"
+    },
+    "--muted": {
+      "type": "color",
+      "value": "#6B7280"
+    },
+    "--primary": {
+      "type": "color",
+      "value": "#4CAF50"
+    },
+    "--primary-light": {
+      "type": "color",
+      "value": "#E8F5E9"
+    },
+    "--radius-lg": {
+      "type": "number",
+      "value": 16
+    },
+    "--radius-md": {
+      "type": "number",
+      "value": 12
+    },
+    "--radius-pill": {
+      "type": "number",
+      "value": 24
+    },
+    "--radius-sm": {
+      "type": "number",
+      "value": 8
+    }
+  }
+}

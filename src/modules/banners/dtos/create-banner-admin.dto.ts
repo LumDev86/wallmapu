@@ -2,12 +2,14 @@ import {
   IsString,
   IsOptional,
   IsInt,
+  IsEnum,
   Min,
   MinLength,
   MaxLength,
 } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { BannerPlacement } from '../entities/banner.entity';
 
 export class CreateBannerAdminDto {
   @ApiProperty({
@@ -73,10 +75,21 @@ export class CreateBannerAdminDto {
   @Transform(({ value }) => parseInt(value, 10))
   displayDuration?: number;
 
-  @ApiProperty({
-    example: 'uuid-de-la-tienda',
-    description: 'ID de la tienda asociada al banner',
+  @ApiPropertyOptional({
+    example: 'home',
+    description: 'Ubicación donde se muestra el banner (home, map, both)',
+    enum: BannerPlacement,
+    default: BannerPlacement.HOME,
   })
+  @IsOptional()
+  @IsEnum(BannerPlacement)
+  placement?: BannerPlacement;
+
+  @ApiPropertyOptional({
+    example: 'uuid-de-la-tienda',
+    description: 'ID de la tienda asociada al banner (opcional, dejar vacio para banners generales)',
+  })
+  @IsOptional()
   @IsString()
-  shopId: string;
+  shopId?: string;
 }

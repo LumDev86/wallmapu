@@ -30,6 +30,16 @@ export enum PaymentMethod {
   EFECTIVO = 'efectivo',
 }
 
+export enum FulfillmentStatus {
+  PENDING = 'pending',
+  CONFIRMED = 'confirmed',
+  PREPARING = 'preparing',
+  READY = 'ready',
+  SHIPPED = 'shipped',
+  DELIVERED = 'delivered',
+  CANCELLED = 'cancelled',
+}
+
 @Entity('orders')
 export class Order {
   @PrimaryGeneratedColumn('uuid')
@@ -84,6 +94,17 @@ export class Order {
 
   @Column({ type: 'varchar', nullable: true })
   deliveryBarrio: string | null;
+
+  @Column({ type: 'varchar', nullable: true })
+  deliveryPhone: string | null;
+
+  @Column({
+    type: 'enum',
+    enum: FulfillmentStatus,
+    nullable: true,
+    default: FulfillmentStatus.PENDING,
+  })
+  fulfillmentStatus: FulfillmentStatus;
 
   @Column({ type: 'text', nullable: true })
   notes: string | null;

@@ -2,7 +2,9 @@ import {
   Controller,
   Get,
   Post,
+  Patch,
   Param,
+  Query,
   UseGuards,
   Body,
   HttpCode,
@@ -20,10 +22,14 @@ import {
 } from '@nestjs/swagger';
 import { OrdersService } from './orders.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
+import { RolesGuard } from '../../common/guards/roles.guard';
+import { Roles } from '../../common/decorators/roles.decorator';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { User } from '../users/entities/user.entity';
+import { User, UserRole } from '../users/entities/user.entity';
 import { MercadoPagoWebhookDto } from '../subscriptions/dtos/webhook.dto';
 import { CheckoutWhatsappDto, WhatsappCheckoutResponse } from './dtos/checkout-whatsapp.dto';
+import { FilterShopOrdersDto } from './dtos/filter-shop-orders.dto';
+import { UpdateFulfillmentDto } from './dtos/update-fulfillment.dto';
 
 @ApiTags('Orders')
 @Controller('orders')
@@ -73,6 +79,56 @@ export class OrdersController {
   ) {
     return this.ordersService.createWhatsappCheckout(user, dto);
   }
+
+  // ─── SHOP ORDERS (rutas antes de :id para evitar conflicto) ─────
+
+  @Get('shop-orders')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Listar pedidos recibidos por mi tienda | List orders received by my shop',
+  })
+  @ApiResponse({ status: 200, description: 'Lista paginada de pedidos | Paginated order list' })
+  getShopOrders(
+    @CurrentUser() user: User,
+    @Query() filters: FilterShopOrdersDto,
+  ) {
+    return this.ordersService.getShopOrders(user, filters);
+  }
+
+  @Get('shop-orders/:orderId')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Detalle de pedido recibido | Shop order detail',
+  })
+  @ApiResponse({ status: 200, description: 'Detalle del pedido | Order detail' })
+  getShopOrderDetail(
+    @CurrentUser() user: User,
+    @Param('orderId') orderId: string,
+  ) {
+    return this.ordersService.getShopOrderDetail(user, orderId);
+  }
+
+  @Patch('shop-orders/:orderId/fulfillment')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Actualizar estado de cumplimiento | Update fulfillment status',
+  })
+  @ApiResponse({ status: 200, description: 'Estado actualizado | Status updated' })
+  updateFulfillment(
+    @CurrentUser() user: User,
+    @Param('orderId') orderId: string,
+    @Body() dto: UpdateFulfillmentDto,
+  ) {
+    return this.ordersService.updateFulfillmentStatus(user, orderId, dto.fulfillmentStatus);
+  }
+
+  // ─── USER ORDERS ──────────────────────────────────────────────────
 
   @Get()
   @UseGuards(JwtAuthGuard)

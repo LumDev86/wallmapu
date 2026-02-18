@@ -2,12 +2,14 @@ import {
   IsString,
   IsOptional,
   IsInt,
+  IsEnum,
   Min,
   MinLength,
   MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
+import { BannerPlacement } from '../entities/banner.entity';
 
 export class UpdateBannerAdminDto {
   @ApiPropertyOptional({
@@ -72,4 +74,13 @@ export class UpdateBannerAdminDto {
   @Min(2)
   @Transform(({ value }) => parseInt(value, 10))
   displayDuration?: number;
+
+  @ApiPropertyOptional({
+    example: 'home',
+    description: 'Ubicación donde se muestra el banner (home, map, both)',
+    enum: BannerPlacement,
+  })
+  @IsOptional()
+  @IsEnum(BannerPlacement)
+  placement?: BannerPlacement;
 }

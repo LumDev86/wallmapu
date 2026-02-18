@@ -144,18 +144,29 @@ export class Shop {
   @Column({ type: 'varchar', length: 255, nullable: true })
   fiscalAddress: string; // Domicilio fiscal
 
-  // Datos bancarios para recibir pagos
+  // Datos bancarios para recibir pagos (múltiples cuentas)
+  @Column({ type: 'jsonb', nullable: true, default: '[]' })
+  bankAccounts: {
+    id: string;
+    bankName: string;
+    bankAccount: string; // CBU/CVU
+    bankAlias: string;
+    accountHolder: string;
+    isDefault: boolean;
+  }[];
+
+  // Campos legacy (retrocompatibilidad) - usar bankAccounts en su lugar
   @Column({ type: 'varchar', length: 255, nullable: true })
-  bankAccount: string; // CBU/CVU
+  bankAccount: string;
 
   @Column({ type: 'varchar', length: 100, nullable: true })
-  bankAlias: string; // Alias de Mercado Pago o banco
+  bankAlias: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  accountHolder: string; // Titular de la cuenta
+  accountHolder: string;
 
   @Column({ type: 'varchar', length: 255, nullable: true })
-  bankName: string; // Nombre del banco o entidad financiera
+  bankName: string;
 
   // Código de autorización para distribuidores
   @Column({ type: 'varchar', length: 20, nullable: true })

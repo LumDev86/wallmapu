@@ -54,4 +54,12 @@ export class SearchProductsDto {
   @Min(-180)
   @Max(180)
   longitude?: number;
+
+  @ApiPropertyOptional({
+    example: 'retailer',
+    description: 'Filtrar por tipo de tienda (retailer o wholesaler)',
+  })
+  @IsOptional()
+  @IsString()
+  shopType?: string;
 }

@@ -20,7 +20,7 @@ import {
   WhatsappCheckoutResponse,
   ShopWhatsappInfo
 } from './dtos/checkout-whatsapp.dto';
-import { Shop } from '../shops/entities/shop.entity';
+import { Shop, ShopStatus } from '../shops/entities/shop.entity';
 import { Product } from '../products/entities/product.entity';
 import { StockMovement, StockMovementType } from '../products/entities/stock-movement.entity';
 import { RedisService } from '../../common/redis/redis.service';
@@ -58,6 +58,17 @@ export class OrdersService {
       if (item.stock < item.quantity) {
         throw new BadRequestException(
           `Stock insuficiente para ${item.productName}. Disponible: ${item.stock}`,
+        );
+      }
+    }
+
+    // Verificar suscripción de las tiendas
+    const shopIds = [...new Set(cart.items.map(item => item.shopId))];
+    for (const shopId of shopIds) {
+      const sellerShop = await this.shopRepository.findOne({ where: { id: shopId } });
+      if (sellerShop && sellerShop.status !== ShopStatus.ACTIVE && !sellerShop.isFreeAccess) {
+        throw new BadRequestException(
+          `La tienda ${sellerShop.name} no está disponible actualmente`,
         );
       }
     }
@@ -561,6 +572,17 @@ export class OrdersService {
       if (item.stock < item.quantity) {
         throw new BadRequestException(
           `Stock insuficiente para ${item.productName}. Disponible: ${item.stock}`,
+        );
+      }
+    }
+
+    // Verificar suscripción de las tiendas
+    const checkShopIds = [...new Set(cart.items.map(item => item.shopId))];
+    for (const shopId of checkShopIds) {
+      const sellerShop = await this.shopRepository.findOne({ where: { id: shopId } });
+      if (sellerShop && sellerShop.status !== ShopStatus.ACTIVE && !sellerShop.isFreeAccess) {
+        throw new BadRequestException(
+          `La tienda ${sellerShop.name} no está disponible actualmente`,
         );
       }
     }

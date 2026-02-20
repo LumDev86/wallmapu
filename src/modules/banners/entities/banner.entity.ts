@@ -66,6 +66,9 @@ export class Banner {
   })
   placement: BannerPlacement;
 
+  @Column({ type: 'jsonb', default: '[]' })
+  targetLocations: Array<{ province: string; city: string }>;
+
   @ManyToOne(() => User)
   @JoinColumn({ name: 'userId' })
   user: User;

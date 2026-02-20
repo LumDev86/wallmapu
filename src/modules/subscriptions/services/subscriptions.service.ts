@@ -64,6 +64,39 @@ export class SubscriptionsService {
     superpremium: 252000,
   };
 
+  // Precios mensuales mayoristas
+  private readonly WHOLESALER_PLAN_PRICES: Record<string, number> = {
+    basic: 300000,
+    advanced: 500000,
+    premium: 700000,
+    superpremium: 700000,
+    wholesaler: 300000,
+  };
+
+  private readonly WHOLESALER_QUARTERLY_PRICES: Record<string, number> = {
+    basic: 810000,
+    advanced: 1350000,
+    premium: 1890000,
+    superpremium: 1890000,
+    wholesaler: 810000,
+  };
+
+  private readonly WHOLESALER_SEMESTRAL_PRICES: Record<string, number> = {
+    basic: 900000,
+    advanced: 1500000,
+    premium: 2100000,
+    superpremium: 2100000,
+    wholesaler: 900000,
+  };
+
+  private readonly WHOLESALER_SEMESTRAL_INSTALLMENT_PRICES: Record<string, number> = {
+    basic: 1080000,
+    advanced: 1800000,
+    premium: 2520000,
+    superpremium: 2520000,
+    wholesaler: 1080000,
+  };
+
   // Características por plan
   private readonly PLAN_FEATURES: Record<string, {
     highlighted: boolean;      // Destacado en mapa
@@ -96,6 +129,71 @@ export class SubscriptionsService {
     private redisService: RedisService,
   ) {}
 
+  // Mapea slugs de plan config DB al enum SubscriptionPlan
+  private slugToEnumPlan(slug: string): string {
+    const mapping: Record<string, string> = {
+      'basico-retailer': 'basic',
+      'premium-retailer': 'advanced',
+      'basico-wholesaler': 'basic',
+      'premium-wholesaler': 'advanced',
+    };
+    return mapping[slug] || slug;
+  }
+
+  // Resuelve el precio del plan según rol y ciclo de facturación
+  private async resolvePlanPrice(
+    plan: string,
+    billingCycle: BillingCycle,
+    isWholesaler: boolean,
+    launchInstallments?: boolean,
+  ): Promise<number> {
+    // Intentar obtener precio de la DB primero
+    try {
+      const targetRole = isWholesaler ? 'wholesaler' : 'retailer';
+      // Buscar por slug directo o por slug derivado (e.g., 'basic' → 'basico-retailer')
+      let dbPlan = await this.planConfigRepo.findOne({
+        where: { slug: plan, targetRole, isActive: true },
+      });
+      if (!dbPlan) {
+        // Buscar por targetRole y displayOrder/nombre si el slug no coincide
+        const dbPlans = await this.planConfigRepo.find({
+          where: { targetRole, isActive: true },
+          order: { displayOrder: 'ASC' },
+        });
+        dbPlan = dbPlans.find(p => this.slugToEnumPlan(p.slug) === plan) || null;
+      }
+      if (dbPlan) {
+        if (billingCycle === BillingCycle.SEMESTRAL) {
+          return launchInstallments
+            ? Number(dbPlan.semestralInstallmentPrice || dbPlan.price * 6)
+            : Number(dbPlan.semestralPrice || dbPlan.price * 6);
+        }
+        if (billingCycle === BillingCycle.QUARTERLY) {
+          return Number(dbPlan.quarterlyPrice || dbPlan.price * 3);
+        }
+        return Number(dbPlan.price);
+      }
+    } catch {
+      // Fallback a hardcoded
+    }
+
+    // Fallback: usar tablas de precios hardcoded según rol
+    const prices = isWholesaler ? this.WHOLESALER_PLAN_PRICES : this.PLAN_PRICES;
+    const quarterlyPrices = isWholesaler ? this.WHOLESALER_QUARTERLY_PRICES : this.PLAN_QUARTERLY_PRICES;
+    const semestralPrices = isWholesaler ? this.WHOLESALER_SEMESTRAL_PRICES : this.PLAN_SEMESTRAL_PRICES;
+    const installmentPrices = isWholesaler ? this.WHOLESALER_SEMESTRAL_INSTALLMENT_PRICES : this.PLAN_SEMESTRAL_INSTALLMENT_PRICES;
+
+    if (billingCycle === BillingCycle.SEMESTRAL) {
+      return launchInstallments
+        ? (installmentPrices[plan] || prices[plan] * 6)
+        : (semestralPrices[plan] || prices[plan] * 6);
+    }
+    if (billingCycle === BillingCycle.QUARTERLY) {
+      return quarterlyPrices[plan] || prices[plan] * 3;
+    }
+    return prices[plan] || this.PLAN_PRICES.basic;
+  }
+
   // -------------------------------------------------------------
   // 🔵 CREATE SUBSCRIPTION — Genera la preferencia de pago
   // -------------------------------------------------------------
@@ -103,15 +201,9 @@ export class SubscriptionsService {
     const billingCycle = dto.billingCycle || BillingCycle.MONTHLY;
     let amount: number;
 
-    if (billingCycle === BillingCycle.SEMESTRAL) {
-      amount = dto.launchInstallments
-        ? this.PLAN_SEMESTRAL_INSTALLMENT_PRICES[dto.plan]
-        : this.PLAN_SEMESTRAL_PRICES[dto.plan];
-    } else if (billingCycle === BillingCycle.QUARTERLY) {
-      amount = this.PLAN_QUARTERLY_PRICES[dto.plan];
-    } else {
-      amount = this.PLAN_PRICES[dto.plan];
-    }
+    // Determinar precio según plan, ciclo y rol del usuario
+    const isWholesaler = user.role === 'wholesaler';
+    amount = await this.resolvePlanPrice(dto.plan, billingCycle, isWholesaler, dto.launchInstallments);
 
     const subscriptionData: Partial<Subscription> = {
       plan: dto.plan,
@@ -120,6 +212,7 @@ export class SubscriptionsService {
       billingCycle,
       status: SubscriptionStatus.PENDING,
       autoRenew: dto.autoRenew ?? true,
+      startDate: new Date(),
     };
 
     // Creamos y guardamos la suscripción
@@ -876,7 +969,7 @@ export class SubscriptionsService {
       if (dbPlans.length > 0) {
         return {
           plans: dbPlans.map(plan => ({
-            id: plan.slug,
+            id: this.slugToEnumPlan(plan.slug),
             name: plan.name,
             price: Number(plan.price),
             quarterlyPrice: plan.quarterlyPrice ? Number(plan.quarterlyPrice) : null,
@@ -901,47 +994,91 @@ export class SubscriptionsService {
       this.logger.warn('Could not load plans from DB, using hardcoded fallback');
     }
 
-    // Fallback hardcoded
-    return {
-      plans: [
-        {
-          id: 'basic',
-          name: 'Básico',
-          price: this.PLAN_PRICES.basic,
-          quarterlyPrice: this.PLAN_QUARTERLY_PRICES.basic,
-          semestralPrice: this.PLAN_SEMESTRAL_PRICES.basic,
-          semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.basic,
-          currency: 'ARS',
-          description: 'Plan básico para comenzar tu negocio en wallmapu',
-          features: [
-            'Catálogo de productos',
-            'Presencia en el mapa',
-            'Código único de tienda',
-            'Recepción de pedidos',
-          ],
-          targetRole: 'retailer',
-          recommended: false,
-        },
-        {
-          id: 'advanced',
-          name: 'Premium',
-          price: this.PLAN_PRICES.advanced,
-          quarterlyPrice: this.PLAN_QUARTERLY_PRICES.advanced,
-          semestralPrice: this.PLAN_SEMESTRAL_PRICES.advanced,
-          semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.advanced,
-          currency: 'ARS',
-          description: 'Más visibilidad y herramientas para hacer crecer tu negocio',
-          features: [
-            'Todo lo del plan Básico',
-            'Destacado en el mapa',
-            'Prioridad en búsquedas',
-            'Estadísticas avanzadas',
-          ],
-          targetRole: 'retailer',
-          recommended: true,
-        },
-      ],
-    };
+    // Fallback hardcoded — planes con IDs compatibles con el enum SubscriptionPlan
+    const retailerPlans = [
+      {
+        id: 'basic',
+        name: 'Plan Básico',
+        price: this.PLAN_PRICES.basic,
+        quarterlyPrice: this.PLAN_QUARTERLY_PRICES.basic,
+        semestralPrice: this.PLAN_SEMESTRAL_PRICES.basic,
+        semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.basic,
+        currency: 'ARS',
+        description: 'Plan básico para comenzar tu negocio en Wallmapu',
+        features: [
+          'Catálogo de productos',
+          'Presencia en el mapa',
+          'Código único de tienda',
+          'Recepción de pedidos',
+        ],
+        targetRole: 'retailer',
+        recommended: false,
+        displayOrder: 1,
+      },
+      {
+        id: 'advanced',
+        name: 'Plan Premium',
+        price: this.PLAN_PRICES.advanced,
+        quarterlyPrice: this.PLAN_QUARTERLY_PRICES.advanced,
+        semestralPrice: this.PLAN_SEMESTRAL_PRICES.advanced,
+        semestralInstallmentPrice: this.PLAN_SEMESTRAL_INSTALLMENT_PRICES.advanced,
+        currency: 'ARS',
+        description: 'Más visibilidad y herramientas para hacer crecer tu negocio',
+        features: [
+          'Todo lo del plan Básico',
+          'Destacado en el mapa',
+          'Prioridad en búsquedas',
+          'Estadísticas avanzadas',
+        ],
+        targetRole: 'retailer',
+        recommended: true,
+        displayOrder: 2,
+      },
+    ];
+
+    const wholesalerPlans = [
+      {
+        id: 'basic',
+        name: 'Plan Básico Distribuidora',
+        price: 300000,
+        quarterlyPrice: 810000,
+        semestralPrice: 900000,
+        semestralInstallmentPrice: 1080000,
+        currency: 'ARS',
+        description: 'Plan básico para distribuidoras en Wallmapu',
+        features: [
+          'Catálogo de productos',
+          'Presencia en el mapa',
+          'Código único de tienda',
+          'Recepción de pedidos',
+        ],
+        targetRole: 'wholesaler',
+        recommended: false,
+        displayOrder: 1,
+      },
+      {
+        id: 'advanced',
+        name: 'Plan Premium Distribuidora',
+        price: 500000,
+        quarterlyPrice: 1350000,
+        semestralPrice: 1500000,
+        semestralInstallmentPrice: 1800000,
+        currency: 'ARS',
+        description: 'Más visibilidad y herramientas para tu distribuidora',
+        features: [
+          'Todo lo del plan Básico',
+          'Destacado en el mapa',
+          'Prioridad en búsquedas',
+          'Estadísticas avanzadas',
+        ],
+        targetRole: 'wholesaler',
+        recommended: true,
+        displayOrder: 2,
+      },
+    ];
+
+    const plans = targetRole === 'wholesaler' ? wholesalerPlans : retailerPlans;
+    return { plans };
   }
 
   // -------------------------------------------------------------

@@ -41,13 +41,27 @@ export class BannersService {
     adminUser: User,
   ): Promise<{ message: string; banner: Banner }> {
     // Verificar que la tienda existe (solo si se asocia a una tienda)
+    let shop: Shop | null = null;
     if (dto.shopId) {
-      const shop = await this.shopRepository.findOne({
+      shop = await this.shopRepository.findOne({
         where: { id: dto.shopId },
       });
 
       if (!shop) {
         throw new NotFoundException('Tienda no encontrada');
+      }
+    }
+
+    // Resolve targetLocations: use provided ones, or auto-populate from shop
+    let targetLocations = dto.targetLocations;
+    if (
+      (!targetLocations || targetLocations.length === 0) &&
+      shop
+    ) {
+      if (shop.province && shop.city) {
+        targetLocations = [
+          { province: shop.province, city: shop.city },
+        ];
       }
     }
 
@@ -62,6 +76,7 @@ export class BannersService {
       status: BannerStatus.ACTIVE,
       userId: adminUser.id,
       shopId: dto.shopId || null,
+      targetLocations: targetLocations || [],
     });
 
     const savedBanner = await this.bannerRepository.save(banner);
@@ -93,6 +108,7 @@ export class BannersService {
     if (dto.priority !== undefined) banner.priority = dto.priority;
     if (dto.displayDuration !== undefined) banner.displayDuration = dto.displayDuration;
     if (dto.placement !== undefined) banner.placement = dto.placement;
+    if (dto.targetLocations !== undefined) banner.targetLocations = dto.targetLocations;
 
     const updatedBanner = await this.bannerRepository.save(banner);
 
@@ -171,6 +187,12 @@ export class BannersService {
       }
     }
 
+    // Auto-populate targetLocations from the user's shop
+    const targetLocations: Array<{ province: string; city: string }> = [];
+    if (shop.province && shop.city) {
+      targetLocations.push({ province: shop.province, city: shop.city });
+    }
+
     // Crear la solicitud de banner
     const banner = this.bannerRepository.create({
       title: requestBannerDto.title,
@@ -180,6 +202,7 @@ export class BannersService {
       status: BannerStatus.PENDING_REVIEW,
       userId: user.id,
       shopId: shop.id,
+      targetLocations,
     });
 
     const savedBanner = await this.bannerRepository.save(banner);
@@ -218,11 +241,14 @@ export class BannersService {
   }
 
   /**
-   * Obtener banners activos para mostrar en Home
-   * Filtra según el rol del visualizador:
+   * Obtener banners activos para mostrar en Home/Mapa
+   * Filtra según el rol del visualizador y la ubicación del usuario:
    * - client/sin rol → banners de tiendas retailer
    * - retailer → banners de tiendas wholesaler
    * - wholesaler → no muestra banners
+   *
+   * Los banners se filtran por `targetLocations` (jsonb) del propio banner,
+   * que contiene un array de {province, city} donde debe mostrarse.
    */
   async getActiveBanners(viewerRole?: string, placement?: string, province?: string, city?: string): Promise<Banner[]> {
     // Determinar qué tipo de tienda mostrar según el rol del visualizador
@@ -236,51 +262,48 @@ export class BannersService {
       return [];
     }
 
+    // Si no hay province/city, no podemos filtrar por ubicación → devolver vacío
+    // (todos los banners tienen ubicación destino)
+    if (!province || !city) {
+      return [];
+    }
+
     // Determinar qué placements incluir según el parámetro
-    let targetPlacements: BannerPlacement[] | null = null;
+    const targetPlacements: BannerPlacement[] = [];
     if (placement === 'home') {
-      targetPlacements = [BannerPlacement.HOME, BannerPlacement.BOTH];
+      targetPlacements.push(BannerPlacement.HOME, BannerPlacement.BOTH);
     } else if (placement === 'map') {
-      targetPlacements = [BannerPlacement.MAP, BannerPlacement.BOTH];
+      targetPlacements.push(BannerPlacement.MAP, BannerPlacement.BOTH);
     }
 
-    // Construir condiciones de shop incluyendo localidad
-    const shopConditions: any = { type: targetShopType! };
-    if (province) {
-      shopConditions.province = province;
-    }
-    if (city) {
-      shopConditions.city = city;
-    }
+    // Build query using QueryBuilder for jsonb containment operator
+    const qb = this.bannerRepository
+      .createQueryBuilder('banner')
+      .leftJoinAndSelect('banner.shop', 'shop')
+      .where('banner.status = :status', { status: BannerStatus.ACTIVE });
 
-    // Obtener banners activos de tiendas del tipo correspondiente
-    const whereConditions: any[] = [];
-
-    if (targetPlacements) {
-      // Filtrar por placements específicos
-      for (const p of targetPlacements) {
-        whereConditions.push({
-          status: BannerStatus.ACTIVE,
-          placement: p,
-          shop: shopConditions,
-        });
-      }
-    } else {
-      // Sin filtro de placement → retornar todos (backwards compatible)
-      whereConditions.push({
-        status: BannerStatus.ACTIVE,
-        shop: shopConditions,
+    // Filter by placement
+    if (targetPlacements.length > 0) {
+      qb.andWhere('banner.placement IN (:...placements)', {
+        placements: targetPlacements,
       });
     }
 
-    const banners = await this.bannerRepository.find({
-      where: whereConditions,
-      relations: ['shop'],
-      order: { priority: 'DESC', createdAt: 'DESC' },
-    });
+    // Filter by targetLocations using jsonb containment (@>)
+    // This checks if the banner's targetLocations array contains the user's location
+    qb.andWhere(
+      `banner."targetLocations" @> :loc::jsonb`,
+      { loc: JSON.stringify([{ province, city }]) },
+    );
 
-    // Filtro defensivo post-query: garantizar que nunca se escapen banners del tipo incorrecto
-    return banners.filter(b => b.shop?.type === targetShopType);
+    // Filter by shop type (defensive: ensure banner's shop matches viewer's target type)
+    qb.andWhere('shop.type = :shopType', { shopType: targetShopType });
+
+    // Order by priority (higher first), then by creation date
+    qb.orderBy('banner.priority', 'DESC')
+      .addOrderBy('banner.createdAt', 'DESC');
+
+    return qb.getMany();
   }
 
   /**
@@ -384,6 +407,10 @@ export class BannersService {
     banner.priority = approveBannerDto.priority || 0;
     if (approveBannerDto.displayDuration) {
       banner.displayDuration = approveBannerDto.displayDuration;
+    }
+    // Si el admin envía targetLocations al aprobar, usarlos; si no, mantener los existentes
+    if (approveBannerDto.targetLocations) {
+      banner.targetLocations = approveBannerDto.targetLocations;
     }
 
     const updatedBanner = await this.bannerRepository.save(banner);

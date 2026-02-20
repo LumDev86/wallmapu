@@ -1,6 +1,15 @@
-import { IsString, IsOptional, IsInt, Min } from 'class-validator';
+import {
+  IsString,
+  IsOptional,
+  IsInt,
+  IsArray,
+  ArrayMinSize,
+  ValidateNested,
+  Min,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
+import { TargetLocationDto } from './target-location.dto';
 
 export class ApproveBannerDto {
   @ApiProperty({
@@ -41,4 +50,19 @@ export class ApproveBannerDto {
   @Min(2)
   @Transform(({ value }) => parseInt(value, 10))
   displayDuration?: number;
+
+  @ApiPropertyOptional({
+    example: [{ province: 'Entre Rios', city: 'Concepcion del Uruguay' }],
+    description:
+      'Ubicaciones destino del banner (opcional, si no se envia se mantienen las existentes)',
+    type: [TargetLocationDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1, {
+    message: 'Debe especificar al menos una ubicacion destino',
+  })
+  @ValidateNested({ each: true })
+  @Type(() => TargetLocationDto)
+  targetLocations?: TargetLocationDto[];
 }

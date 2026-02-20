@@ -3,13 +3,17 @@ import {
   IsOptional,
   IsInt,
   IsEnum,
+  IsArray,
+  ArrayMinSize,
+  ValidateNested,
   Min,
   MinLength,
   MaxLength,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { BannerPlacement } from '../entities/banner.entity';
+import { TargetLocationDto } from './target-location.dto';
 
 export class UpdateBannerAdminDto {
   @ApiPropertyOptional({
@@ -83,4 +87,18 @@ export class UpdateBannerAdminDto {
   @IsOptional()
   @IsEnum(BannerPlacement)
   placement?: BannerPlacement;
+
+  @ApiPropertyOptional({
+    example: [{ province: 'Entre Rios', city: 'Concepcion del Uruguay' }],
+    description: 'Ubicaciones destino donde se mostrara el banner',
+    type: [TargetLocationDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1, {
+    message: 'Debe especificar al menos una ubicacion destino',
+  })
+  @ValidateNested({ each: true })
+  @Type(() => TargetLocationDto)
+  targetLocations?: TargetLocationDto[];
 }

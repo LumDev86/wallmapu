@@ -151,6 +151,7 @@ export class ShopsController {
   }
 
   @Get(':id')
+  @UseGuards(JwtAuthOptionalGuard)
   @ApiOperation({
     summary: 'Obtener detalle de un local con sus productos paginados | Get shop details with paginated products',
     description: `
@@ -178,8 +179,9 @@ export class ShopsController {
     @Param('id') id: string,
     @Query('page') page?: number,
     @Query('limit') limit?: number,
+    @CurrentUser() user?: User | null,
   ) {
-    return this.shopsService.findOne(id, page, limit);
+    return this.shopsService.findOne(id, page, limit, user);
   }
 
   @Patch(':id')

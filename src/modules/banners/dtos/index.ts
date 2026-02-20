@@ -4,3 +4,4 @@ export * from './reject-banner.dto';
 export * from './filter-banners.dto';
 export * from './create-banner-admin.dto';
 export * from './update-banner-admin.dto';
+export * from './target-location.dto';

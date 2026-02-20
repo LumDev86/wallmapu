@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -10,10 +10,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Banner } from "@/services/api";
+import { Banner, TargetLocation } from "@/services/api";
 import { Loader2, CheckCircle, Store, User, Upload, X, Image } from "lucide-react";
 import { useApproveBanner } from "@/hooks/useBanners";
 import { uploadBannerImage } from "@/services/supabase";
+import { LocationTargetSelector } from "./LocationTargetSelector";
 
 interface BannerApprovalModalProps {
   banner: Banner | null;
@@ -25,11 +26,21 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [linkUrl, setLinkUrl] = useState("");
   const [priority, setPriority] = useState("0");
+  const [targetLocations, setTargetLocations] = useState<TargetLocation[]>(
+    banner?.targetLocations || []
+  );
   const [uploading, setUploading] = useState(false);
   const [useExistingImage, setUseExistingImage] = useState(true); // Usar imagen del usuario por defecto
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const approveMutation = useApproveBanner();
+
+  // Sync targetLocations when banner changes
+  useEffect(() => {
+    if (banner) {
+      setTargetLocations(banner.targetLocations || []);
+    }
+  }, [banner]);
 
   // Verificar si el banner ya tiene imagen subida por el usuario
   const hasUserImage = !!banner?.imageUrl;
@@ -92,6 +103,7 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
             imageUrl: finalImageUrl,
             linkUrl: linkUrl.trim() || undefined,
             priority: parseInt(priority) || 0,
+            targetLocations: targetLocations.length > 0 ? targetLocations : undefined,
           },
         },
         {
@@ -100,6 +112,7 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
             setImagePreview(null);
             setLinkUrl("");
             setPriority("0");
+            setTargetLocations([]);
             setUseExistingImage(true);
             onClose();
           },
@@ -275,6 +288,12 @@ export function BannerApprovalModal({ banner, onClose }: BannerApprovalModalProp
                   Mayor número = aparece primero en el carrusel
                 </p>
               </div>
+
+              {/* Ubicaciones destino */}
+              <LocationTargetSelector
+                value={targetLocations}
+                onChange={setTargetLocations}
+              />
             </div>
           </div>
         )}

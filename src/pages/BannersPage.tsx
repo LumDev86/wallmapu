@@ -65,9 +65,16 @@ const statusColors: Record<string, string> = {
   inactive: "bg-gray-100 text-gray-800",
 };
 
+const placementLabels: Record<string, string> = {
+  home: "Inicio",
+  map: "Mapa",
+  both: "Ambos",
+};
+
 export default function BannersPage() {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [placementFilter, setPlacementFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
 
   // Modales
@@ -83,6 +90,7 @@ export default function BannersPage() {
   const { data, isLoading } = useBanners({
     search: search || undefined,
     status: statusFilter && statusFilter !== "all" ? statusFilter : undefined,
+    placement: placementFilter && placementFilter !== "all" ? placementFilter : undefined,
     page: currentPage,
     limit: ITEMS_PER_PAGE,
   });
@@ -124,7 +132,7 @@ export default function BannersPage() {
           <div>
             <h2 className="text-2xl font-bold text-foreground">Banners Publicitarios</h2>
             <p className="text-muted-foreground">
-              Gestiona los banners publicitarios del Home
+              Gestiona los banners publicitarios de la app
             </p>
           </div>
           <Button onClick={() => setShowCreateModal(true)}>
@@ -168,6 +176,23 @@ export default function BannersPage() {
               <SelectItem value="inactive">Inactivos</SelectItem>
             </SelectContent>
           </Select>
+          <Select
+            value={placementFilter}
+            onValueChange={(value) => {
+              setPlacementFilter(value);
+              setCurrentPage(1);
+            }}
+          >
+            <SelectTrigger className="w-full sm:w-[180px]">
+              <SelectValue placeholder="Filtrar por ubicacion" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Todas las ubicaciones</SelectItem>
+              <SelectItem value="home">Inicio (Home)</SelectItem>
+              <SelectItem value="map">Mapa</SelectItem>
+              <SelectItem value="both">Ambos</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         {/* Table */}
@@ -178,6 +203,8 @@ export default function BannersPage() {
                 <TableHead className="w-[60px]">Imagen</TableHead>
                 <TableHead>Título</TableHead>
                 <TableHead>Tienda</TableHead>
+                <TableHead>Ubicacion</TableHead>
+                <TableHead>Ciudades destino</TableHead>
                 <TableHead>Estado</TableHead>
                 <TableHead>Fecha</TableHead>
                 <TableHead className="text-right">Acciones</TableHead>
@@ -186,13 +213,13 @@ export default function BannersPage() {
             <TableBody>
               {isLoading ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-10">
+                  <TableCell colSpan={8} className="text-center py-10">
                     <Loader2 className="h-6 w-6 animate-spin mx-auto" />
                   </TableCell>
                 </TableRow>
               ) : banners.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
+                  <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
                     No se encontraron banners
                   </TableCell>
                 </TableRow>
@@ -235,6 +262,27 @@ export default function BannersPage() {
                         <p className="text-xs text-muted-foreground">
                           {banner.user?.name || "-"}
                         </p>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <span className="text-xs px-2 py-1 rounded bg-blue-50 text-blue-700 dark:bg-blue-900 dark:text-blue-300">
+                        {placementLabels[banner.placement] || "Inicio"}
+                      </span>
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex flex-wrap gap-1 max-w-[200px]">
+                        {banner.targetLocations?.length > 0 ? (
+                          banner.targetLocations.map((loc, i) => (
+                            <span
+                              key={i}
+                              className="text-xs px-1.5 py-0.5 rounded bg-purple-50 text-purple-700 dark:bg-purple-900 dark:text-purple-300"
+                            >
+                              {loc.city}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-muted-foreground">-</span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell>

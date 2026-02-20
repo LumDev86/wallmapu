@@ -11,10 +11,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Loader2, Save, Upload, X } from "lucide-react";
 import { useUpdateBanner } from "@/hooks/useBanners";
 import { uploadBannerImage } from "@/services/supabase";
-import type { Banner } from "@/services/api";
+import type { Banner, TargetLocation } from "@/services/api";
+import { LocationTargetSelector } from "./LocationTargetSelector";
 
 interface BannerEditModalProps {
   banner: Banner | null;
@@ -27,6 +35,8 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
   const [linkUrl, setLinkUrl] = useState("");
   const [priority, setPriority] = useState("0");
   const [displayDuration, setDisplayDuration] = useState("5");
+  const [placement, setPlacement] = useState<"home" | "map" | "both">("home");
+  const [targetLocations, setTargetLocations] = useState<TargetLocation[]>([]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -42,6 +52,8 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
       setLinkUrl(banner.linkUrl || "");
       setPriority(String(banner.priority || 0));
       setDisplayDuration(String((banner as any).displayDuration || 5));
+      setPlacement(banner.placement || "home");
+      setTargetLocations(banner.targetLocations || []);
       setImageFile(null);
       setImagePreview(null);
     }
@@ -94,6 +106,8 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
         linkUrl: linkUrl.trim() || undefined,
         priority: parseInt(priority) || 0,
         displayDuration: parseInt(displayDuration) || 5,
+        placement,
+        targetLocations,
       };
 
       if (imageUrl) {
@@ -137,6 +151,30 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
                 )}
               </div>
             </div>
+
+            {/* Ubicacion */}
+            <div className="space-y-2">
+              <Label>Ubicacion</Label>
+              <Select value={placement} onValueChange={(v: "home" | "map" | "both") => setPlacement(v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Seleccionar ubicacion" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="home">Inicio (Home)</SelectItem>
+                  <SelectItem value="map">Mapa</SelectItem>
+                  <SelectItem value="both">Ambos</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                Donde se mostrara el banner en la app
+              </p>
+            </div>
+
+            {/* Ubicaciones destino */}
+            <LocationTargetSelector
+              value={targetLocations}
+              onChange={setTargetLocations}
+            />
 
             {/* Titulo */}
             <div className="space-y-2">

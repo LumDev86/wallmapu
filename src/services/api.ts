@@ -150,6 +150,11 @@ export interface Shop {
   owner?: { id: string; name: string; email: string };
 }
 
+export interface TargetLocation {
+  province: string;
+  city: string;
+}
+
 export interface Banner {
   id: string;
   title: string;
@@ -163,6 +168,7 @@ export interface Banner {
   rejectedReason?: string;
   userId: string;
   shopId: string;
+  targetLocations: TargetLocation[];
   createdAt: string;
   updatedAt: string;
   user?: User;
@@ -551,7 +557,8 @@ export interface CreateBannerData {
   priority?: number;
   displayDuration?: number;
   placement?: 'home' | 'map' | 'both';
-  shopId: string;
+  shopId?: string;
+  targetLocations: TargetLocation[];
 }
 
 export const bannersAPI = {
@@ -598,6 +605,7 @@ export const bannersAPI = {
     imageUrl: string;
     linkUrl?: string;
     priority?: number;
+    targetLocations?: TargetLocation[];
   }): Promise<{ message: string; banner: Banner }> => {
     return fetchAPI(`/banners/${id}/approve`, {
       method: 'PATCH',

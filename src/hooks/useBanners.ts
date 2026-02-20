@@ -5,6 +5,7 @@ import { toast } from "@/hooks/use-toast";
 interface UseBannersFilters {
   status?: string;
   search?: string;
+  placement?: string;
   page?: number;
   limit?: number;
 }

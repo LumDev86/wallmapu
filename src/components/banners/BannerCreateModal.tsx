@@ -11,10 +11,24 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Plus, Upload, X, Search } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Loader2, Plus, Upload, X, Search, HelpCircle } from "lucide-react";
 import { useCreateBanner, useShops } from "@/hooks/useBanners";
 import { uploadBannerImage } from "@/services/supabase";
-import type { Shop } from "@/services/api";
+import type { Shop, TargetLocation } from "@/services/api";
+import { LocationTargetSelector } from "./LocationTargetSelector";
 
 interface BannerCreateModalProps {
   open: boolean;
@@ -27,9 +41,12 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
   const [linkUrl, setLinkUrl] = useState("");
   const [priority, setPriority] = useState("0");
   const [displayDuration, setDisplayDuration] = useState("5");
+  const [placement, setPlacement] = useState<"home" | "map" | "both">("home");
+  const [linkToShop, setLinkToShop] = useState(true);
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
   const [shopSearch, setShopSearch] = useState("");
   const [showShopList, setShowShopList] = useState(false);
+  const [targetLocations, setTargetLocations] = useState<TargetLocation[]>([]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -74,6 +91,10 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
     setSelectedShop(shop);
     setShopSearch("");
     setShowShopList(false);
+    // Auto-populate targetLocations with the shop's location
+    if (shop.province && shop.city && targetLocations.length === 0) {
+      setTargetLocations([{ province: shop.province, city: shop.city }]);
+    }
   };
 
   const resetForm = () => {
@@ -82,9 +103,12 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
     setLinkUrl("");
     setPriority("0");
     setDisplayDuration("5");
+    setPlacement("home");
+    setLinkToShop(true);
     setSelectedShop(null);
     setShopSearch("");
     setShowShopList(false);
+    setTargetLocations([]);
     setImageFile(null);
     setImagePreview(null);
     setUploading(false);
@@ -94,13 +118,16 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
   };
 
   const handleSubmit = async () => {
-    if (!selectedShop || !imageFile || !title.trim()) return;
+    if (!imageFile || !title.trim()) return;
+    if (linkToShop && !selectedShop) return;
+    if (targetLocations.length === 0) return;
 
     try {
       setUploading(true);
 
-      // Upload image to Supabase
-      const imageUrl = await uploadBannerImage(imageFile, selectedShop.id);
+      // Upload image to Supabase (use shopId if linked, otherwise 'general')
+      const uploadShopId = linkToShop && selectedShop ? selectedShop.id : "general";
+      const imageUrl = await uploadBannerImage(imageFile, uploadShopId);
 
       // Create banner via API
       createMutation.mutate(
@@ -111,7 +138,9 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
           linkUrl: linkUrl.trim() || undefined,
           priority: parseInt(priority) || 0,
           displayDuration: parseInt(displayDuration) || 5,
-          shopId: selectedShop.id,
+          placement,
+          shopId: linkToShop && selectedShop ? selectedShop.id : undefined,
+          targetLocations,
         },
         {
           onSuccess: () => {
@@ -128,7 +157,7 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
   };
 
   const isSubmitting = uploading || createMutation.isPending;
-  const canSubmit = title.trim() && selectedShop && imageFile && !isSubmitting;
+  const canSubmit = title.trim() && imageFile && !isSubmitting && (!linkToShop || selectedShop) && targetLocations.length > 0;
 
   return (
     <Dialog
@@ -142,9 +171,19 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
     >
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Crear Banner</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            Crear Banner
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <HelpCircle className="h-4 w-4 text-muted-foreground cursor-help" />
+              </TooltipTrigger>
+              <TooltipContent side="right" className="max-w-xs">
+                <p>Los banners son imagenes publicitarias que se muestran en el carrusel de la app mobile. Pueden estar vinculados a una tienda especifica o ser banners generales (promociones, eventos, etc.).</p>
+              </TooltipContent>
+            </Tooltip>
+          </DialogTitle>
           <DialogDescription>
-            Crea un banner publicitario para mostrar en el Home de la app
+            Crea un banner publicitario para mostrar en la app
           </DialogDescription>
         </DialogHeader>
 
@@ -161,6 +200,31 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
             />
           </div>
 
+          {/* Ubicacion */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label>Ubicacion</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="right" className="max-w-xs">
+                  <p><strong>Inicio:</strong> Se muestra en el carrusel de la pantalla principal.<br/><strong>Mapa:</strong> Se muestra en la vista del mapa.<br/><strong>Ambos:</strong> Se muestra en ambas ubicaciones.</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <Select value={placement} onValueChange={(v: "home" | "map" | "both") => setPlacement(v)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Seleccionar ubicacion" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="home">Inicio (Home)</SelectItem>
+                <SelectItem value="map">Mapa</SelectItem>
+                <SelectItem value="both">Ambos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
           {/* Descripcion */}
           <div className="space-y-2">
             <Label htmlFor="description">Descripcion</Label>
@@ -174,7 +238,34 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
             />
           </div>
 
-          {/* Tienda */}
+          {/* Toggle vincular tienda */}
+          <div className="flex items-center justify-between rounded-lg border p-3">
+            <div className="flex items-center gap-2">
+              <Label htmlFor="linkToShop" className="cursor-pointer">Vincular a una tienda</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="right" className="max-w-xs">
+                  <p>Si activas esta opcion, el banner se asocia a una tienda especifica. Si lo desactivas, se crea como banner general (ej: promociones de la plataforma, eventos, etc.).</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <Switch
+              id="linkToShop"
+              checked={linkToShop}
+              onCheckedChange={(checked) => {
+                setLinkToShop(checked);
+                if (!checked) {
+                  setSelectedShop(null);
+                  setShopSearch("");
+                }
+              }}
+            />
+          </div>
+
+          {/* Tienda (solo si linkToShop) */}
+          {linkToShop && (
           <div className="space-y-2">
             <Label>Tienda *</Label>
             {selectedShop ? (
@@ -242,6 +333,13 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
               </div>
             )}
           </div>
+          )}
+
+          {/* Ubicaciones destino */}
+          <LocationTargetSelector
+            value={targetLocations}
+            onChange={setTargetLocations}
+          />
 
           {/* Imagen */}
           <div className="space-y-2">
@@ -289,7 +387,17 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
 
           {/* Link URL */}
           <div className="space-y-2">
-            <Label htmlFor="linkUrl">URL de destino (opcional)</Label>
+            <div className="flex items-center gap-2">
+              <Label htmlFor="linkUrl">URL de destino (opcional)</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="right" className="max-w-xs">
+                  <p>URL externa a la que se redirigira al usuario cuando toque el banner. Puede ser un sitio web, una promocion, redes sociales, etc. Si el banner esta vinculado a una tienda, al tocarlo se abrira la tienda en la app.</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
             <Input
               id="linkUrl"
               value={linkUrl}

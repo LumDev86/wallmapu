@@ -7,18 +7,19 @@ import {
   ActivityIndicator,
   ScrollView,
   Image,
+  ImageBackground,
   Alert,
-  TextInput,
-  Keyboard,
   Animated,
   PanResponder,
   Dimensions,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 
-const { height: SCREEN_HEIGHT } = Dimensions.get('window');
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const BOTTOM_SHEET_MAX_HEIGHT = SCREEN_HEIGHT * 0.5;
 const BOTTOM_SHEET_MIN_HEIGHT = 90;
 const BOTTOM_SHEET_MID_HEIGHT = 200;
+const MAP_BANNER_GAP_CONST = 12;
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -33,9 +34,9 @@ import {
   SEARCH_RADIUS_KM,
   MAP_ANIMATION_DURATION
 } from '../constants/map';
-import { shopService } from '../services/api';
+import { shopService, bannerService } from '../services/api';
 import { Shop } from '../types/product.types';
-import { PlacePrediction } from '../types/location.types';
+import { Banner } from '../types/banner.types';
 import MapComponent from '../components/MapComponent';
 
 
@@ -46,11 +47,6 @@ interface ShopWithDistance extends Shop {
   isOpenNow?: boolean;
 }
 
-interface UnifiedSearchResults {
-  shops: ShopWithDistance[];
-  places: PlacePrediction[];
-}
-
 const MapScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const { user, hasActiveSubscription } = useAuth();
@@ -59,6 +55,7 @@ const MapScreen = () => {
   // Solo los mayoristas NO deben ver el carrito (solo venden)
   // Los minoristas SÍ pueden comprar (de mayoristas)
   const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
+  const isRetailer = user?.role === 'retailer';
 
   const [shops, setShops] = useState<ShopWithDistance[]>([]);
   const [loading, setLoading] = useState(false); // No mostrar loading inicialmente
@@ -86,17 +83,23 @@ const MapScreen = () => {
     return undefined;
   });
   const [initialRegionSet, setInitialRegionSet] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<UnifiedSearchResults>({ shops: [], places: [] });
-  const [showSearchResults, setShowSearchResults] = useState(false);
-  const [searchLoading, setSearchLoading] = useState(false);
+  const mapReady = useRef(false);
   const [updatingLocation, setUpdatingLocation] = useState(false);
   const [currentAddress, setCurrentAddress] = useState<string | null>(null);
   const [userHasShop, setUserHasShop] = useState(false);
   const [userShopCategory, setUserShopCategory] = useState<string | undefined>(undefined);
   const [myShop, setMyShop] = useState<Shop | null>(null);
   const mapRef = useRef<any>(null);
-  const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Banner overlay state
+  const [mapBanners, setMapBanners] = useState<Banner[]>([]);
+  const [currentBannerIndex, setCurrentBannerIndex] = useState(0);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
+  const bannerScrollRef = useRef<ScrollView>(null);
+
+  const MAP_BANNER_WIDTH = SCREEN_WIDTH - 32;
+  const MAP_BANNER_GAP = MAP_BANNER_GAP_CONST;
+  const MAP_BANNER_SNAP = MAP_BANNER_WIDTH + MAP_BANNER_GAP;
 
   // Obtener información de la tienda del usuario si es minorista o mayorista
   useEffect(() => {
@@ -130,6 +133,59 @@ const MapScreen = () => {
 
   // Lista de tiendas incluyendo la propia (si existe)
   const allShops = myShop ? [myShop, ...shops.filter(s => s.id !== myShop.id)] : shops;
+
+  // Fetch map banners (with user's province/city for geo-targeting)
+  useEffect(() => {
+    const fetchMapBanners = async () => {
+      try {
+        const viewerRole = user?.role || 'client';
+        const banners = await bannerService.getActiveBanners(
+          viewerRole,
+          'map',
+          user?.province || undefined,
+          user?.city || undefined,
+        );
+        setMapBanners(banners);
+      } catch (error) {
+        console.log('No se pudieron cargar banners del mapa:', error);
+        setMapBanners([]);
+      }
+    };
+    fetchMapBanners();
+  }, [user?.role, user?.province, user?.city]);
+
+  // Auto-play banner carousel
+  useEffect(() => {
+    if (mapBanners.length <= 1 || bannerDismissed) return;
+
+    const currentBanner = mapBanners[currentBannerIndex];
+    const rawDuration = Number(currentBanner?.displayDuration) || 5;
+    const duration = Math.max(2, Math.min(30, rawDuration)) * 1000;
+
+    const timeout = setTimeout(() => {
+      const nextIndex = (currentBannerIndex + 1) % mapBanners.length;
+      bannerScrollRef.current?.scrollTo({
+        x: nextIndex * MAP_BANNER_SNAP,
+        animated: true,
+      });
+      setCurrentBannerIndex(nextIndex);
+    }, duration);
+
+    return () => clearTimeout(timeout);
+  }, [mapBanners.length, currentBannerIndex, bannerDismissed]);
+
+  const handleMapBannerScroll = (event: any) => {
+    const scrollPosition = event.nativeEvent.contentOffset.x;
+    const index = Math.round(scrollPosition / MAP_BANNER_SNAP);
+    setCurrentBannerIndex(index);
+  };
+
+  const handleMapBannerPress = (banner: Banner) => {
+    const shopId = banner.shopId || banner.linkUrl?.match(/shop\/([a-zA-Z0-9-]+)/)?.[1];
+    if (shopId) {
+      navigation.navigate('ShopDetail', { shopId });
+    }
+  };
 
   // Bottom Sheet Animation
   const bottomSheetHeight = useRef(new Animated.Value(BOTTOM_SHEET_MID_HEIGHT)).current;
@@ -260,19 +316,35 @@ const MapScreen = () => {
     }, [deviceLocation])
   );
 
-  // Establecer la región del mapa cuando se obtiene la ubicación (solo la primera vez)
+  // Animar el mapa a la ubicación del usuario cuando se obtiene el GPS
   useEffect(() => {
     if (deviceLocation && !initialRegionSet) {
       console.log('🗺️ MapScreen - Setting initial region with zoom:', MAP_ZOOM.default);
-      setMapRegion({
+      const region = {
         latitude: deviceLocation.coords.latitude,
         longitude: deviceLocation.coords.longitude,
         latitudeDelta: MAP_ZOOM.default,
         longitudeDelta: MAP_ZOOM.default,
-      });
+      };
+      setMapRegion(region);
       setInitialRegionSet(true);
+      if (mapRef.current && mapReady.current) {
+        mapRef.current.animateToRegion(region, 600);
+      }
     }
   }, [deviceLocation, initialRegionSet]);
+
+  const handleMapReady = useCallback(() => {
+    mapReady.current = true;
+    if (deviceLocation) {
+      mapRef.current?.animateToRegion({
+        latitude: deviceLocation.coords.latitude,
+        longitude: deviceLocation.coords.longitude,
+        latitudeDelta: MAP_ZOOM.default,
+        longitudeDelta: MAP_ZOOM.default,
+      }, 600);
+    }
+  }, [deviceLocation]);
 
   // Reverse geocoding cuando cambia la ubicación del dispositivo
   useEffect(() => {
@@ -439,125 +511,6 @@ const MapScreen = () => {
     }
   };
 
-  // Búsqueda unificada: tiendas + ubicaciones
-  const performUnifiedSearch = async (query: string) => {
-    if (query.length < 2) {
-      setSearchResults({ shops: [], places: [] });
-      setShowSearchResults(false);
-      return;
-    }
-
-    setSearchLoading(true);
-
-    try {
-      // Buscar tiendas localmente (filtrar del array de shops)
-      const queryLower = query.toLowerCase().trim();
-      const matchingShops = shops.filter(shop =>
-        shop.name.toLowerCase().includes(queryLower) ||
-        shop.address?.toLowerCase().includes(queryLower) ||
-        shop.city?.toLowerCase().includes(queryLower)
-      ).slice(0, 5); // Máximo 5 tiendas
-
-      // Buscar ubicaciones con Google Places (en paralelo)
-      let matchingPlaces: PlacePrediction[] = [];
-      try {
-        const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
-        if (apiKey) {
-          const response = await fetch(
-            `https://maps.googleapis.com/maps/api/place/autocomplete/json?input=${encodeURIComponent(
-              query
-            )}&key=${apiKey}&language=es&components=country:ar`
-          );
-          const data = await response.json();
-          if (data.status === 'OK' && data.predictions) {
-            matchingPlaces = data.predictions.slice(0, 3); // Máximo 3 ubicaciones
-          }
-        }
-      } catch (placeError) {
-        console.log('Error buscando lugares:', placeError);
-      }
-
-      setSearchResults({
-        shops: matchingShops,
-        places: matchingPlaces,
-      });
-      setShowSearchResults(matchingShops.length > 0 || matchingPlaces.length > 0);
-    } catch (error) {
-      console.error('Error en búsqueda unificada:', error);
-      setSearchResults({ shops: [], places: [] });
-      setShowSearchResults(false);
-    } finally {
-      setSearchLoading(false);
-    }
-  };
-
-  // Seleccionar tienda de los resultados
-  const handleShopSelect = (shop: ShopWithDistance) => {
-    setSearchQuery(shop.name);
-    setShowSearchResults(false);
-    setSearchResults({ shops: [], places: [] });
-    Keyboard.dismiss();
-    centerOnShop(shop);
-  };
-
-  // Seleccionar ubicación de los resultados
-  const handlePlaceSelect = async (placeId: string, description: string) => {
-    setSearchQuery(description);
-    setShowSearchResults(false);
-    setSearchResults({ shops: [], places: [] });
-    Keyboard.dismiss();
-
-    try {
-      const apiKey = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
-      const response = await fetch(
-        `https://maps.googleapis.com/maps/api/place/details/json?place_id=${placeId}&key=${apiKey}&language=es`
-      );
-      const data = await response.json();
-
-      if (data.status === 'OK' && data.result?.geometry?.location) {
-        const { lat, lng } = data.result.geometry.location;
-
-        const newRegion = {
-          latitude: lat,
-          longitude: lng,
-          latitudeDelta: MAP_ZOOM.far,
-          longitudeDelta: MAP_ZOOM.far,
-        };
-
-        if (mapRef.current ) {
-          mapRef.current.animateToRegion(newRegion, MAP_ANIMATION_DURATION.slow);
-        }
-      } else {
-        Alert.alert('Error', 'No se pudo obtener la ubicación del lugar seleccionado');
-      }
-    } catch (error) {
-      console.error('Error al obtener detalles del lugar:', error);
-      Alert.alert('Error', 'Error al obtener la ubicación');
-    }
-  };
-
-  // Efecto para búsqueda con debounce
-  useEffect(() => {
-    if (searchTimeoutRef.current) {
-      clearTimeout(searchTimeoutRef.current);
-    }
-
-    if (searchQuery.trim()) {
-      searchTimeoutRef.current = setTimeout(() => {
-        performUnifiedSearch(searchQuery);
-      }, 300); // 300ms debounce para búsqueda más rápida
-    } else {
-      setSearchResults({ shops: [], places: [] });
-      setShowSearchResults(false);
-    }
-
-    return () => {
-      if (searchTimeoutRef.current) {
-        clearTimeout(searchTimeoutRef.current);
-      }
-    };
-  }, [searchQuery, shops]);
-
   // El mapa se muestra inmediatamente, las tiendas se cargan en segundo plano
 
   // Centrar mapa en tienda seleccionada
@@ -589,18 +542,16 @@ const MapScreen = () => {
           userShopCategory={undefined}
           myShopId={myShop?.id || null}
           initialRegion={{
-            latitude: deviceLocation?.coords.latitude || (typeof user?.latitude === 'string' ? parseFloat(user.latitude) : (user?.latitude || FALLBACK_COORDINATES.latitude)),
-            longitude: deviceLocation?.coords.longitude || (typeof user?.longitude === 'string' ? parseFloat(user.longitude) : (user?.longitude || FALLBACK_COORDINATES.longitude)),
+            latitude: user?.latitude
+              ? (typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude)
+              : FALLBACK_COORDINATES.latitude,
+            longitude: user?.longitude
+              ? (typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude)
+              : FALLBACK_COORDINATES.longitude,
             latitudeDelta: MAP_ZOOM.default,
             longitudeDelta: MAP_ZOOM.default,
           }}
-          region={mapRegion}
-          onRegionChangeComplete={(region) => {
-            // Permitir que el usuario mueva el mapa libremente después de la región inicial
-            if (initialRegionSet) {
-              setMapRegion(undefined);
-            }
-          }}
+          onMapReady={handleMapReady}
           style={styles.fullMap}
           onShopPress={(shop) => navigation.navigate('ShopDetail', { shopId: shop.id })}
           showCallouts={true}
@@ -646,111 +597,7 @@ const MapScreen = () => {
           )}
         </View>
 
-        {/* Buscador flotante */}
-        <View style={styles.floatingSearchWrapper}>
-          <View style={styles.searchContainer}>
-            <Ionicons name="search-outline" size={20} color="#999" style={styles.searchIcon} />
-            <TextInput
-              style={styles.searchInput}
-              placeholder="Buscar tiendas o ubicaciones..."
-              placeholderTextColor="#999"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-            {searchLoading && (
-              <ActivityIndicator size="small" color={COLORS.primary} style={styles.searchLoader} />
-            )}
-            {searchQuery.length > 0 && (
-              <TouchableOpacity
-                onPress={() => {
-                  setSearchQuery('');
-                  setSearchResults({ shops: [], places: [] });
-                  setShowSearchResults(false);
-                }}
-                style={styles.clearButton}
-              >
-                <Ionicons name="close-circle" size={20} color="#999" />
-              </TouchableOpacity>
-            )}
-          </View>
-
-          {/* Resultados de búsqueda unificada */}
-          {showSearchResults && (
-            <ScrollView
-              style={styles.suggestionsContainer}
-              keyboardShouldPersistTaps="handled"
-              nestedScrollEnabled
-            >
-              {/* Sección: Tiendas */}
-              {searchResults.shops.length > 0 && (
-                <View>
-                  <View style={styles.searchSectionHeader}>
-                    <Ionicons name="storefront" size={16} color={COLORS.primary} />
-                    <Text style={styles.searchSectionTitle}>TIENDAS</Text>
-                  </View>
-                  {searchResults.shops.map((shop) => (
-                    <TouchableOpacity
-                      key={shop.id}
-                      style={styles.suggestionItem}
-                      onPress={() => handleShopSelect(shop)}
-                    >
-                      <View style={styles.shopSearchIcon}>
-                        <Ionicons name="storefront" size={18} color="#fff" />
-                      </View>
-                      <View style={styles.suggestionTextContainer}>
-                        <Text style={styles.suggestionMainText}>{shop.name}</Text>
-                        <Text style={styles.suggestionSecondaryText}>
-                          {`${shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}${shop.distance !== undefined ? ` · ${shop.distance} km` : ''}${shop.city ? ` · ${shop.city}` : ''}`}
-                        </Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={20} color="#ccc" />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              {/* Sección: Ubicaciones */}
-              {searchResults.places.length > 0 && (
-                <View>
-                  <View style={styles.searchSectionHeader}>
-                    <Ionicons name="location" size={16} color="#FF6B35" />
-                    <Text style={styles.searchSectionTitle}>UBICACIONES</Text>
-                  </View>
-                  {searchResults.places.map((place) => (
-                    <TouchableOpacity
-                      key={place.place_id}
-                      style={styles.suggestionItem}
-                      onPress={() => handlePlaceSelect(place.place_id, place.description)}
-                    >
-                      <View style={styles.placeSearchIcon}>
-                        <Ionicons name="location" size={18} color="#fff" />
-                      </View>
-                      <View style={styles.suggestionTextContainer}>
-                        <Text style={styles.suggestionMainText}>
-                          {place.structured_formatting.main_text}
-                        </Text>
-                        <Text style={styles.suggestionSecondaryText}>
-                          {place.structured_formatting.secondary_text}
-                        </Text>
-                      </View>
-                      <Ionicons name="chevron-forward" size={20} color="#ccc" />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              {/* Sin resultados */}
-              {searchResults.shops.length === 0 && searchResults.places.length === 0 && searchQuery.length >= 2 && !searchLoading && (
-                <View style={styles.noResultsContainer}>
-                  <Ionicons name="search-outline" size={32} color="#ccc" />
-                  <Text style={styles.noResultsText}>No se encontraron resultados</Text>
-                </View>
-              )}
-            </ScrollView>
-          )}
-        </View>
+        {/* Buscador flotante removido */}
 
         {/* Botón Mi ubicación */}
         <TouchableOpacity
@@ -815,6 +662,92 @@ const MapScreen = () => {
         </TouchableOpacity>
       </View>
 
+      {/* Banner Overlay Flotante */}
+      {mapBanners.length > 0 && !bannerDismissed && (
+        <View style={styles.bannerOverlay}>
+          {/* Close button */}
+          <TouchableOpacity
+            style={styles.bannerCloseButton}
+            onPress={() => setBannerDismissed(true)}
+            hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          >
+            <Ionicons name="close" size={18} color="#666" />
+          </TouchableOpacity>
+
+          <ScrollView
+            ref={bannerScrollRef}
+            horizontal
+            pagingEnabled
+            showsHorizontalScrollIndicator={false}
+            onScroll={handleMapBannerScroll}
+            scrollEventThrottle={16}
+            decelerationRate="fast"
+            snapToInterval={MAP_BANNER_SNAP}
+            snapToAlignment="center"
+          >
+            {mapBanners.map((banner) => (
+              <TouchableOpacity
+                key={banner.id}
+                activeOpacity={banner.shopId || banner.linkUrl ? 0.8 : 1}
+                onPress={() => handleMapBannerPress(banner)}
+                style={styles.mapBannerItem}
+              >
+                {banner.imageUrl ? (
+                  <ImageBackground
+                    source={{ uri: banner.imageUrl }}
+                    style={styles.mapBannerImage}
+                    imageStyle={{ borderRadius: 12 }}
+                  >
+                    <LinearGradient
+                      colors={['transparent', 'rgba(0,0,0,0.6)']}
+                      style={styles.mapBannerGradient}
+                    >
+                      <Text style={styles.mapBannerTitle} numberOfLines={1}>
+                        {banner.title}
+                      </Text>
+                      {banner.shop?.name && (
+                        <View style={styles.mapBannerShopRow}>
+                          <Ionicons name="storefront" size={10} color="#fff" />
+                          <Text style={styles.mapBannerShopName} numberOfLines={1}>
+                            {banner.shop.name}
+                          </Text>
+                        </View>
+                      )}
+                    </LinearGradient>
+                  </ImageBackground>
+                ) : (
+                  <View style={[styles.mapBannerImage, { backgroundColor: COLORS.primary, borderRadius: 12, justifyContent: 'center', paddingHorizontal: 16 }]}>
+                    <Text style={styles.mapBannerTitle} numberOfLines={1}>
+                      {banner.title}
+                    </Text>
+                    {banner.description && (
+                      <Text style={styles.mapBannerDescription} numberOfLines={1}>
+                        {banner.description}
+                      </Text>
+                    )}
+                  </View>
+                )}
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+
+          {/* Pagination dots */}
+          {mapBanners.length > 1 && (
+            <View style={styles.mapBannerPagination}>
+              {mapBanners.map((_, index) => (
+                <View
+                  key={index}
+                  style={[
+                    styles.mapBannerDot,
+                    index === currentBannerIndex && styles.mapBannerDotActive,
+                  ]}
+                />
+              ))}
+            </View>
+          )}
+        </View>
+      )}
+
       {/* Bottom Sheet Deslizable */}
       <Animated.View
         style={[
@@ -833,9 +766,9 @@ const MapScreen = () => {
           activeOpacity={0.7}
         >
           <View style={styles.sheetTitleContainer}>
-            <Text style={styles.sheetTitle}>Tiendas Cerca de vos</Text>
+            <Text style={styles.sheetTitle}>{isRetailer ? 'Distribuidoras cerca tuyo' : 'Tiendas Cerca tuyo'}</Text>
             <Text style={styles.sheetSubtitle}>
-              {shopsLoading ? 'Cargando...' : `${shops.length} tiendas encontradas`}
+              {shopsLoading ? 'Cargando...' : `${shops.length} ${isRetailer ? 'distribuidoras encontradas' : 'tiendas encontradas'}`}
             </Text>
           </View>
           <Ionicons
@@ -854,7 +787,7 @@ const MapScreen = () => {
           <View style={styles.noLocationContainer}>
             <Ionicons name="storefront-outline" size={48} color="#999" />
             <Text style={styles.noLocationText}>
-              No hay tiendas disponibles en este momento
+              {isRetailer ? 'No hay distribuidoras disponibles en este momento' : 'No hay tiendas disponibles en este momento'}
             </Text>
           </View>
         ) : (
@@ -1019,123 +952,10 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 'bold',
   },
-  // Buscador flotante
-  floatingSearchWrapper: {
-    position: 'absolute',
-    top: 110,
-    left: 16,
-    right: 16,
-    zIndex: 10,
-  },
-  searchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#fff',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderRadius: 12,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 5,
-  },
-  searchIcon: {
-    marginRight: 10,
-  },
-  searchInput: {
-    flex: 1,
-    fontSize: 14,
-    color: COLORS.text,
-  },
-  searchLoader: {
-    marginLeft: 8,
-  },
-  clearButton: {
-    padding: 4,
-    marginLeft: 8,
-  },
-  suggestionsContainer: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    maxHeight: 320,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 5,
-  },
-  searchSectionHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: '#F8F8F8',
-    gap: 8,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E8E8E8',
-  },
-  searchSectionTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#888',
-    letterSpacing: 0.5,
-  },
-  suggestionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 12,
-    paddingHorizontal: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-  },
-  shopSearchIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  placeSearchIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#FF6B35',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  suggestionTextContainer: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  suggestionMainText: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: COLORS.text,
-    marginBottom: 2,
-  },
-  suggestionSecondaryText: {
-    fontSize: 12,
-    color: '#888',
-  },
-  noResultsContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 24,
-  },
-  noResultsText: {
-    marginTop: 8,
-    fontSize: 14,
-    color: '#999',
-  },
   // Botón mi ubicación - Flotante sobre el mapa
   myLocationButton: {
     position: 'absolute',
-    top: 200, // Debajo del header y buscador
+    top: 110,
     right: 16,
     backgroundColor: '#fff',
     width: 48,
@@ -1149,6 +969,87 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
     elevation: 5,
     zIndex: 5,
+  },
+  // Banner Overlay
+  bannerOverlay: {
+    position: 'absolute',
+    bottom: BOTTOM_SHEET_MID_HEIGHT + 12,
+    left: 16,
+    right: 16,
+    zIndex: 15,
+  },
+  bannerCloseButton: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    zIndex: 20,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.15,
+    shadowRadius: 2,
+    elevation: 3,
+  },
+  mapBannerItem: {
+    width: SCREEN_WIDTH - 32,
+    height: 100,
+    marginRight: MAP_BANNER_GAP_CONST,
+  },
+  mapBannerImage: {
+    width: '100%',
+    height: '100%',
+  },
+  mapBannerGradient: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    padding: 12,
+    borderRadius: 12,
+  },
+  mapBannerTitle: {
+    fontSize: 15,
+    fontWeight: 'bold',
+    color: '#fff',
+    textShadowColor: 'rgba(0,0,0,0.4)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+  },
+  mapBannerDescription: {
+    fontSize: 12,
+    color: 'rgba(255,255,255,0.9)',
+    marginTop: 2,
+  },
+  mapBannerShopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginTop: 4,
+  },
+  mapBannerShopName: {
+    fontSize: 11,
+    color: '#fff',
+    fontWeight: '600',
+  },
+  mapBannerPagination: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 8,
+    gap: 6,
+  },
+  mapBannerDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: 'rgba(255,255,255,0.6)',
+  },
+  mapBannerDotActive: {
+    width: 18,
+    backgroundColor: COLORS.primary,
   },
   // Bottom Sheet
   bottomSheet: {

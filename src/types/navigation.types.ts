@@ -26,7 +26,7 @@ export type MainStackParamList = {
   // MyShop: undefined; // Ya no se usa - navegamos directo a ProductListScreen
   CreateShop: undefined;
   EditShop: { shopId: string };
-  CreateProduct: { shopId: string };
+  CreateProduct: { shopId: string; shopType?: string };
   EditProduct: { productId: string };
   ManagePromotionalBanner: { shop: any };
   Subscription: undefined;

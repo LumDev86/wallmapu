@@ -12,6 +12,7 @@ import {
   Platform,
   ScrollView,
   Image,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,6 +31,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
   const [loading, setLoading] = useState(false);
   const { login, loginWithGoogle, clearData } = useAuth();
   const insets = useSafeAreaInsets();
+  const { height: screenHeight } = useWindowDimensions();
+
+  const isSmallScreen = screenHeight < 700;
+  const logoSize = isSmallScreen ? 100 : 140;
 
   const handleLogin = async () => {
     if (!email || !password) {
@@ -87,29 +92,34 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
       style={styles.container}
     >
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          isSmallScreen && styles.scrollContentSmall,
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <View style={styles.logoContainer}>
+        <View style={[styles.logoContainer, isSmallScreen && styles.logoContainerSmall]}>
           <Image
             source={require('../../../assets/images/wallmapu-logo.png')}
-            style={styles.logo}
+            style={{ width: logoSize, height: logoSize }}
             resizeMode="contain"
           />
         </View>
 
-        <Text style={styles.title}>¡Bienvenido a wallmapu!</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, isSmallScreen && styles.titleSmall]}>
+          ¡Bienvenido a wallmapu!
+        </Text>
+        <Text style={[styles.subtitle, isSmallScreen && styles.subtitleSmall]}>
           Todo para tu mascota a un click de distancia.
         </Text>
 
         <View style={styles.form}>
           <Text style={styles.label}>Email</Text>
-          <View style={styles.inputContainer}>
+          <View style={[styles.inputContainer, isSmallScreen && styles.inputContainerSmall]}>
             <Ionicons name="mail-outline" size={20} color="#999" />
             <TextInput
-              style={styles.input}
+              style={[styles.input, isSmallScreen && styles.inputSmall]}
               placeholder="correo@ejemplo.com"
               placeholderTextColor={COLORS.placeholder}
               value={email}
@@ -121,10 +131,10 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           </View>
 
           <Text style={styles.label}>Contraseña</Text>
-          <View style={styles.inputContainer}>
+          <View style={[styles.inputContainer, isSmallScreen && styles.inputContainerSmall]}>
             <Ionicons name="lock-closed-outline" size={20} color="#999" />
             <TextInput
-              style={styles.input}
+              style={[styles.input, isSmallScreen && styles.inputSmall]}
               placeholder="Tu contraseña"
               placeholderTextColor={COLORS.placeholder}
               value={password}
@@ -142,7 +152,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           </View>
 
           <TouchableOpacity
-            style={styles.loginButton}
+            style={[styles.loginButton, isSmallScreen && styles.loginButtonSmall]}
             onPress={handleLogin}
             disabled={loading}
           >
@@ -153,14 +163,14 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
             )}
           </TouchableOpacity>
 
-          <View style={styles.dividerContainer}>
+          <View style={[styles.dividerContainer, isSmallScreen && styles.dividerContainerSmall]}>
             <View style={styles.divider} />
             <Text style={styles.dividerText}>O continúa con</Text>
             <View style={styles.divider} />
           </View>
 
           <TouchableOpacity
-            style={styles.googleButton}
+            style={[styles.googleButton, isSmallScreen && styles.googleButtonSmall]}
             onPress={handleGoogleLogin}
             disabled={loading}
           >
@@ -169,16 +179,18 @@ const LoginScreen: React.FC<LoginScreenProps> = ({ navigation }) => {
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.forgotPassword}
+            style={[styles.forgotPassword, isSmallScreen && styles.forgotPasswordSmall]}
             onPress={() => navigation.navigate('ForgotPassword')}
           >
             <Text style={styles.forgotPasswordText}>¿Olvidaste tu contraseña?</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.clearData} onPress={handleClearData}>
-            <Ionicons name="trash-outline" size={16} color={COLORS.primary} />
-            <Text style={styles.clearDataText}>Limpiar datos guardados</Text>
-          </TouchableOpacity>
+          {__DEV__ && (
+            <TouchableOpacity style={styles.clearData} onPress={handleClearData}>
+              <Ionicons name="trash-outline" size={16} color={COLORS.primary} />
+              <Text style={styles.clearDataText}>Limpiar datos guardados</Text>
+            </TouchableOpacity>
+          )}
         </View>
       </ScrollView>
 
@@ -203,14 +215,18 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 10,
   },
+  scrollContentSmall: {
+    paddingTop: 10,
+    paddingBottom: 5,
+  },
   logoContainer: {
     alignItems: 'center',
     marginTop: 20,
     marginBottom: 16,
   },
-  logo: {
-    width: 140,
-    height: 140,
+  logoContainerSmall: {
+    marginTop: 8,
+    marginBottom: 8,
   },
   title: {
     fontSize: 28,
@@ -219,12 +235,20 @@ const styles = StyleSheet.create({
     color: COLORS.text,
     marginBottom: 10,
   },
+  titleSmall: {
+    fontSize: 24,
+    marginBottom: 4,
+  },
   subtitle: {
     fontSize: 16,
     textAlign: 'center',
     color: COLORS.gray,
     marginBottom: 24,
     paddingHorizontal: 20,
+  },
+  subtitleSmall: {
+    fontSize: 14,
+    marginBottom: 14,
   },
   form: {
     marginBottom: 10,
@@ -245,6 +269,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E0E0E0',
   },
+  inputContainerSmall: {
+    marginBottom: 12,
+  },
   inputIcon: {
     marginRight: 10,
   },
@@ -254,6 +281,9 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.text,
   },
+  inputSmall: {
+    height: 44,
+  },
   loginButton: {
     backgroundColor: COLORS.primary,
     borderRadius: 12,
@@ -261,6 +291,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     marginTop: 10,
+  },
+  loginButtonSmall: {
+    height: 48,
+    marginTop: 4,
   },
   loginButtonText: {
     color: COLORS.white,
@@ -272,6 +306,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginVertical: 20,
+  },
+  dividerContainerSmall: {
+    marginVertical: 12,
   },
   divider: {
     flex: 1,
@@ -294,6 +331,10 @@ const styles = StyleSheet.create({
     borderColor: '#E0E0E0',
     marginBottom: 20,
   },
+  googleButtonSmall: {
+    height: 48,
+    marginBottom: 10,
+  },
   googleButtonText: {
     marginLeft: 12,
     fontSize: 16,
@@ -304,6 +345,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 20,
     paddingVertical: 10,
+  },
+  forgotPasswordSmall: {
+    marginTop: 8,
+    paddingVertical: 6,
   },
   forgotPasswordText: {
     color: COLORS.text,

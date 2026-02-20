@@ -24,11 +24,11 @@ export const ShopCard: React.FC<ShopCardProps> = ({ shop, onPress, distance }) =
         </Text>
         <View style={styles.footer}>
           {distance && <Text style={styles.distance}>{distance}</Text>}
-          {shop.isOpenNow && (
-            <View style={styles.openBadge}>
-              <Text style={styles.openText}>Abierto</Text>
-            </View>
-          )}
+          <View style={[styles.statusBadge, shop.isOpenNow ? styles.openBadge : styles.closedBadge]}>
+            <Text style={shop.isOpenNow ? styles.openText : styles.closedText}>
+              {shop.isOpenNow ? 'Abierto' : 'Cerrado'}
+            </Text>
+          </View>
         </View>
       </View>
       <View style={styles.ratingContainer}>
@@ -83,15 +83,25 @@ const styles = StyleSheet.create({
     color: '#999',
     marginRight: 8,
   },
-  openBadge: {
-    backgroundColor: COLORS.primary,
+  statusBadge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 4,
   },
+  openBadge: {
+    backgroundColor: '#E8F5E9',
+  },
+  closedBadge: {
+    backgroundColor: '#FFEBEE',
+  },
   openText: {
     fontSize: 10,
-    color: '#fff',
+    color: '#4CAF50',
+    fontWeight: '600',
+  },
+  closedText: {
+    fontSize: 10,
+    color: '#F44336',
     fontWeight: '600',
   },
   ratingContainer: {

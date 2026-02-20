@@ -13,105 +13,39 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { subscriptionService, shopService } from '../services/api';
-import { Subscription, SubscriptionPlan, BillingCycle } from '../types/subscription.types';
+import { Subscription, SubscriptionPlan, BillingCycle, SubscriptionPlanConfig } from '../types/subscription.types';
 import { Shop } from '../types/product.types';
 import { COLORS } from '../constants/colors';
+import { useAuth } from '../context/AuthContext';
 
 interface SubscriptionScreenProps {
   navigation: MainStackNavigationProp<any>;
 }
 
-interface PlanFeature {
-  text: string;
-  included: boolean;
-}
-
-interface PlanDetails {
-  name: string;
-  price: number;
-  quarterlyPrice: number;
-  features: PlanFeature[];
-}
-
-// Precios de PRUEBA - Cambiar a precios reales para producción
-const IS_TEST_MODE = true;
-
-// Planes disponibles para mostrar en la UI (excluye los legacy y premium que es futuro)
-const AVAILABLE_PLANS: SubscriptionPlan[] = ['basic', 'advanced'];
-
-const PLANS: Record<SubscriptionPlan, PlanDetails> = {
-  // Nuevos planes
-  basic: {
-    name: 'Plan Básico',
-    price: IS_TEST_MODE ? 1 : 9999,
-    quarterlyPrice: IS_TEST_MODE ? 3 : 26997,
-    features: [
-      { text: 'Aparecer en el mapa', included: true },
-      { text: 'Publicar productos', included: true },
-      { text: 'Código único de tienda', included: true },
-      { text: 'Destacado en el mapa', included: false },
-      { text: 'Prioridad en búsquedas', included: false },
-      { text: 'Estadísticas avanzadas', included: false },
-    ],
-  },
-  advanced: {
-    name: 'Plan Avanzado',
-    price: IS_TEST_MODE ? 2 : 14999,
-    quarterlyPrice: IS_TEST_MODE ? 5 : 40497,
-    features: [
-      { text: 'Aparecer en el mapa', included: true },
-      { text: 'Publicar productos', included: true },
-      { text: 'Código único de tienda', included: true },
-      { text: 'Destacado en el mapa', included: true },
-      { text: 'Prioridad en búsquedas', included: true },
-      { text: 'Estadísticas avanzadas', included: true },
-    ],
-  },
-  premium: {
-    name: 'Plan Premium',
-    price: IS_TEST_MODE ? 3 : 19999,
-    quarterlyPrice: IS_TEST_MODE ? 8 : 53997,
-    features: [
-      { text: 'Todo lo del Plan Avanzado', included: true },
-      { text: 'Acceso a CRM', included: true },
-      { text: 'Dashboard web', included: true },
-      { text: 'Email marketing', included: true },
-    ],
-  },
-  // Planes legacy (para usuarios existentes)
-  retailer: {
-    name: 'Plan Minorista',
-    price: IS_TEST_MODE ? 1 : 9999,
-    quarterlyPrice: IS_TEST_MODE ? 3 : 26997,
-    features: [
-      { text: 'Aparecer en el mapa', included: true },
-      { text: 'Publicar productos', included: true },
-      { text: 'Código único de tienda', included: true },
-      { text: 'Destacado en el mapa', included: false },
-      { text: 'Estadísticas avanzadas', included: false },
-    ],
-  },
-  wholesaler: {
-    name: 'Plan Mayorista',
-    price: IS_TEST_MODE ? 2 : 9999,
-    quarterlyPrice: IS_TEST_MODE ? 5 : 26997,
-    features: [
-      { text: 'Aparecer en el mapa', included: true },
-      { text: 'Publicar productos', included: true },
-      { text: 'Código único de tienda', included: true },
-      { text: 'Destacado en el mapa', included: false },
-      { text: 'Estadísticas avanzadas', included: false },
-    ],
-  },
-};
+type PlanViewMode = 'monthly' | 'launch';
 
 const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) => {
+  const { user } = useAuth();
   const [shop, setShop] = useState<Shop | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [availablePlans, setAvailablePlans] = useState<SubscriptionPlanConfig[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
-  const [billingCycle, setBillingCycle] = useState<BillingCycle>('monthly');
+  const [planView, setPlanView] = useState<PlanViewMode>('monthly');
+
+  // Helper to find a plan by its id (slug)
+  const getPlanById = (planId: string): SubscriptionPlanConfig | undefined => {
+    return availablePlans.find(p => p.id === planId);
+  };
+
+  // Compute monthly installment from semestral installment price
+  const getMonthlyInstallment = (plan: SubscriptionPlanConfig): number => {
+    if (plan.semestralInstallmentPrice) {
+      return Math.round(plan.semestralInstallmentPrice / 6);
+    }
+    return plan.price;
+  };
 
   useEffect(() => {
     fetchData();
@@ -125,33 +59,34 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
       const shopData = await shopService.getMyShop();
       setShop(shopData);
 
+      // Obtener planes dinámicos desde el backend
+      try {
+        const targetRole = user?.role === 'wholesaler' ? 'wholesaler' : 'retailer';
+        const plans = await subscriptionService.getPlans(targetRole);
+        if (plans.length > 0) {
+          setAvailablePlans(plans);
+        }
+      } catch (planError) {
+        console.warn('Could not fetch plans from API, plans may not display');
+      }
+
       // Obtener suscripción actual si existe (usa /subscriptions/me)
       try {
-        console.log('Fetching subscription for current user...');
         const subscriptionData = await subscriptionService.getMySubscription();
         if (subscriptionData) {
-          console.log('Subscription fetched successfully:', subscriptionData);
           setSubscription(subscriptionData);
         } else {
-          console.log('No active subscription found');
           setSubscription(null);
         }
       } catch (error: any) {
         const status = error.response?.status;
-        if (status === 404) {
-          // Usuario no tiene suscripción aún - caso esperado
-          console.log('No subscription found for user (404)');
-        } else {
-          // Solo loguear errores inesperados
+        if (status !== 404) {
           console.error('Error fetching subscription:', error);
-          console.error('Error status:', status);
-          console.error('Error data:', error.response?.data);
         }
         setSubscription(null);
       }
     } catch (error: any) {
       console.error('Error fetching data:', error);
-      // Si no tiene tienda (404) o hay error del servidor
       if (error.response?.status === 404) {
         setShop(null);
       } else {
@@ -175,16 +110,31 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
     setRefreshing(false);
   }, []);
 
-  const handleSubscribe = async (plan: SubscriptionPlan) => {
+  const handleSubscribe = async (planId: string, billingCycle: BillingCycle = 'monthly', launchInstallments?: boolean) => {
     if (!shop) return;
 
-    const isQuarterly = billingCycle === 'quarterly';
-    const price = isQuarterly ? PLANS[plan].quarterlyPrice : PLANS[plan].price;
-    const period = isQuarterly ? 'trimestre' : 'mes';
+    const planConfig = getPlanById(planId);
+    if (!planConfig) return;
+
+    let price: number;
+    let period: string;
+
+    if (billingCycle === 'semestral') {
+      const installment = getMonthlyInstallment(planConfig);
+      price = launchInstallments
+        ? (planConfig.semestralInstallmentPrice || planConfig.price * 6)
+        : (planConfig.semestralPrice || planConfig.price * 6);
+      period = launchInstallments
+        ? `semestre (6 cuotas de $${installment.toLocaleString('es-AR')})`
+        : 'semestre (pago único)';
+    } else {
+      price = planConfig.price;
+      period = 'mes';
+    }
 
     Alert.alert(
       'Confirmar Suscripción',
-      `¿Deseas suscribirte al ${PLANS[plan].name} por $${price.toLocaleString('es-AR')}/${period}?`,
+      `¿Deseas suscribirte al ${planConfig.name} por $${price.toLocaleString('es-AR')}/${period}?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -193,17 +143,16 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
             try {
               setSubscribing(true);
               const response = await subscriptionService.create({
-                plan,
+                plan: planId as SubscriptionPlan,
                 shopId: shop.id,
                 billingCycle,
-                autoRenew: true,
+                autoRenew: billingCycle === 'monthly',
+                launchInstallments,
               });
 
-              // El backend puede devolver init_point (snake_case) o initPoint (camelCase)
               const paymentUrl = response.init_point || response.initPoint;
 
               if (paymentUrl) {
-                // Abrir URL de Mercado Pago
                 const supported = await Linking.canOpenURL(paymentUrl);
                 if (supported) {
                   await Linking.openURL(paymentUrl);
@@ -216,7 +165,6 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                   Alert.alert('Error', 'No se pudo abrir el enlace de pago');
                 }
               } else {
-                // initPoint es null - problema con MercadoPago en el backend
                 console.error('Subscription created but initPoint is null:', response);
                 Alert.alert(
                   'Error de configuración',
@@ -232,7 +180,6 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
 
               let errorMsg = 'No se pudo crear la suscripción.';
 
-              // Error 500 - Problema del servidor (Mercado Pago)
               if (status === 500) {
                 const errorDetails = error.response?.data?.error || '';
                 if (errorDetails.includes('cardholderIdentification') ||
@@ -251,13 +198,10 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
               if (status === 400) {
                 const msgLower = (message || '').toLowerCase();
 
-                // Si el error indica que ya existe una suscripción pendiente
                 if (msgLower.includes('pendiente') || msgLower.includes('pending') ||
                     msgLower.includes('ya tiene') || msgLower.includes('already has')) {
 
-                  // Primero obtener la suscripción actual para tener su ID
                   fetchData().then(async () => {
-                    // Intentar obtener la suscripción directamente del backend
                     try {
                       const pendingSubscription = await subscriptionService.getMySubscription();
 
@@ -276,7 +220,6 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                             style: 'destructive',
                             onPress: async () => {
                               try {
-                                console.log('Canceling pending subscription with ID:', pendingSubscription.id);
                                 await subscriptionService.cancel(pendingSubscription.id);
                                 Alert.alert(
                                   'Suscripción cancelada',
@@ -284,8 +227,6 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                                   [{ text: 'OK', onPress: () => fetchData() }]
                                 );
                               } catch (cancelError: any) {
-                                console.error('Error canceling pending subscription:', cancelError);
-                                console.error('Error response:', cancelError.response?.data);
                                 Alert.alert(
                                   'Error',
                                   cancelError.response?.data?.message || 'No se pudo cancelar la suscripción pendiente'
@@ -296,10 +237,9 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
                         ]
                       );
                     } catch (fetchError: any) {
-                      console.error('Error fetching pending subscription:', fetchError);
                       Alert.alert(
                         'Error',
-                        'No se pudo obtener la información de la suscripción pendiente. Por favor, ve a la pantalla de Suscripción para cancelarla manualmente.'
+                        'No se pudo obtener la información de la suscripción pendiente.'
                       );
                     }
                   });
@@ -378,13 +318,10 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
           onPress: async () => {
             try {
               setLoading(true);
-              console.log('Canceling subscription with ID:', subscription.id);
               await subscriptionService.cancel(subscription.id);
               Alert.alert('Suscripción cancelada', 'Tu suscripción ha sido cancelada exitosamente');
               await fetchData();
             } catch (error: any) {
-              console.error('Error canceling subscription:', error);
-              console.error('Error response:', error.response?.data);
               Alert.alert(
                 'Error',
                 error.response?.data?.message || 'No se pudo cancelar la suscripción'
@@ -450,12 +387,26 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
   };
 
   const formatDate = (dateString: string): string => {
+    if (!dateString) return '—';
     const date = new Date(dateString);
+    if (isNaN(date.getTime()) || date.getTime() <= 0) return '—';
     return date.toLocaleDateString('es-AR', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
     });
+  };
+
+  const getBillingCycleLabel = (cycle: string): string => {
+    if (cycle === 'quarterly') return 'Trimestral';
+    if (cycle === 'semestral') return 'Semestral (Lanzamiento)';
+    return 'Mensual';
+  };
+
+  const getBillingPeriodLabel = (cycle: string): string => {
+    if (cycle === 'quarterly') return 'trimestre';
+    if (cycle === 'semestral') return 'semestre';
+    return 'mes';
   };
 
   if (loading && !refreshing) {
@@ -469,7 +420,6 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
   if (!shop) {
     return (
       <View style={styles.container}>
-        {/* Header */}
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
             <Ionicons name="arrow-back" size={24} color={COLORS.white} />
@@ -495,9 +445,634 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
     );
   }
 
+  const renderCurrentSubscription = () => {
+    if (!subscription) return null;
+
+    return (
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Suscripción Actual</Text>
+
+        <View style={styles.subscriptionCard}>
+          <View style={styles.subscriptionHeader}>
+            <Text style={styles.planName}>{getPlanById(subscription.plan)?.name || subscription.plan}</Text>
+            {getStatusBadge(subscription.status)}
+          </View>
+
+          <View style={styles.detailsContainer}>
+            <View style={styles.detailRow}>
+              <Ionicons name="calendar-outline" size={20} color={COLORS.gray} />
+              <Text style={styles.detailLabel}>Fecha de inicio:</Text>
+              <Text style={styles.detailValue}>{formatDate(subscription.startDate)}</Text>
+            </View>
+
+            <View style={styles.detailRow}>
+              <Ionicons name="calendar" size={20} color={COLORS.gray} />
+              <Text style={styles.detailLabel}>Fecha de vencimiento:</Text>
+              <Text style={styles.detailValue}>{formatDate(subscription.endDate || subscription.nextPaymentDate || '')}</Text>
+            </View>
+
+            {subscription.status === 'active' && (
+              <View style={styles.detailRow}>
+                <Ionicons name="time-outline" size={20} color={COLORS.gray} />
+                <Text style={styles.detailLabel}>Días restantes:</Text>
+                <Text style={[styles.detailValue, styles.daysRemaining]}>
+                  {getDaysRemaining(subscription.endDate || subscription.nextPaymentDate || '')} días
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.detailRow}>
+              <Ionicons name="cash-outline" size={20} color={COLORS.gray} />
+              <Text style={styles.detailLabel}>Monto:</Text>
+              <Text style={styles.detailValue}>
+                ${parseFloat(subscription.amount.toString()).toLocaleString('es-AR')}/{getBillingPeriodLabel(subscription.billingCycle)}
+              </Text>
+            </View>
+
+            <View style={styles.detailRow}>
+              <Ionicons name="repeat-outline" size={20} color={COLORS.gray} />
+              <Text style={styles.detailLabel}>Ciclo:</Text>
+              <Text style={styles.detailValue}>
+                {getBillingCycleLabel(subscription.billingCycle)}
+              </Text>
+            </View>
+
+            {subscription.autoRenew && subscription.status === 'active' && (
+              <View style={styles.detailRow}>
+                <Ionicons name="refresh" size={20} color={COLORS.primary} />
+                <Text style={styles.detailLabel}>Renovación automática:</Text>
+                <Text style={[styles.detailValue, { color: COLORS.primary }]}>Activada</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Código Único de Tienda */}
+          {subscription.status === 'active' && shop?.shopCode && (
+            <View style={styles.shopCodeSection}>
+              <View style={styles.shopCodeHeader}>
+                <Ionicons name="qr-code" size={24} color={COLORS.primary} />
+                <Text style={styles.shopCodeTitle}>Código de Tienda</Text>
+              </View>
+              <View style={styles.shopCodeContainer}>
+                <Text style={styles.shopCodeValue}>{shop.shopCode}</Text>
+              </View>
+              <Text style={styles.shopCodeHint}>
+                Este código único identifica tu tienda en la plataforma
+              </Text>
+            </View>
+          )}
+
+          {/* Action Buttons */}
+          <View style={styles.actionButtons}>
+            {subscription.status === 'pending' && (
+              <>
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.primaryButton]}
+                  onPress={handleCheckPaymentStatus}
+                  disabled={subscribing}
+                >
+                  {subscribing ? (
+                    <ActivityIndicator size="small" color={COLORS.white} />
+                  ) : (
+                    <>
+                      <Ionicons name="refresh-outline" size={20} color={COLORS.white} />
+                      <Text style={styles.primaryButtonText}>Verificar Pago</Text>
+                    </>
+                  )}
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.actionButton, styles.dangerButton]}
+                  onPress={handleCancelSubscription}
+                  disabled={subscribing}
+                >
+                  <Ionicons name="close-circle-outline" size={20} color={COLORS.error} />
+                  <Text style={styles.dangerButtonText}>Cancelar Pendiente</Text>
+                </TouchableOpacity>
+              </>
+            )}
+
+            {(subscription.status === 'failed' && subscription.canRetryPayment) && (
+              <TouchableOpacity
+                style={[styles.actionButton, styles.primaryButton]}
+                onPress={handleRetryPayment}
+                disabled={subscribing}
+              >
+                {subscribing ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <>
+                    <Ionicons name="card-outline" size={20} color={COLORS.white} />
+                    <Text style={styles.primaryButtonText}>
+                      Reintentar Pago ({subscription.attemptsRemaining} intentos)
+                    </Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            {subscription.status === 'expired' && (
+              <TouchableOpacity
+                style={[styles.actionButton, styles.primaryButton]}
+                onPress={() => handleSubscribe(subscription.plan)}
+                disabled={subscribing}
+              >
+                {subscribing ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <>
+                    <Ionicons name="refresh-circle-outline" size={20} color={COLORS.white} />
+                    <Text style={styles.primaryButtonText}>Renovar Suscripción</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            )}
+
+            {subscription.status === 'active' && (
+              <TouchableOpacity
+                style={[styles.actionButton, styles.dangerButton]}
+                onPress={handleCancelSubscription}
+              >
+                <Ionicons name="close-circle-outline" size={20} color={COLORS.error} />
+                <Text style={styles.dangerButtonText}>Cancelar Suscripción</Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+
+        {/* Current Plan Features */}
+        <View style={styles.featuresSection}>
+          <Text style={styles.featuresSectionTitle}>Beneficios Incluidos</Text>
+          {(getPlanById(subscription.plan)?.features || []).map((feature, index) => (
+            <View key={index} style={styles.featureRow}>
+              <Ionicons
+                name="checkmark-circle"
+                size={20}
+                color={COLORS.primary}
+              />
+              <Text style={styles.featureText}>{feature}</Text>
+            </View>
+          ))}
+        </View>
+
+        {/* Banner Comercial - Contacto WhatsApp (solo si el plan incluye banner) */}
+        {subscription.status === 'active' && (getPlanById(subscription.plan)?.features || []).some(f => f.toLowerCase().includes('banner')) && (
+          <TouchableOpacity
+            style={styles.bannerContactCard}
+            onPress={() => {
+              const phone = '5492235278580';
+              const message = `Hola! Soy ${shop?.name || 'una tienda'} de Wallmapu. Me interesa publicar un banner comercial.`;
+              Linking.openURL(`https://wa.me/${phone}?text=${encodeURIComponent(message)}`);
+            }}
+          >
+            <View style={styles.bannerContactContent}>
+              <Ionicons name="megaphone-outline" size={28} color={COLORS.primary} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.bannerContactTitle}>Banner Comercial</Text>
+                <Text style={styles.bannerContactDescription}>
+                  Publicitá tu tienda con un banner en la app. Contactanos para más info.
+                </Text>
+              </View>
+            </View>
+            <View style={styles.bannerContactButtonLarge}>
+              <Ionicons name="logo-whatsapp" size={20} color={COLORS.white} />
+              <Text style={styles.bannerContactButtonLargeText}>Solicitar Banner</Text>
+            </View>
+          </TouchableOpacity>
+        )}
+
+        {/* Cambiar de Plan */}
+        {subscription.status === 'active' && availablePlans.length > 1 && (() => {
+          const currentPlan = getPlanById(subscription.plan);
+          const currentOrder = currentPlan?.displayOrder ?? 0;
+          const upgradePlan = availablePlans.find(p => p.id !== subscription.plan && (p.displayOrder ?? 0) > currentOrder);
+          const downgradePlan = availablePlans.find(p => p.id !== subscription.plan && (p.displayOrder ?? 0) < currentOrder);
+          const canUpgrade = !!upgradePlan;
+
+          return (
+          <View style={styles.changePlanSection}>
+            <Text style={styles.changePlanTitle}>
+              {canUpgrade ? 'Mejorar tu Plan' : '¡Tienes el mejor plan!'}
+            </Text>
+
+            {canUpgrade && upgradePlan ? (
+              <View style={styles.upgradePlanCard}>
+                <View style={styles.upgradeBadge}>
+                  <Ionicons name="arrow-up-circle" size={16} color={COLORS.white} />
+                  <Text style={styles.upgradeBadgeText}>Upgrade</Text>
+                </View>
+
+                <View style={styles.upgradePlanHeader}>
+                  <Text style={styles.upgradePlanName}>{upgradePlan.name}</Text>
+                  <View style={styles.upgradePriceContainer}>
+                    <Text style={styles.upgradePriceSymbol}>$</Text>
+                    <Text style={styles.upgradePriceAmount}>
+                      {upgradePlan.price.toLocaleString('es-AR')}
+                    </Text>
+                    <Text style={styles.upgradePricePeriod}>/mes</Text>
+                  </View>
+                </View>
+
+                <Text style={styles.upgradeDescription}>
+                  {upgradePlan.description || 'Obtené más visibilidad y herramientas para crecer'}
+                </Text>
+
+                <View style={styles.upgradeFeaturesList}>
+                  {upgradePlan.features
+                    .filter(f => !(currentPlan?.features || []).includes(f))
+                    .map((feature, index) => (
+                      <View key={index} style={styles.upgradeFeatureRow}>
+                        <Ionicons name="add-circle" size={18} color={COLORS.primary} />
+                        <Text style={styles.upgradeFeatureText}>{feature}</Text>
+                      </View>
+                    ))}
+                </View>
+
+                <TouchableOpacity
+                  style={styles.upgradeButton}
+                  onPress={() => {
+                    Alert.alert(
+                      `Cambiar a ${upgradePlan.name}`,
+                      `Para cambiar al ${upgradePlan.name}, primero debes cancelar tu suscripción actual. El cambio se aplicará cuando expire tu período actual.\n\n¿Deseas continuar?`,
+                      [
+                        { text: 'Cancelar', style: 'cancel' },
+                        {
+                          text: 'Sí, cambiar plan',
+                          onPress: async () => {
+                            try {
+                              setLoading(true);
+                              await subscriptionService.cancel(subscription.id);
+                              Alert.alert(
+                                'Plan cancelado',
+                                `Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al ${upgradePlan.name}.`,
+                                [{ text: 'OK', onPress: () => fetchData() }]
+                              );
+                            } catch (error: any) {
+                              Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
+                            } finally {
+                              setLoading(false);
+                            }
+                          },
+                        },
+                      ]
+                    );
+                  }}
+                  disabled={subscribing}
+                >
+                  <Ionicons name="rocket" size={20} color={COLORS.white} />
+                  <Text style={styles.upgradeButtonText}>Cambiar a {upgradePlan.name}</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View style={styles.bestPlanCard}>
+                <Ionicons name="trophy" size={48} color={COLORS.primary} />
+                <Text style={styles.bestPlanTitle}>¡Tienes el mejor plan!</Text>
+                <Text style={styles.bestPlanDescription}>
+                  Disfrutas de todos los beneficios disponibles.
+                </Text>
+
+                {downgradePlan && (
+                <View style={styles.downgradeOption}>
+                  <Text style={styles.downgradeText}>
+                    ¿Necesitas cambiar tu plan?
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => {
+                      Alert.alert(
+                        `Cambiar a ${downgradePlan.name}`,
+                        `Para cambiar al ${downgradePlan.name}, primero debes cancelar tu suscripción actual.\n\n¿Deseas continuar?`,
+                        [
+                          { text: 'Cancelar', style: 'cancel' },
+                          {
+                            text: 'Sí, cambiar plan',
+                            style: 'destructive',
+                            onPress: async () => {
+                              try {
+                                setLoading(true);
+                                await subscriptionService.cancel(subscription.id);
+                                Alert.alert(
+                                  'Plan cancelado',
+                                  `Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al ${downgradePlan.name}.`,
+                                  [{ text: 'OK', onPress: () => fetchData() }]
+                                );
+                              } catch (error: any) {
+                                Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
+                              } finally {
+                                setLoading(false);
+                              }
+                            },
+                          },
+                        ]
+                      );
+                    }}
+                  >
+                    <Text style={styles.downgradeLink}>Cambiar a {downgradePlan.name}</Text>
+                  </TouchableOpacity>
+                </View>
+                )}
+              </View>
+            )}
+          </View>
+          );
+        })()}
+      </View>
+    );
+  };
+
+  const renderMonthlyPlans = () => (
+    <View style={styles.plansContainer}>
+      {availablePlans.map((plan) => {
+        const isRecommended = plan.recommended === true;
+
+        return (
+          <View key={plan.id} style={[styles.planCard, isRecommended && styles.planCardRecommended]}>
+            {isRecommended && (
+              <View style={styles.recommendedBadge}>
+                <Text style={styles.recommendedText}>Recomendado</Text>
+              </View>
+            )}
+
+            <View style={styles.planCardHeader}>
+              <Text style={styles.planCardTitle}>{plan.name}</Text>
+              <View style={styles.priceContainer}>
+                <Text style={styles.priceSymbol}>$</Text>
+                <Text style={styles.priceAmount}>
+                  {plan.price.toLocaleString('es-AR')}
+                </Text>
+                <Text style={styles.pricePeriod}>/mes</Text>
+              </View>
+            </View>
+
+            <View style={styles.planFeaturesList}>
+              {plan.features.map((feature, index) => (
+                <View key={index} style={styles.planFeatureRow}>
+                  <Ionicons
+                    name="checkmark-circle"
+                    size={18}
+                    color={COLORS.primary}
+                  />
+                  <Text style={styles.planFeatureText}>{feature}</Text>
+                </View>
+              ))}
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.subscribeButton,
+                isRecommended && styles.subscribeButtonRecommended,
+              ]}
+              onPress={() => handleSubscribe(plan.id, 'monthly')}
+              disabled={subscribing}
+            >
+              {subscribing ? (
+                <ActivityIndicator
+                  size="small"
+                  color={isRecommended ? COLORS.white : COLORS.primary}
+                />
+              ) : (
+                <>
+                  <Ionicons
+                    name="rocket-outline"
+                    size={20}
+                    color={isRecommended ? COLORS.white : COLORS.primary}
+                  />
+                  <Text
+                    style={[
+                      styles.subscribeButtonText,
+                      isRecommended && styles.subscribeButtonTextRecommended,
+                    ]}
+                  >
+                    Suscribirse
+                  </Text>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
+        );
+      })}
+    </View>
+  );
+
+  const renderLaunchPlans = () => (
+    <View style={styles.plansContainer}>
+      {availablePlans.filter(p => p.semestralPrice).map((plan) => {
+        const regularSemestralPrice = plan.price * 6;
+        const monthlyInstallment = getMonthlyInstallment(plan);
+        const semestralPrice = plan.semestralPrice || regularSemestralPrice;
+        const semestralInstallmentPrice = plan.semestralInstallmentPrice || regularSemestralPrice;
+        const discountPercent = Math.round((1 - semestralPrice / regularSemestralPrice) * 100);
+
+        return (
+          <View key={plan.id} style={[styles.planCard, styles.launchPlanCard]}>
+            <View style={styles.launchBadge}>
+              <Ionicons name="flame" size={14} color={COLORS.white} />
+              <Text style={styles.launchBadgeText}>Lanzamiento</Text>
+            </View>
+
+            <View style={styles.planCardHeader}>
+              <Text style={styles.planCardTitle}>{plan.name}</Text>
+              <Text style={styles.launchSubtitle}>Compromiso mínimo 6 meses</Text>
+            </View>
+
+            {/* Opción 1: Pago Único */}
+            <View style={styles.launchOptionCard}>
+              <View style={styles.launchOptionHeader}>
+                <View style={styles.discountBadgeLarge}>
+                  <Text style={styles.discountBadgeLargeText}>{discountPercent}% OFF</Text>
+                </View>
+                <Text style={styles.launchOptionLabel}>Pago Único</Text>
+              </View>
+
+              <View style={styles.launchPriceRow}>
+                <Text style={styles.originalPrice}>
+                  ${regularSemestralPrice.toLocaleString('es-AR')}
+                </Text>
+                <View style={styles.priceContainer}>
+                  <Text style={styles.priceSymbol}>$</Text>
+                  <Text style={styles.priceAmount}>
+                    {semestralPrice.toLocaleString('es-AR')}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.launchPriceDetail}>por 6 meses</Text>
+
+              <TouchableOpacity
+                style={[styles.subscribeButton, styles.subscribeButtonRecommended]}
+                onPress={() => handleSubscribe(plan.id, 'semestral', false)}
+                disabled={subscribing}
+              >
+                {subscribing ? (
+                  <ActivityIndicator size="small" color={COLORS.white} />
+                ) : (
+                  <>
+                    <Ionicons name="flash" size={20} color={COLORS.white} />
+                    <Text style={styles.subscribeButtonTextRecommended}>Pagar ${semestralPrice.toLocaleString('es-AR')}</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            {/* Separador */}
+            <View style={styles.launchDivider}>
+              <View style={styles.launchDividerLine} />
+              <Text style={styles.launchDividerText}>ó</Text>
+              <View style={styles.launchDividerLine} />
+            </View>
+
+            {/* Opción 2: 6 Cuotas */}
+            <View style={styles.launchOptionCard}>
+              <Text style={styles.launchOptionLabel}>6 Cuotas Mensuales</Text>
+
+              <View style={styles.priceContainer}>
+                <Text style={styles.priceSymbol}>$</Text>
+                <Text style={[styles.priceAmount, { fontSize: 32 }]}>
+                  {monthlyInstallment.toLocaleString('es-AR')}
+                </Text>
+                <Text style={styles.pricePeriod}>/mes</Text>
+              </View>
+              <Text style={styles.launchPriceDetail}>
+                Total: ${semestralInstallmentPrice.toLocaleString('es-AR')}
+              </Text>
+
+              <TouchableOpacity
+                style={styles.subscribeButton}
+                onPress={() => handleSubscribe(plan.id, 'semestral', true)}
+                disabled={subscribing}
+              >
+                {subscribing ? (
+                  <ActivityIndicator size="small" color={COLORS.primary} />
+                ) : (
+                  <>
+                    <Ionicons name="card-outline" size={20} color={COLORS.primary} />
+                    <Text style={styles.subscribeButtonText}>6 cuotas de ${monthlyInstallment.toLocaleString('es-AR')}</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            {/* Features */}
+            <View style={[styles.planFeaturesList, { marginTop: 16 }]}>
+              {plan.features.map((feature, index) => (
+                <View key={index} style={styles.planFeatureRow}>
+                  <Ionicons name="checkmark-circle" size={18} color={COLORS.primary} />
+                  <Text style={styles.planFeatureText}>{feature}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+
+  const renderPlanSelection = () => (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>Elegí tu Plan</Text>
+      <Text style={styles.sectionSubtitle}>
+        Seleccioná el plan que mejor se adapte a tu negocio
+      </Text>
+
+      {/* Botón de ayuda */}
+      <View style={styles.helpContainer}>
+        <TouchableOpacity
+          style={styles.helpButton}
+          onPress={() => {
+            Alert.alert(
+              '¿Tienes una suscripción pendiente?',
+              'Si el backend dice que ya tienes una suscripción pero no la ves aquí, intenta actualizando la página deslizando hacia abajo.',
+              [
+                { text: 'Cancelar', style: 'cancel' },
+                {
+                  text: 'Refrescar ahora',
+                  onPress: () => {
+                    setRefreshing(true);
+                    fetchData().finally(() => setRefreshing(false));
+                  },
+                },
+              ]
+            );
+          }}
+        >
+          <Ionicons name="help-circle-outline" size={20} color={COLORS.primary} />
+          <Text style={styles.helpButtonText}>¿Problemas con suscripción pendiente?</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Plan View Toggle: Mensual / Lanzamiento - solo si hay planes con precio semestral */}
+      {availablePlans.some(p => p.semestralPrice) && (
+      <View style={styles.billingToggleContainer}>
+        <TouchableOpacity
+          style={[
+            styles.billingToggleOption,
+            planView === 'monthly' && styles.billingToggleOptionActive,
+          ]}
+          onPress={() => setPlanView('monthly')}
+        >
+          <Text style={[
+            styles.billingToggleText,
+            planView === 'monthly' && styles.billingToggleTextActive,
+          ]}>Mensual</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[
+            styles.billingToggleOption,
+            planView === 'launch' && styles.billingToggleOptionActive,
+          ]}
+          onPress={() => setPlanView('launch')}
+        >
+          <Ionicons
+            name="flame"
+            size={16}
+            color={planView === 'launch' ? COLORS.white : '#FF6B35'}
+          />
+          <Text style={[
+            styles.billingToggleText,
+            planView === 'launch' && styles.billingToggleTextActive,
+          ]}>Lanzamiento</Text>
+          <View style={styles.discountBadge}>
+            <Text style={styles.discountBadgeText}>Ahorrá</Text>
+          </View>
+        </TouchableOpacity>
+      </View>
+      )}
+
+      {planView === 'launch' && (
+        <View style={styles.savingsBanner}>
+          <Ionicons name="pricetag" size={16} color={COLORS.primary} />
+          <Text style={styles.savingsBannerText}>Ahorrá hasta 50% con los planes de lanzamiento</Text>
+        </View>
+      )}
+
+      {/* Plan Cards */}
+      {availablePlans.length === 0 ? (
+        <View style={{ padding: 20, alignItems: 'center' }}>
+          <ActivityIndicator size="small" color={COLORS.primary} />
+          <Text style={{ marginTop: 12, color: COLORS.gray }}>Cargando planes...</Text>
+        </View>
+      ) : (
+        planView === 'monthly' ? renderMonthlyPlans() : renderLaunchPlans()
+      )}
+
+      {/* Info Section */}
+      <View style={styles.infoSection}>
+        <View style={styles.infoCard}>
+          <Ionicons name="information-circle" size={24} color={COLORS.primary} />
+          <View style={styles.infoContent}>
+            <Text style={styles.infoTitle}>Información importante</Text>
+            <Text style={styles.infoText}>
+              {planView === 'monthly'
+                ? '• La suscripción mensual se renueva automáticamente\n• Puedes cancelar en cualquier momento\n• El pago se procesa de forma segura mediante Mercado Pago\n• Los beneficios se activan inmediatamente después del pago'
+                : '• Los planes de lanzamiento tienen un compromiso mínimo de 6 meses\n• Pago único con 50% de descuento sobre el precio regular\n• También disponible en 6 cuotas mensuales\n• Los beneficios se activan inmediatamente después del pago'
+              }
+            </Text>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={COLORS.white} />
@@ -516,492 +1091,7 @@ const SubscriptionScreen: React.FC<SubscriptionScreenProps> = ({ navigation }) =
           />
         }
       >
-        {subscription ? (
-          // Usuario tiene suscripción
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Suscripción Actual</Text>
-
-            <View style={styles.subscriptionCard}>
-              {/* Status Badge */}
-              <View style={styles.subscriptionHeader}>
-                <Text style={styles.planName}>{PLANS[subscription.plan].name}</Text>
-                {getStatusBadge(subscription.status)}
-              </View>
-
-              {/* Subscription Details */}
-              <View style={styles.detailsContainer}>
-                <View style={styles.detailRow}>
-                  <Ionicons name="calendar-outline" size={20} color={COLORS.gray} />
-                  <Text style={styles.detailLabel}>Fecha de inicio:</Text>
-                  <Text style={styles.detailValue}>{formatDate(subscription.startDate)}</Text>
-                </View>
-
-                <View style={styles.detailRow}>
-                  <Ionicons name="calendar" size={20} color={COLORS.gray} />
-                  <Text style={styles.detailLabel}>Fecha de vencimiento:</Text>
-                  <Text style={styles.detailValue}>{formatDate(subscription.endDate || subscription.nextPaymentDate || '')}</Text>
-                </View>
-
-                {subscription.status === 'active' && (
-                  <View style={styles.detailRow}>
-                    <Ionicons name="time-outline" size={20} color={COLORS.gray} />
-                    <Text style={styles.detailLabel}>Días restantes:</Text>
-                    <Text style={[styles.detailValue, styles.daysRemaining]}>
-                      {getDaysRemaining(subscription.endDate || subscription.nextPaymentDate || '')} días
-                    </Text>
-                  </View>
-                )}
-
-                <View style={styles.detailRow}>
-                  <Ionicons name="cash-outline" size={20} color={COLORS.gray} />
-                  <Text style={styles.detailLabel}>Monto:</Text>
-                  <Text style={styles.detailValue}>
-                    ${parseFloat(subscription.amount.toString()).toLocaleString('es-AR')}/{subscription.billingCycle === 'quarterly' ? 'trimestre' : 'mes'}
-                  </Text>
-                </View>
-
-                <View style={styles.detailRow}>
-                  <Ionicons name="repeat-outline" size={20} color={COLORS.gray} />
-                  <Text style={styles.detailLabel}>Ciclo:</Text>
-                  <Text style={styles.detailValue}>
-                    {subscription.billingCycle === 'quarterly' ? 'Trimestral' : 'Mensual'}
-                  </Text>
-                </View>
-
-                {subscription.autoRenew && subscription.status === 'active' && (
-                  <View style={styles.detailRow}>
-                    <Ionicons name="refresh" size={20} color={COLORS.primary} />
-                    <Text style={styles.detailLabel}>Renovación automática:</Text>
-                    <Text style={[styles.detailValue, { color: COLORS.primary }]}>Activada</Text>
-                  </View>
-                )}
-              </View>
-
-              {/* Código Único de Tienda */}
-              {subscription.status === 'active' && shop?.shopCode && (
-                <View style={styles.shopCodeSection}>
-                  <View style={styles.shopCodeHeader}>
-                    <Ionicons name="qr-code" size={24} color={COLORS.primary} />
-                    <Text style={styles.shopCodeTitle}>Código de Tienda</Text>
-                  </View>
-                  <View style={styles.shopCodeContainer}>
-                    <Text style={styles.shopCodeValue}>{shop.shopCode}</Text>
-                  </View>
-                  <Text style={styles.shopCodeHint}>
-                    Este código único identifica tu tienda en la plataforma
-                  </Text>
-                </View>
-              )}
-
-              {/* Action Buttons */}
-              <View style={styles.actionButtons}>
-                {subscription.status === 'pending' && (
-                  <>
-                    <TouchableOpacity
-                      style={[styles.actionButton, styles.primaryButton]}
-                      onPress={handleCheckPaymentStatus}
-                      disabled={subscribing}
-                    >
-                      {subscribing ? (
-                        <ActivityIndicator size="small" color={COLORS.white} />
-                      ) : (
-                        <>
-                          <Ionicons name="refresh-outline" size={20} color={COLORS.white} />
-                          <Text style={styles.primaryButtonText}>Verificar Pago</Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-
-                    <TouchableOpacity
-                      style={[styles.actionButton, styles.dangerButton]}
-                      onPress={handleCancelSubscription}
-                      disabled={subscribing}
-                    >
-                      <Ionicons name="close-circle-outline" size={20} color={COLORS.error} />
-                      <Text style={styles.dangerButtonText}>Cancelar Pendiente</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
-
-                {(subscription.status === 'failed' && subscription.canRetryPayment) && (
-                  <TouchableOpacity
-                    style={[styles.actionButton, styles.primaryButton]}
-                    onPress={handleRetryPayment}
-                    disabled={subscribing}
-                  >
-                    {subscribing ? (
-                      <ActivityIndicator size="small" color={COLORS.white} />
-                    ) : (
-                      <>
-                        <Ionicons name="card-outline" size={20} color={COLORS.white} />
-                        <Text style={styles.primaryButtonText}>
-                          Reintentar Pago ({subscription.attemptsRemaining} intentos)
-                        </Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                )}
-
-                {subscription.status === 'expired' && (
-                  <TouchableOpacity
-                    style={[styles.actionButton, styles.primaryButton]}
-                    onPress={() => handleSubscribe(subscription.plan)}
-                    disabled={subscribing}
-                  >
-                    {subscribing ? (
-                      <ActivityIndicator size="small" color={COLORS.white} />
-                    ) : (
-                      <>
-                        <Ionicons name="refresh-circle-outline" size={20} color={COLORS.white} />
-                        <Text style={styles.primaryButtonText}>Renovar Suscripción</Text>
-                      </>
-                    )}
-                  </TouchableOpacity>
-                )}
-
-                {subscription.status === 'active' && (
-                  <TouchableOpacity
-                    style={[styles.actionButton, styles.dangerButton]}
-                    onPress={handleCancelSubscription}
-                  >
-                    <Ionicons name="close-circle-outline" size={20} color={COLORS.error} />
-                    <Text style={styles.dangerButtonText}>Cancelar Suscripción</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-
-            {/* Current Plan Features */}
-            <View style={styles.featuresSection}>
-              <Text style={styles.featuresSectionTitle}>Beneficios Incluidos</Text>
-              {PLANS[subscription.plan].features.map((feature, index) => (
-                <View key={index} style={styles.featureRow}>
-                  <Ionicons
-                    name={feature.included ? 'checkmark-circle' : 'close-circle'}
-                    size={20}
-                    color={feature.included ? COLORS.primary : COLORS.gray}
-                  />
-                  <Text
-                    style={[
-                      styles.featureText,
-                      !feature.included && styles.featureTextDisabled,
-                    ]}
-                  >
-                    {feature.text}
-                  </Text>
-                </View>
-              ))}
-            </View>
-
-            {/* Cambiar de Plan - Solo mostrar si la suscripción está activa */}
-            {subscription.status === 'active' && (
-              <View style={styles.changePlanSection}>
-                <Text style={styles.changePlanTitle}>
-                  {(subscription.plan === 'basic' || subscription.plan === 'retailer' || subscription.plan === 'wholesaler')
-                    ? 'Mejorar tu Plan'
-                    : '¡Tienes el mejor plan!'}
-                </Text>
-
-                {(subscription.plan === 'basic' || subscription.plan === 'retailer' || subscription.plan === 'wholesaler') ? (
-                  // Usuario tiene plan básico o legacy - Mostrar opción de Avanzado
-                  <View style={styles.upgradePlanCard}>
-                    <View style={styles.upgradeBadge}>
-                      <Ionicons name="arrow-up-circle" size={16} color={COLORS.white} />
-                      <Text style={styles.upgradeBadgeText}>Upgrade</Text>
-                    </View>
-
-                    <View style={styles.upgradePlanHeader}>
-                      <Text style={styles.upgradePlanName}>{PLANS.advanced.name}</Text>
-                      <View style={styles.upgradePriceContainer}>
-                        <Text style={styles.upgradePriceSymbol}>$</Text>
-                        <Text style={styles.upgradePriceAmount}>
-                          {(subscription.billingCycle === 'quarterly'
-                            ? PLANS.advanced.quarterlyPrice
-                            : PLANS.advanced.price
-                          ).toLocaleString('es-AR')}
-                        </Text>
-                        <Text style={styles.upgradePricePeriod}>
-                          /{subscription.billingCycle === 'quarterly' ? 'trimestre' : 'mes'}
-                        </Text>
-                      </View>
-                    </View>
-
-                    <Text style={styles.upgradeDescription}>
-                      Obtén más visibilidad y herramientas para crecer
-                    </Text>
-
-                    <View style={styles.upgradeFeaturesList}>
-                      {PLANS.advanced.features
-                        .filter(f => f.included && !PLANS.basic.features.find(rf => rf.text === f.text && rf.included))
-                        .map((feature, index) => (
-                          <View key={index} style={styles.upgradeFeatureRow}>
-                            <Ionicons name="add-circle" size={18} color={COLORS.primary} />
-                            <Text style={styles.upgradeFeatureText}>{feature.text}</Text>
-                          </View>
-                        ))}
-                    </View>
-
-                    <TouchableOpacity
-                      style={styles.upgradeButton}
-                      onPress={() => {
-                        Alert.alert(
-                          'Cambiar a Plan Avanzado',
-                          `Para cambiar al ${PLANS.advanced.name}, primero debes cancelar tu suscripción actual. El cambio se aplicará cuando expire tu período actual.\n\n¿Deseas continuar?`,
-                          [
-                            { text: 'Cancelar', style: 'cancel' },
-                            {
-                              text: 'Sí, cambiar plan',
-                              onPress: async () => {
-                                try {
-                                  setLoading(true);
-                                  await subscriptionService.cancel(subscription.id);
-                                  Alert.alert(
-                                    'Plan cancelado',
-                                    'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Avanzado.',
-                                    [{ text: 'OK', onPress: () => fetchData() }]
-                                  );
-                                } catch (error: any) {
-                                  Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
-                                } finally {
-                                  setLoading(false);
-                                }
-                              },
-                            },
-                          ]
-                        );
-                      }}
-                      disabled={subscribing}
-                    >
-                      <Ionicons name="rocket" size={20} color={COLORS.white} />
-                      <Text style={styles.upgradeButtonText}>Cambiar a Avanzado</Text>
-                    </TouchableOpacity>
-                  </View>
-                ) : (
-                  // Usuario tiene plan Avanzado o Premium - Mostrar que tiene el mejor plan
-                  <View style={styles.bestPlanCard}>
-                    <Ionicons name="trophy" size={48} color={COLORS.primary} />
-                    <Text style={styles.bestPlanTitle}>¡Tienes el mejor plan!</Text>
-                    <Text style={styles.bestPlanDescription}>
-                      Disfrutas de destacado en mapa, prioridad en búsquedas y estadísticas avanzadas.
-                    </Text>
-
-                    <View style={styles.downgradeOption}>
-                      <Text style={styles.downgradeText}>
-                        ¿Necesitas cambiar tu plan?
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => {
-                          Alert.alert(
-                            'Cambiar a Plan Básico',
-                            `Para cambiar al ${PLANS.basic.name}, primero debes cancelar tu suscripción actual. Perderás acceso a:\n\n• Destacado en mapa\n• Prioridad en búsquedas\n• Estadísticas avanzadas\n\n¿Deseas continuar?`,
-                            [
-                              { text: 'Cancelar', style: 'cancel' },
-                              {
-                                text: 'Sí, cambiar plan',
-                                style: 'destructive',
-                                onPress: async () => {
-                                  try {
-                                    setLoading(true);
-                                    await subscriptionService.cancel(subscription.id);
-                                    Alert.alert(
-                                      'Plan cancelado',
-                                      'Tu suscripción actual ha sido cancelada. Ahora puedes suscribirte al Plan Básico.',
-                                      [{ text: 'OK', onPress: () => fetchData() }]
-                                    );
-                                  } catch (error: any) {
-                                    Alert.alert('Error', error.response?.data?.message || 'No se pudo cancelar la suscripción');
-                                  } finally {
-                                    setLoading(false);
-                                  }
-                                },
-                              },
-                            ]
-                          );
-                        }}
-                      >
-                        <Text style={styles.downgradeLink}>Cambiar a Plan Básico</Text>
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-                )}
-              </View>
-            )}
-          </View>
-        ) : (
-          // Usuario no tiene suscripción - Mostrar planes
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Elige tu Plan</Text>
-            <Text style={styles.sectionSubtitle}>
-              Selecciona el plan que mejor se adapte a tu negocio
-            </Text>
-
-            {/* Botón de ayuda para suscripciones pendientes */}
-            <View style={styles.helpContainer}>
-              <TouchableOpacity
-                style={styles.helpButton}
-                onPress={async () => {
-                  Alert.alert(
-                    '¿Tienes una suscripción pendiente?',
-                    'Si el backend dice que ya tienes una suscripción pero no la ves aquí, intenta actualizando la página deslizando hacia abajo. Si el problema persiste, contacta al soporte.',
-                    [
-                      { text: 'Cancelar', style: 'cancel' },
-                      {
-                        text: 'Refrescar ahora',
-                        onPress: () => {
-                          setRefreshing(true);
-                          fetchData().finally(() => setRefreshing(false));
-                        },
-                      },
-                    ]
-                  );
-                }}
-              >
-                <Ionicons name="help-circle-outline" size={20} color={COLORS.primary} />
-                <Text style={styles.helpButtonText}>¿Problemas con suscripción pendiente?</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Billing Cycle Toggle */}
-            <View style={styles.billingToggleContainer}>
-              <TouchableOpacity
-                style={[
-                  styles.billingToggleOption,
-                  billingCycle === 'monthly' && styles.billingToggleOptionActive,
-                ]}
-                onPress={() => setBillingCycle('monthly')}
-              >
-                <Text style={[
-                  styles.billingToggleText,
-                  billingCycle === 'monthly' && styles.billingToggleTextActive,
-                ]}>Mensual</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.billingToggleOption,
-                  billingCycle === 'quarterly' && styles.billingToggleOptionActive,
-                ]}
-                onPress={() => setBillingCycle('quarterly')}
-              >
-                <Text style={[
-                  styles.billingToggleText,
-                  billingCycle === 'quarterly' && styles.billingToggleTextActive,
-                ]}>Trimestral</Text>
-                <View style={styles.discountBadge}>
-                  <Text style={styles.discountBadgeText}>-10%</Text>
-                </View>
-              </TouchableOpacity>
-            </View>
-
-            {billingCycle === 'quarterly' && (
-              <View style={styles.savingsBanner}>
-                <Ionicons name="pricetag" size={16} color={COLORS.primary} />
-                <Text style={styles.savingsBannerText}>Ahorrás 10% con el plan trimestral</Text>
-              </View>
-            )}
-
-            {/* Plan Cards */}
-            <View style={styles.plansContainer}>
-              {AVAILABLE_PLANS.map((planKey) => {
-                const plan = PLANS[planKey];
-                const isRecommended = planKey === 'advanced';
-                const isQuarterly = billingCycle === 'quarterly';
-                const displayPrice = isQuarterly ? plan.quarterlyPrice : plan.price;
-                const periodLabel = isQuarterly ? '/trimestre' : '/mes';
-
-                return (
-                  <View key={planKey} style={styles.planCard}>
-                    {isRecommended && (
-                      <View style={styles.recommendedBadge}>
-                        <Text style={styles.recommendedText}>Recomendado</Text>
-                      </View>
-                    )}
-
-                    <View style={styles.planCardHeader}>
-                      <Text style={styles.planCardTitle}>{plan.name}</Text>
-                      <View style={styles.priceContainer}>
-                        <Text style={styles.priceSymbol}>$</Text>
-                        <Text style={styles.priceAmount}>
-                          {displayPrice.toLocaleString('es-AR')}
-                        </Text>
-                        <Text style={styles.pricePeriod}>{periodLabel}</Text>
-                      </View>
-                    </View>
-
-                    <View style={styles.planFeaturesList}>
-                      {plan.features.map((feature, index) => (
-                        <View key={index} style={styles.planFeatureRow}>
-                          <Ionicons
-                            name={feature.included ? 'checkmark-circle' : 'close-circle'}
-                            size={18}
-                            color={feature.included ? COLORS.primary : COLORS.gray}
-                          />
-                          <Text
-                            style={[
-                              styles.planFeatureText,
-                              !feature.included && styles.planFeatureTextDisabled,
-                            ]}
-                          >
-                            {feature.text}
-                          </Text>
-                        </View>
-                      ))}
-                    </View>
-
-                    <TouchableOpacity
-                      style={[
-                        styles.subscribeButton,
-                        isRecommended && styles.subscribeButtonRecommended,
-                      ]}
-                      onPress={() => handleSubscribe(planKey)}
-                      disabled={subscribing}
-                    >
-                      {subscribing ? (
-                        <ActivityIndicator
-                          size="small"
-                          color={isRecommended ? COLORS.white : COLORS.primary}
-                        />
-                      ) : (
-                        <>
-                          <Ionicons
-                            name="rocket-outline"
-                            size={20}
-                            color={isRecommended ? COLORS.white : COLORS.primary}
-                          />
-                          <Text
-                            style={[
-                              styles.subscribeButtonText,
-                              isRecommended && styles.subscribeButtonTextRecommended,
-                            ]}
-                          >
-                            Suscribirse
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
-                  </View>
-                );
-              })}
-            </View>
-
-            {/* Info Section */}
-            <View style={styles.infoSection}>
-              <View style={styles.infoCard}>
-                <Ionicons name="information-circle" size={24} color={COLORS.primary} />
-                <View style={styles.infoContent}>
-                  <Text style={styles.infoTitle}>Información importante</Text>
-                  <Text style={styles.infoText}>
-                    • La suscripción se renueva automáticamente según el ciclo elegido{'\n'}
-                    • El plan trimestral tiene un 10% de descuento{'\n'}
-                    • Puedes cancelar en cualquier momento{'\n'}
-                    • El pago se procesa de forma segura mediante Mercado Pago{'\n'}
-                    • Los beneficios se activan inmediatamente después del pago
-                  </Text>
-                </View>
-              </View>
-            </View>
-          </View>
-        )}
-
+        {subscription ? renderCurrentSubscription() : renderPlanSelection()}
         <View style={styles.bottomPadding} />
       </ScrollView>
     </View>
@@ -1018,11 +1108,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     backgroundColor: COLORS.white,
-  },
-  errorText: {
-    fontSize: 16,
-    color: COLORS.gray,
-    marginTop: 12,
   },
   header: {
     flexDirection: 'row',
@@ -1178,6 +1263,50 @@ const styles = StyleSheet.create({
     color: COLORS.gray,
     textDecorationLine: 'line-through',
   },
+  bannerContactCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 20,
+    marginTop: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: COLORS.primary + '30',
+  },
+  bannerContactContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginBottom: 16,
+  },
+  bannerContactTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 4,
+  },
+  bannerContactDescription: {
+    fontSize: 13,
+    color: COLORS.gray,
+    lineHeight: 18,
+  },
+  bannerContactButtonLarge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#25D366',
+    paddingVertical: 12,
+    borderRadius: 12,
+    gap: 8,
+  },
+  bannerContactButtonLargeText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.white,
+  },
   plansContainer: {
     gap: 16,
     marginBottom: 24,
@@ -1192,6 +1321,14 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 4,
     position: 'relative',
+  },
+  planCardRecommended: {
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+  },
+  launchPlanCard: {
+    borderWidth: 2,
+    borderColor: '#FF6B35',
   },
   recommendedBadge: {
     position: 'absolute',
@@ -1212,10 +1349,37 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     color: COLORS.white,
   },
+  launchBadge: {
+    position: 'absolute',
+    top: -10,
+    left: 20,
+    backgroundColor: '#FF6B35',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  launchBadgeText: {
+    fontSize: 12,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  launchSubtitle: {
+    fontSize: 13,
+    color: COLORS.gray,
+    marginTop: 4,
+  },
   planCardHeader: {
     alignItems: 'center',
     marginBottom: 20,
-    paddingBottom: 20,
+    paddingBottom: 16,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.lightGray,
   },
@@ -1283,46 +1447,74 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
   },
   subscribeButtonTextRecommended: {
+    fontSize: 16,
+    fontWeight: 'bold',
     color: COLORS.white,
   },
-  subscribeButtonDisabled: {
+  // Launch plan specific styles
+  launchOptionCard: {
     backgroundColor: COLORS.lightGray,
-    borderColor: COLORS.gray,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
   },
-  subscribeButtonTextDisabled: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: COLORS.gray,
-  },
-  infoSection: {
-    marginTop: 8,
-  },
-  infoCard: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    padding: 20,
+  launchOptionHeader: {
     flexDirection: 'row',
-    gap: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
   },
-  infoContent: {
-    flex: 1,
-  },
-  infoTitle: {
+  launchOptionLabel: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '600',
     color: COLORS.text,
     marginBottom: 8,
   },
-  infoText: {
+  launchPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 4,
+  },
+  originalPrice: {
+    fontSize: 18,
+    color: COLORS.gray,
+    textDecorationLine: 'line-through',
+  },
+  launchPriceDetail: {
     fontSize: 13,
     color: COLORS.gray,
-    lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 12,
   },
+  discountBadgeLarge: {
+    backgroundColor: '#FF6B35',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  discountBadgeLargeText: {
+    fontSize: 13,
+    fontWeight: 'bold',
+    color: COLORS.white,
+  },
+  launchDivider: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 8,
+  },
+  launchDividerLine: {
+    flex: 1,
+    height: 1,
+    backgroundColor: COLORS.lightGray,
+  },
+  launchDividerText: {
+    fontSize: 14,
+    color: COLORS.gray,
+    paddingHorizontal: 16,
+    fontWeight: '600',
+  },
+  // Billing toggle
   billingToggleContainer: {
     flexDirection: 'row',
     backgroundColor: COLORS.white,
@@ -1370,7 +1562,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary + '15',
+    backgroundColor: '#FF6B35' + '15',
     borderRadius: 8,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -1380,7 +1572,36 @@ const styles = StyleSheet.create({
   savingsBannerText: {
     fontSize: 13,
     fontWeight: '600',
-    color: COLORS.primary,
+    color: '#FF6B35',
+  },
+  infoSection: {
+    marginTop: 8,
+  },
+  infoCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 16,
+    padding: 20,
+    flexDirection: 'row',
+    gap: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  infoContent: {
+    flex: 1,
+  },
+  infoTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: COLORS.text,
+    marginBottom: 8,
+  },
+  infoText: {
+    fontSize: 13,
+    color: COLORS.gray,
+    lineHeight: 20,
   },
   bottomPadding: {
     height: 40,
@@ -1423,8 +1644,7 @@ const styles = StyleSheet.create({
     color: COLORS.white,
   },
   helpContainer: {
-    marginVertical: 16,
-    paddingHorizontal: 16,
+    marginBottom: 16,
   },
   helpButton: {
     flexDirection: 'row',

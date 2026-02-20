@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Alert,
   ToastAndroid,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -38,9 +39,9 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
   const [addingToCart, setAddingToCart] = useState(false);
   const [selectedImage, setSelectedImage] = useState(0);
 
-  // Solo los mayoristas NO deben ver el carrito (solo venden)
-  // Los minoristas SÍ pueden comprar (de mayoristas)
-  const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
+  // Cualquier usuario logueado puede comprar, excepto mayoristas (solo venden)
+  const canAddToCart = !!user && user.role !== 'wholesaler';
+  console.log('[ProductDetail] user.role:', user?.role, 'canAddToCart:', canAddToCart);
 
   useEffect(() => {
     fetchProduct();
@@ -59,17 +60,20 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
       const response = await productService.getById(productId);
       setProduct(response);
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message || error.message || 'No se pudo cargar el producto';
-      Alert.alert(
-        'Error',
-        `No se pudo cargar el producto.\n\n${errorMessage}`,
-        [
-          {
-            text: 'OK',
-            onPress: () => navigation.goBack()
-          }
-        ]
-      );
+      if (error.response?.status === 404) {
+        Alert.alert(
+          'Producto no disponible',
+          'Este producto ya no está disponible.',
+          [{ text: 'Volver', onPress: () => navigation.goBack() }]
+        );
+      } else {
+        const errorMessage = error.response?.data?.message || error.message || 'No se pudo cargar el producto';
+        Alert.alert(
+          'Error',
+          `No se pudo cargar el producto.\n\n${errorMessage}`,
+          [{ text: 'OK', onPress: () => navigation.goBack() }]
+        );
+      }
     } finally {
       setLoading(false);
     }
@@ -166,8 +170,17 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
   };
 
   const handleContactShop = () => {
-    Alert.alert('Contactar', `Contactar a ${product?.shop?.name}`);
-    // TODO: Implementar navegación a tienda o WhatsApp
+    if (!product?.shop) return;
+    const phone = product.shop.phone?.replace(/\D/g, '');
+    if (!phone) {
+      Alert.alert('Sin teléfono', 'Esta tienda no tiene número de teléfono registrado.');
+      return;
+    }
+    const message = `Hola! Me interesa el producto "${product.name}" que vi en Wallmapu.`;
+    const url = `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+    Linking.openURL(url).catch(() => {
+      Alert.alert('Error', 'No se pudo abrir WhatsApp.');
+    });
   };
 
   const handleEditProduct = () => {
@@ -373,18 +386,11 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
       {/* Footer con botones - Solo visible si NO es el dueño */}
       {!isOwner && (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <TouchableOpacity
-            style={[styles.contactButton, !canAddToCart && styles.contactButtonFullWidth]}
-            onPress={handleContactShop}
-          >
-            <Ionicons name="chatbubble-outline" size={20} color={COLORS.primary} />
-            <Text style={styles.contactButtonText}>Contactar</Text>
-          </TouchableOpacity>
-
-          {canAddToCart && (
+          {canAddToCart ? (
             <TouchableOpacity
               style={[
                 styles.addButton,
+                { flex: 1 },
                 (product.stock === 0 || addingToCart) && styles.disabledButton
               ]}
               onPress={handleAddToCart}
@@ -395,12 +401,25 @@ const ProductDetailScreen: React.FC<ProductDetailScreenProps> = ({ navigation, r
                   <ActivityIndicator size="small" color={COLORS.white} />
                   <Text style={styles.addButtonText}>Agregando...</Text>
                 </>
+              ) : product.stock === 0 ? (
+                <>
+                  <Ionicons name="close-circle-outline" size={20} color={COLORS.white} />
+                  <Text style={styles.addButtonText}>Sin stock</Text>
+                </>
               ) : (
                 <>
                   <Ionicons name="cart-outline" size={20} color={COLORS.white} />
                   <Text style={styles.addButtonText}>Agregar al Carrito</Text>
                 </>
               )}
+            </TouchableOpacity>
+          ) : (
+            <TouchableOpacity
+              style={[styles.contactButton, { flex: 1 }]}
+              onPress={handleContactShop}
+            >
+              <Ionicons name="logo-whatsapp" size={20} color={COLORS.primary} />
+              <Text style={styles.contactButtonText}>Contactar por WhatsApp</Text>
             </TouchableOpacity>
           )}
         </View>

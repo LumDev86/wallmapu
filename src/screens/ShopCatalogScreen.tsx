@@ -233,15 +233,15 @@ const ShopCatalogScreen: React.FC<ShopCatalogScreenProps> = ({ navigation, route
                   style={styles.categoryCard}
                 >
                   <Text style={styles.categoryCardText}>{category.name}</Text>
-                  {category.image ? (
+                  {category.image || (category.icon && (category.icon.startsWith('http') || category.icon.startsWith('/'))) ? (
                     <Image
-                      source={{ uri: category.image }}
+                      source={{ uri: category.image || category.icon }}
                       style={styles.categoryCardImage}
                       resizeMode="cover"
                     />
                   ) : (
                     <View style={styles.categoryCardImageFallback}>
-                      <Text style={styles.categoryCardIcon}>{category.icon || '📦'}</Text>
+                      <Ionicons name="grid-outline" size={32} color="rgba(255,255,255,0.85)" />
                     </View>
                   )}
                 </LinearGradient>

@@ -16,6 +16,7 @@ import type { MainStackParamList } from '../types/navigation.types';
 import { COLORS } from '../constants/colors';
 import { productService } from '../services/api';
 import { SearchProduct } from '../types/product.types';
+import { useAuth } from '../context/AuthContext';
 import ImageWithFallback from '../components/ImageWithFallback';
 import { getProductDisplayPrice } from '../utils/formatters';
 import { moderateScale as ms, scale as s, getGridItemWidth } from '../utils/responsive';
@@ -28,11 +29,19 @@ interface SearchScreenProps {
 }
 
 const SearchScreen: React.FC<SearchScreenProps> = ({ navigation, route }) => {
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState('');
   const [products, setProducts] = useState<SearchProduct[]>([]);
   const [loading, setLoading] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
   const debounceTimer = useRef<NodeJS.Timeout | null>(null);
+
+  // Determinar shopType para filtrar productos según rol
+  const getShopTypeFilter = (): string | undefined => {
+    if (user?.role === 'client') return 'retailer';
+    if (user?.role === 'retailer') return 'wholesaler';
+    return undefined;
+  };
 
   // Debounced search
   useEffect(() => {
@@ -67,6 +76,7 @@ const SearchScreen: React.FC<SearchScreenProps> = ({ navigation, route }) => {
       const response = await productService.search({
         query: searchQuery.trim(),
         limit: 20,
+        shopType: getShopTypeFilter(),
       });
       setProducts(response.data || []);
     } catch (error) {

@@ -120,7 +120,7 @@ const HomeHeader: React.FC<HomeHeaderProps> = ({
           </View>
           <Text style={styles.subtitle} numberOfLines={1}>
             {userType === 'client'
-              ? 'Tu marketplace para todo lo que tu mascota necesita'
+              ? 'Todo para tu mascota a un click de distancia'
               : isHomeScreen && userRole === 'retailer'
                 ? 'Encuentra mayoristas y abastece tu negocio'
                 : isHomeScreen && userRole === 'wholesaler'

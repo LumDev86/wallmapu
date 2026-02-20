@@ -86,6 +86,7 @@ const BottomTabNavigator = () => {
 
   // Determinar si el usuario es vendedor (retailer o wholesaler)
   const isVendor = user?.role === 'retailer' || user?.role === 'wholesaler';
+  const isWholesaler = user?.role === 'wholesaler';
 
   return (
     <Tab.Navigator
@@ -123,7 +124,7 @@ const BottomTabNavigator = () => {
           component={MyShopStackScreen}
           options={{
             tabBarIcon: ({ focused }) => (
-              <TabIcon focused={focused} iconName="storefront-outline" label="Mi Tienda" />
+              <TabIcon focused={focused} iconName={isWholesaler ? 'truck-outline' : 'storefront-outline'} label={isWholesaler ? 'Distribuidora' : 'Mi Tienda'} />
             ),
           }}
         />

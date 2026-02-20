@@ -29,6 +29,7 @@ import {
   CreateSubscriptionRequest,
   SubscriptionStats,
   PaymentStatusResponse,
+  SubscriptionPlanConfig,
 } from '../types/subscription.types';
 import {
   Cart,
@@ -625,9 +626,7 @@ export const shopService = {
     if (data.description) requestBody.description = data.description;
     if (data.category) requestBody.category = data.category;
     if (data.phone) requestBody.phone = data.phone;
-    if (data.whatsapp) requestBody.whatsapp = data.whatsapp;
     if (data.email) requestBody.email = data.email;
-    if (data.notificationEmail) requestBody.notificationEmail = data.notificationEmail;
     if (data.website) requestBody.website = data.website;
     if (data.schedule) requestBody.schedule = data.schedule;
 
@@ -639,7 +638,10 @@ export const shopService = {
     if (data.iibb) requestBody.iibb = data.iibb;
     if (data.convenioMultilateral !== undefined) requestBody.convenioMultilateral = data.convenioMultilateral;
 
-    // Datos bancarios
+    // Datos bancarios (múltiples cuentas)
+    if (data.bankAccounts && data.bankAccounts.length > 0) {
+      requestBody.bankAccounts = data.bankAccounts;
+    }
     if (data.bankAccount) requestBody.bankAccount = data.bankAccount;
     if (data.bankAlias) requestBody.bankAlias = data.bankAlias;
     if (data.accountHolder) requestBody.accountHolder = data.accountHolder;
@@ -707,9 +709,7 @@ export const shopService = {
     if (data.type) requestBody.type = data.type;
     if (data.category) requestBody.category = data.category;
     if (data.phone) requestBody.phone = data.phone;
-    if (data.whatsapp) requestBody.whatsapp = data.whatsapp;
     if (data.email) requestBody.email = data.email;
-    if (data.notificationEmail) requestBody.notificationEmail = data.notificationEmail;
     if (data.website) requestBody.website = data.website;
     if (data.latitude) requestBody.latitude = data.latitude;
     if (data.longitude) requestBody.longitude = data.longitude;
@@ -723,7 +723,10 @@ export const shopService = {
     if (data.iibb !== undefined) requestBody.iibb = data.iibb;
     if (data.convenioMultilateral !== undefined) requestBody.convenioMultilateral = data.convenioMultilateral;
 
-    // Datos bancarios
+    // Datos bancarios (múltiples cuentas)
+    if (data.bankAccounts !== undefined) {
+      requestBody.bankAccounts = data.bankAccounts;
+    }
     if (data.bankAccount !== undefined) requestBody.bankAccount = data.bankAccount;
     if (data.bankAlias !== undefined) requestBody.bankAlias = data.bankAlias;
     if (data.accountHolder !== undefined) requestBody.accountHolder = data.accountHolder;
@@ -782,12 +785,17 @@ export const subscriptionService = {
    * El backend asocia la suscripción al shop del usuario basándose en el token
    */
   create: async (data: CreateSubscriptionRequest): Promise<Subscription> => {
-    // El backend no acepta shopId - usa el token para identificar al usuario/shop
     const requestBody: Record<string, any> = {
       plan: data.plan,
     };
+    if (data.billingCycle) {
+      requestBody.billingCycle = data.billingCycle;
+    }
     if (data.autoRenew !== undefined) {
       requestBody.autoRenew = data.autoRenew;
+    }
+    if (data.launchInstallments !== undefined) {
+      requestBody.launchInstallments = data.launchInstallments;
     }
 
     console.log('Creating subscription with data:', requestBody);
@@ -890,6 +898,17 @@ export const subscriptionService = {
       }
       throw error;
     }
+  },
+
+  /**
+   * Obtener planes de suscripción disponibles
+   * GET /api/subscriptions/plans
+   */
+  getPlans: async (targetRole?: string): Promise<SubscriptionPlanConfig[]> => {
+    const params: Record<string, string> = {};
+    if (targetRole) params.targetRole = targetRole;
+    const response = await api.get<{ plans: SubscriptionPlanConfig[] }>('/subscriptions/plans', { params });
+    return response.data.plans;
   },
 
   /**
@@ -1134,10 +1153,12 @@ export const bannerService = {
    * GET /api/banners/active
    * @param viewerRole - Rol del usuario que visualiza (client, retailer, wholesaler)
    */
-  getActiveBanners: async (viewerRole?: string, placement?: string): Promise<Banner[]> => {
+  getActiveBanners: async (viewerRole?: string, placement?: string, province?: string, city?: string): Promise<Banner[]> => {
     const params: Record<string, string> = {};
     if (viewerRole) params.viewerRole = viewerRole;
     if (placement) params.placement = placement;
+    if (province) params.province = province;
+    if (city) params.city = city;
     const response = await api.get<Banner[]>('/banners/active', { params });
     return response.data;
   },

@@ -50,9 +50,9 @@ export function addDistanceAndSort<T extends { latitude?: number | string; longi
   userLng: number | null | undefined,
   maxRadius: number = 50 // Radio por defecto: 50km
 ): (T & { distance?: number })[] {
-  // Si no hay coordenadas del usuario, devolver sin modificar
+  // Si no hay coordenadas del usuario, devolver vacío (no mostrar tiendas sin ubicación)
   if (!userLat || !userLng) {
-    return shops;
+    return [];
   }
 
   // Convertir userLat y userLng a números si son strings

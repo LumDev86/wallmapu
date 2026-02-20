@@ -18,9 +18,10 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PhoneInput from '../components/PhoneInput';
 import { shopService } from '../services/api';
-import { CreateShopRequest, ImageFile, Schedule, TaxType, DaySchedule } from '../types/product.types';
+import { CreateShopRequest, ImageFile, Schedule, TaxType, DaySchedule, BankAccount } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import LocationPicker from '../components/LocationPicker';
+import BankAccountsEditor from '../components/BankAccountsEditor';
 import { useAuth } from '../context/AuthContext';
 
 interface CreateShopScreenProps {
@@ -97,11 +98,8 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
   const [taxType, setTaxType] = useState<TaxType>('monotributista');
   const [fiscalAddress, setFiscalAddress] = useState('');
 
-  // Datos bancarios
-  const [bankAccount, setBankAccount] = useState('');
-  const [bankAlias, setBankAlias] = useState('');
-  const [accountHolder, setAccountHolder] = useState('');
-  const [bankName, setBankName] = useState('');
+  // Datos bancarios (múltiples cuentas)
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
 
   // Imágenes
   const [logo, setLogo] = useState<ImageFile | null>(null);
@@ -109,12 +107,12 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
 
   // Horarios
   const [schedule, setSchedule] = useState<{ [key in DayOfWeek]?: DaySchedule }>({
-    monday: { open: '09:00', close: '18:00' },
-    tuesday: { open: '09:00', close: '18:00' },
-    wednesday: { open: '09:00', close: '18:00' },
-    thursday: { open: '09:00', close: '18:00' },
-    friday: { open: '09:00', close: '18:00' },
-    saturday: { open: '09:00', close: '13:00' },
+    monday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    tuesday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    wednesday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    thursday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    friday: { shifts: [{ open: '09:00', close: '18:00' }] },
+    saturday: { shifts: [{ open: '09:00', close: '13:00' }] },
   });
 
   // UI state
@@ -238,28 +236,50 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
   };
 
   // Schedule management
-  const updateDaySchedule = (day: DayOfWeek, field: 'open' | 'close', value: string) => {
-    setSchedule((prev) => ({
-      ...prev,
-      [day]: {
-        ...prev[day],
-        [field]: value,
-        closed: false,
-      } as DaySchedule,
-    }));
+  const updateDaySchedule = (day: DayOfWeek, shiftIndex: number, field: 'open' | 'close', value: string) => {
+    setSchedule((prev) => {
+      const dayData = prev[day];
+      if (!dayData) return prev;
+      const newShifts = [...dayData.shifts];
+      newShifts[shiftIndex] = { ...newShifts[shiftIndex], [field]: value };
+      return {
+        ...prev,
+        [day]: { ...dayData, shifts: newShifts, closed: false },
+      };
+    });
   };
 
   const toggleDayClosed = (day: DayOfWeek) => {
     setSchedule((prev) => {
       const newSchedule = { ...prev };
-      if (newSchedule[day]?.closed) {
-        // Reopen the day
-        newSchedule[day] = { open: '09:00', close: '18:00', closed: false };
+      if (newSchedule[day]?.closed || !newSchedule[day]) {
+        newSchedule[day] = { shifts: [{ open: '09:00', close: '18:00' }], closed: false };
       } else {
-        // Close the day
         delete newSchedule[day];
       }
       return newSchedule;
+    });
+  };
+
+  const toggleSplitShift = (day: DayOfWeek) => {
+    setSchedule((prev) => {
+      const dayData = prev[day];
+      if (!dayData) return prev;
+      if (dayData.splitShift) {
+        return {
+          ...prev,
+          [day]: { ...dayData, shifts: [dayData.shifts[0]], splitShift: false },
+        };
+      } else {
+        return {
+          ...prev,
+          [day]: {
+            ...dayData,
+            shifts: [...dayData.shifts, { open: '17:00', close: '21:00' }],
+            splitShift: true,
+          },
+        };
+      }
     });
   };
 
@@ -273,13 +293,12 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
 
     setLoading(true);
     try {
-      // Build schedule without closed days
+      // Build schedule with shifts format
       const finalSchedule: Schedule = {};
-      Object.entries(schedule).forEach(([day, hours]) => {
-        if (hours && !hours.closed) {
+      Object.entries(schedule).forEach(([day, dayData]) => {
+        if (dayData && !dayData.closed && dayData.shifts.length > 0) {
           finalSchedule[day] = {
-            open: hours.open,
-            close: hours.close,
+            shifts: dayData.shifts.map(s => ({ open: s.open, close: s.close })),
           };
         }
       });
@@ -312,10 +331,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
         taxType: taxType || undefined,
         fiscalAddress: fiscalAddress.trim() || undefined,
         // Datos bancarios
-        bankAccount: bankAccount.trim() || undefined,
-        bankAlias: bankAlias.trim() || undefined,
-        accountHolder: accountHolder.trim() || undefined,
-        bankName: bankName.trim() || undefined,
+        bankAccounts: bankAccounts.length > 0 ? bankAccounts : undefined,
         // Código distribuidor
         distributorCode: shopCategory === 'distribuidor' ? distributorCode.toUpperCase().trim() : undefined,
       };
@@ -337,8 +353,10 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
       const newShop = await shopService.create(shopData);
 
       Alert.alert(
-        'Tienda creada',
-        'Tu tienda ha sido creada exitosamente. Ahora debes suscribirte para que aparezca en el mapa.',
+        finalType === 'wholesaler' ? 'Distribuidora creada' : 'Tienda creada',
+        finalType === 'wholesaler'
+          ? 'Tu distribuidora ha sido creada exitosamente. Ahora debes suscribirte para que aparezca en el mapa.'
+          : 'Tu tienda ha sido creada exitosamente. Ahora debes suscribirte para que aparezca en el mapa.',
         [
           {
             text: 'Suscribirme',
@@ -412,7 +430,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                 >
                   <Ionicons
                     name="storefront-outline"
-                    size={24}
+                    size={28}
                     color={type === 'retailer' ? COLORS.white : COLORS.primary}
                   />
                   <Text
@@ -421,7 +439,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                       type === 'retailer' && styles.typeButtonTextActive,
                     ]}
                   >
-                    Mi Tienda
+                    Tienda Minorista
                   </Text>
                   <Text
                     style={[
@@ -429,7 +447,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                       type === 'retailer' && styles.typeButtonSubtextActive,
                     ]}
                   >
-                    Venta minorista
+                    Vendo al consumidor final
                   </Text>
                 </TouchableOpacity>
 
@@ -442,8 +460,8 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                   disabled={loading}
                 >
                   <Ionicons
-                    name="business-outline"
-                    size={24}
+                    name="cube-outline"
+                    size={28}
                     color={type === 'wholesaler' ? COLORS.white : COLORS.primary}
                   />
                   <Text
@@ -452,7 +470,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                       type === 'wholesaler' && styles.typeButtonTextActive,
                     ]}
                   >
-                    Mi Empresa
+                    Distribuidor Mayorista
                   </Text>
                   <Text
                     style={[
@@ -460,7 +478,7 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
                       type === 'wholesaler' && styles.typeButtonSubtextActive,
                     ]}
                   >
-                    Venta mayorista
+                    Distribuyo a comercios
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -786,74 +804,13 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Datos Bancarios</Text>
             <Text style={styles.sectionSubtitle}>
-              Información para recibir pagos (opcional)
+              Cuentas donde recibir pagos por transferencia (opcional). Podés agregar varias.
             </Text>
-
-            {/* CBU/CVU */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>CBU/CVU</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="card-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="CBU o CVU (22 dígitos)"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={bankAccount}
-                  onChangeText={setBankAccount}
-                  keyboardType="numeric"
-                  maxLength={22}
-                  editable={!loading}
-                />
-              </View>
-            </View>
-
-            {/* Alias */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Alias</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="at-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Alias de Mercado Pago o banco"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={bankAlias}
-                  onChangeText={setBankAlias}
-                  editable={!loading}
-                />
-              </View>
-            </View>
-
-            {/* Account Holder */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Titular de la cuenta</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="person-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del titular"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={accountHolder}
-                  onChangeText={setAccountHolder}
-                  editable={!loading}
-                />
-              </View>
-            </View>
-
-            {/* Bank Name */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Banco</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="business-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del banco o entidad"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={bankName}
-                  onChangeText={setBankName}
-                  editable={!loading}
-                />
-              </View>
-            </View>
+            <BankAccountsEditor
+              accounts={bankAccounts}
+              onChange={setBankAccounts}
+              disabled={loading}
+            />
           </View>
 
           {/* Images Section */}
@@ -933,53 +890,82 @@ const CreateShopScreen: React.FC<CreateShopScreenProps> = ({ navigation }) => {
               <View style={styles.scheduleEditor}>
                 {DAYS_OF_WEEK.map((day) => {
                   const isClosed = isDayClosed(day.key);
+                  const dayData = schedule[day.key];
+                  const hasSplitShift = dayData?.splitShift;
                   return (
                     <View key={day.key} style={styles.scheduleRow}>
-                      <View style={styles.scheduleRowHeader}>
-                        <Text style={styles.scheduleDayLabel}>{day.label}</Text>
+                      {/* Header del día: nombre + toggle cerrado */}
+                      <View style={styles.scheduleMainRow}>
+                        <Text style={[styles.scheduleDayLabel, isClosed && styles.scheduleDayLabelClosed]}>
+                          {day.label}
+                        </Text>
                         <TouchableOpacity
                           onPress={() => toggleDayClosed(day.key)}
-                          style={styles.closedToggle}
+                          style={[styles.closedToggle, isClosed && styles.closedToggleActive]}
                           disabled={loading}
                         >
                           <Ionicons
-                            name={isClosed ? 'checkbox-outline' : 'square-outline'}
-                            size={20}
-                            color={COLORS.primary}
+                            name={isClosed ? 'checkbox' : 'square-outline'}
+                            size={18}
+                            color={isClosed ? '#F44336' : '#ccc'}
                           />
-                          <Text style={styles.closedToggleText}>Cerrado</Text>
+                          <Text style={[styles.closedToggleText, isClosed && styles.closedToggleTextActive]}>Cerrado</Text>
                         </TouchableOpacity>
                       </View>
 
-                      {!isClosed && (
-                        <View style={styles.scheduleTimeInputs}>
-                          <View style={styles.timeInputContainer}>
-                            <Text style={styles.timeLabel}>Apertura</Text>
-                            <TextInput
-                              style={styles.timeInput}
-                              placeholder="09:00"
-                              placeholderTextColor={COLORS.placeholder}
-                              value={schedule[day.key]?.open || ''}
-                              onChangeText={(value) => updateDaySchedule(day.key, 'open', value)}
-                              keyboardType="numbers-and-punctuation"
-                              editable={!loading}
-                            />
-                          </View>
+                      {/* Horarios (solo si no está cerrado) */}
+                      {!isClosed && dayData && (
+                        <View style={styles.scheduleTimesColumn}>
+                          {dayData.shifts.map((shift, shiftIndex) => (
+                            <View key={shiftIndex}>
+                              {hasSplitShift && (
+                                <Text style={styles.shiftLabel}>
+                                  {shiftIndex === 0 ? 'Turno mañana' : 'Turno tarde'}
+                                </Text>
+                              )}
+                              <View style={styles.scheduleTimeInputs}>
+                                <View style={styles.timeInputContainer}>
+                                  <TextInput
+                                    style={styles.timeInput}
+                                    placeholder="09:00"
+                                    placeholderTextColor={COLORS.placeholder}
+                                    value={shift.open || ''}
+                                    onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'open', value)}
+                                    keyboardType="numbers-and-punctuation"
+                                    editable={!loading}
+                                  />
+                                </View>
+                                <Text style={styles.timeSeparator}>a</Text>
+                                <View style={styles.timeInputContainer}>
+                                  <TextInput
+                                    style={styles.timeInput}
+                                    placeholder="18:00"
+                                    placeholderTextColor={COLORS.placeholder}
+                                    value={shift.close || ''}
+                                    onChangeText={(value) => updateDaySchedule(day.key, shiftIndex, 'close', value)}
+                                    keyboardType="numbers-and-punctuation"
+                                    editable={!loading}
+                                  />
+                                </View>
+                              </View>
+                            </View>
+                          ))}
 
-                          <Text style={styles.timeSeparator}>-</Text>
-
-                          <View style={styles.timeInputContainer}>
-                            <Text style={styles.timeLabel}>Cierre</Text>
-                            <TextInput
-                              style={styles.timeInput}
-                              placeholder="18:00"
-                              placeholderTextColor={COLORS.placeholder}
-                              value={schedule[day.key]?.close || ''}
-                              onChangeText={(value) => updateDaySchedule(day.key, 'close', value)}
-                              keyboardType="numbers-and-punctuation"
-                              editable={!loading}
+                          {/* Botón agregar/quitar turno */}
+                          <TouchableOpacity
+                            onPress={() => toggleSplitShift(day.key)}
+                            style={styles.splitShiftBtn}
+                            disabled={loading}
+                          >
+                            <Ionicons
+                              name={hasSplitShift ? 'remove-circle-outline' : 'add-circle-outline'}
+                              size={16}
+                              color={hasSplitShift ? '#F44336' : COLORS.primary}
                             />
-                          </View>
+                            <Text style={[styles.splitShiftBtnText, hasSplitShift && styles.splitShiftBtnTextRemove]}>
+                              {hasSplitShift ? 'Quitar turno tarde' : 'Agregar turno tarde'}
+                            </Text>
+                          </TouchableOpacity>
                         </View>
                       )}
                     </View>
@@ -1201,55 +1187,91 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   scheduleRow: {
-    gap: 12,
+    gap: 8,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
   },
-  scheduleRowHeader: {
+  scheduleMainRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   scheduleDayLabel: {
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.text,
+  },
+  scheduleDayLabelClosed: {
+    color: '#bbb',
+    textDecorationLine: 'line-through',
   },
   closedToggle: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 5,
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: 6,
+  },
+  closedToggleActive: {
+    backgroundColor: '#FEF2F2',
   },
   closedToggleText: {
-    fontSize: 14,
-    color: COLORS.text,
+    fontSize: 12,
+    color: '#aaa',
+  },
+  closedToggleTextActive: {
+    color: '#F44336',
+    fontWeight: '500',
+  },
+  scheduleTimesColumn: {
+    marginTop: 10,
+    gap: 8,
   },
   scheduleTimeInputs: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 8,
   },
   timeInputContainer: {
     flex: 1,
-    gap: 6,
-  },
-  timeLabel: {
-    fontSize: 12,
-    color: COLORS.gray,
   },
   timeInput: {
-    backgroundColor: COLORS.inputBackground,
+    backgroundColor: '#F5F5F5',
     borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    fontSize: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+    fontSize: 14,
     color: COLORS.text,
     borderWidth: 1,
-    borderColor: '#E0E0E0',
+    borderColor: '#E8E8E8',
+    textAlign: 'center',
   },
   timeSeparator: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.gray,
-    marginTop: 20,
+    fontSize: 13,
+    color: '#aaa',
+  },
+  shiftLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginBottom: 4,
+  },
+  splitShiftBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 6,
+    alignSelf: 'flex-start',
+    paddingVertical: 4,
+  },
+  splitShiftBtnText: {
+    fontSize: 12,
+    color: COLORS.primary,
+    fontWeight: '500',
+  },
+  splitShiftBtnTextRemove: {
+    color: '#F44336',
   },
   bottomPadding: {
     height: 20,

@@ -1,8 +1,8 @@
-export type SubscriptionPlan = 'basic' | 'advanced' | 'premium' | 'retailer' | 'wholesaler';
+export type SubscriptionPlan = 'basic' | 'advanced' | 'premium' | 'superpremium' | 'retailer' | 'wholesaler';
 
 export type SubscriptionStatus = 'pending' | 'active' | 'expired' | 'cancelled' | 'failed';
 
-export type BillingCycle = 'monthly' | 'quarterly';
+export type BillingCycle = 'monthly' | 'quarterly' | 'semestral';
 
 export interface Subscription {
   id: string;
@@ -30,6 +30,7 @@ export interface CreateSubscriptionRequest {
   shopId: string;
   billingCycle?: BillingCycle;
   autoRenew?: boolean;
+  launchInstallments?: boolean;
 }
 
 export interface PaymentStatusResponse {
@@ -47,4 +48,25 @@ export interface SubscriptionStats {
   failed: number;
   expired: number;
   cancelled: number;
+}
+
+export interface SubscriptionPlanConfig {
+  id: string; // slug
+  name: string;
+  price: number;
+  quarterlyPrice?: number | null;
+  semestralPrice?: number | null;
+  semestralInstallmentPrice?: number | null;
+  currency: string;
+  description?: string;
+  features: string[];
+  targetRole: string;
+  maxProducts?: number;
+  maxImages?: number;
+  hasAnalytics?: boolean;
+  hasBanners?: boolean;
+  hasHighlight?: boolean;
+  hasSearchPriority?: boolean;
+  recommended?: boolean;
+  displayOrder?: number;
 }

@@ -17,6 +17,7 @@ import { COLORS } from '../constants/colors';
 import { orderService } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Cart } from '../types/cart.types';
+import { BankAccount } from '../types/product.types';
 import { formatCuit } from '../utils/formatters';
 
 interface CheckoutModalProps {
@@ -30,6 +31,7 @@ interface CheckoutModalProps {
     address?: string;
     city?: string;
     province?: string;
+    bankAccounts?: BankAccount[];
     bankAccount?: string;
     bankAlias?: string;
     accountHolder?: string;
@@ -56,15 +58,49 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
   // Form state
   const [deliveryType, setDeliveryType] = useState<DeliveryType>('delivery');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('transferencia');
+  const [selectedBankAccountId, setSelectedBankAccountId] = useState<string | null>(null);
   const [notes, setNotes] = useState('');
+
+  // Delivery address form state
+  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryCity, setDeliveryCity] = useState('');
+  const [deliveryProvince, setDeliveryProvince] = useState('');
+  const [deliveryBarrio, setDeliveryBarrio] = useState('');
+  const [deliveryPhone, setDeliveryPhone] = useState('');
+  const [deliveryNotes, setDeliveryNotes] = useState('');
+
+  // Resolver cuentas bancarias disponibles
+  const bankAccounts = shopInfo?.bankAccounts && shopInfo.bankAccounts.length > 0
+    ? shopInfo.bankAccounts
+    : (shopInfo?.bankAccount || shopInfo?.bankAlias)
+      ? [{ id: 'legacy', bankName: shopInfo?.bankName || '', bankAccount: shopInfo?.bankAccount || '', bankAlias: shopInfo?.bankAlias || '', accountHolder: shopInfo?.accountHolder || '', isDefault: true }]
+      : [];
+
+  // Pre-populate fields from user profile when modal opens
+  useEffect(() => {
+    if (visible) {
+      setDeliveryAddress(user?.address || '');
+      setDeliveryCity(user?.city || '');
+      setDeliveryProvince(user?.province || '');
+      setDeliveryBarrio('');
+      setDeliveryPhone(user?.phone || '');
+      setDeliveryNotes('');
+      setNotes('');
+      setDeliveryType('delivery');
+      setPaymentMethod('transferencia');
+      // Auto-seleccionar cuenta default o primera
+      const defaultAccount = bankAccounts.find(a => a.isDefault) || bankAccounts[0];
+      setSelectedBankAccountId(defaultAccount?.id || null);
+    }
+  }, [visible]);
 
   const handleCheckout = async () => {
     // Validar datos de entrega si es delivery
     if (deliveryType === 'delivery') {
-      if (!user?.address || !user?.city || !user?.province) {
+      if (!deliveryAddress.trim() || !deliveryCity.trim() || !deliveryProvince.trim() || !deliveryPhone.trim()) {
         Alert.alert(
           'Datos incompletos',
-          'Por favor completa tu dirección en tu perfil antes de continuar con envío a domicilio.'
+          'Por favor completá dirección, ciudad, provincia y teléfono de contacto para el envío a domicilio.'
         );
         return;
       }
@@ -76,11 +112,13 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       const response = await orderService.createWhatsappCheckout({
         deliveryType,
         paymentMethod,
-        deliveryAddress: deliveryType === 'delivery' ? user?.address : undefined,
-        deliveryCity: deliveryType === 'delivery' ? user?.city : undefined,
-        deliveryProvince: deliveryType === 'delivery' ? user?.province : undefined,
-        deliveryBarrio: deliveryType === 'delivery' ? user?.barrio : undefined,
-        notes: notes || undefined,
+        deliveryAddress: deliveryType === 'delivery' ? deliveryAddress.trim() : undefined,
+        deliveryCity: deliveryType === 'delivery' ? deliveryCity.trim() : undefined,
+        deliveryProvince: deliveryType === 'delivery' ? deliveryProvince.trim() : undefined,
+        deliveryBarrio: deliveryType === 'delivery' ? deliveryBarrio.trim() || undefined : undefined,
+        deliveryPhone: deliveryType === 'delivery' ? deliveryPhone.trim() : undefined,
+        notes: deliveryType === 'delivery' ? deliveryNotes.trim() || undefined : notes.trim() || undefined,
+        selectedBankAccountId: paymentMethod === 'transferencia' && selectedBankAccountId ? selectedBankAccountId : undefined,
       });
 
       console.log('✅ Checkout WhatsApp creado:', response);
@@ -88,27 +126,20 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
       // Abrir WhatsApp
       if (response.shops && response.shops.length > 0) {
         const shop = response.shops[0];
-        console.log('🔗 URL de WhatsApp:', shop.whatsappUrl);
-        console.log('📏 Longitud de URL:', shop.whatsappUrl?.length);
 
         if (shop.whatsappUrl) {
           try {
             const supported = await Linking.canOpenURL(shop.whatsappUrl);
-            console.log('✅ ¿URL soportada?:', supported);
 
             if (supported) {
-              console.log('🚀 Intentando abrir WhatsApp...');
               await Linking.openURL(shop.whatsappUrl);
-              console.log('✅ WhatsApp abierto exitosamente');
               onClose();
               onSuccess();
             } else {
-              console.error('❌ URL no soportada por el dispositivo');
-              Alert.alert('Error', 'No se pudo abrir WhatsApp. ¿Tienes WhatsApp instalado?');
+              Alert.alert('Error', 'No se pudo abrir WhatsApp. ¿Tenés WhatsApp instalado?');
             }
           } catch (linkError: any) {
-            console.error('❌ Error al abrir WhatsApp:', linkError);
-            Alert.alert('Error', `No se pudo abrir WhatsApp: ${linkError.message}`);
+            Alert.alert('Error', 'No se pudo abrir WhatsApp. Intentá de nuevo.');
           }
         } else {
           Alert.alert(
@@ -118,10 +149,25 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
           onClose();
           onSuccess();
         }
+      } else {
+        Alert.alert(
+          'Error',
+          'No se encontró información de la tienda para enviar el pedido. Por favor intentá de nuevo.'
+        );
       }
     } catch (error: any) {
       console.error('❌ Error en checkout WhatsApp:', error);
-      Alert.alert('Error', error.response?.data?.message || 'No se pudo crear el pedido');
+      const errorMessage = error.response?.data?.message || 'No se pudo crear el pedido';
+
+      if (errorMessage.includes('no está disponible')) {
+        Alert.alert(
+          'Tienda no disponible',
+          'La tienda no está disponible actualmente. Es posible que su suscripción haya expirado.',
+          [{ text: 'Entendido', onPress: onClose }]
+        );
+      } else {
+        Alert.alert('Error', errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -148,7 +194,7 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.scrollContent}
           >
-            {/* Mis Datos */}
+            {/* Mis Datos - Solo lectura */}
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Ionicons name="person-outline" size={20} color={COLORS.primary} />
@@ -168,15 +214,6 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Teléfono:</Text>
                   <Text style={styles.infoValue}>{user?.phone || 'No especificado'}</Text>
-                </View>
-                <View style={styles.infoDivider} />
-                <View style={styles.infoRow}>
-                  <Text style={styles.infoLabel}>Dirección:</Text>
-                  <Text style={styles.infoValue}>
-                    {user?.address
-                      ? `${user.address}, ${user.city}, ${user.province}`
-                      : 'No especificada'}
-                  </Text>
                 </View>
               </View>
             </View>
@@ -232,6 +269,74 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
                   </Text>
                 </TouchableOpacity>
               </View>
+
+              {/* Formulario de dirección de entrega */}
+              {deliveryType === 'delivery' && (
+                <View style={styles.deliveryFormCard}>
+                  <View style={styles.deliveryFormHeader}>
+                    <Ionicons name="home-outline" size={18} color={COLORS.primary} />
+                    <Text style={styles.deliveryFormTitle}>Dirección de entrega</Text>
+                  </View>
+
+                  <Text style={styles.deliveryFormLabel}>Dirección *</Text>
+                  <TextInput
+                    style={styles.deliveryFormInput}
+                    placeholder="Ej: Av. San Martín 1234"
+                    placeholderTextColor={COLORS.placeholder}
+                    value={deliveryAddress}
+                    onChangeText={setDeliveryAddress}
+                  />
+
+                  <Text style={styles.deliveryFormLabel}>Ciudad *</Text>
+                  <TextInput
+                    style={styles.deliveryFormInput}
+                    placeholder="Ej: Neuquén"
+                    placeholderTextColor={COLORS.placeholder}
+                    value={deliveryCity}
+                    onChangeText={setDeliveryCity}
+                  />
+
+                  <Text style={styles.deliveryFormLabel}>Provincia *</Text>
+                  <TextInput
+                    style={styles.deliveryFormInput}
+                    placeholder="Ej: Neuquén"
+                    placeholderTextColor={COLORS.placeholder}
+                    value={deliveryProvince}
+                    onChangeText={setDeliveryProvince}
+                  />
+
+                  <Text style={styles.deliveryFormLabel}>Barrio</Text>
+                  <TextInput
+                    style={styles.deliveryFormInput}
+                    placeholder="Ej: Centro"
+                    placeholderTextColor={COLORS.placeholder}
+                    value={deliveryBarrio}
+                    onChangeText={setDeliveryBarrio}
+                  />
+
+                  <Text style={styles.deliveryFormLabel}>Teléfono de contacto *</Text>
+                  <TextInput
+                    style={styles.deliveryFormInput}
+                    placeholder="Ej: 299 1234567"
+                    placeholderTextColor={COLORS.placeholder}
+                    value={deliveryPhone}
+                    onChangeText={setDeliveryPhone}
+                    keyboardType="phone-pad"
+                  />
+
+                  <Text style={styles.deliveryFormLabel}>Observaciones de entrega</Text>
+                  <TextInput
+                    style={[styles.deliveryFormInput, styles.deliveryFormTextArea]}
+                    placeholder="Ej: Piso 2, Depto B, entre calles..."
+                    placeholderTextColor={COLORS.placeholder}
+                    value={deliveryNotes}
+                    onChangeText={setDeliveryNotes}
+                    multiline
+                    numberOfLines={3}
+                    textAlignVertical="top"
+                  />
+                </View>
+              )}
 
               {/* Mostrar dirección de tienda si es retiro */}
               {deliveryType === 'pickup' && shopInfo && (
@@ -303,52 +408,84 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
             </View>
 
             {/* Datos Bancarios - Solo si es transferencia */}
-            {paymentMethod === 'transferencia' && shopInfo && (
+            {paymentMethod === 'transferencia' && (
               <View style={styles.section}>
                 <View style={styles.sectionHeader}>
                   <Ionicons name="business-outline" size={20} color={COLORS.primary} />
-                  <Text style={styles.sectionTitle}>Datos Bancarios de la Tienda</Text>
+                  <Text style={styles.sectionTitle}>
+                    {bankAccounts.length > 1 ? 'Elegí dónde transferir' : 'Datos Bancarios de la Tienda'}
+                  </Text>
                 </View>
-                <View style={styles.bankCard}>
-                  {shopInfo.bankAlias ? (
-                    <>
-                      <View style={styles.bankRow}>
-                        <Text style={styles.bankLabel}>Alias:</Text>
-                        <Text style={styles.bankValue}>{shopInfo.bankAlias}</Text>
-                      </View>
-                      <View style={styles.bankDivider} />
-                    </>
-                  ) : null}
-                  {shopInfo.bankAccount ? (
-                    <>
-                      <View style={styles.bankRow}>
-                        <Text style={styles.bankLabel}>CBU/CVU:</Text>
-                        <Text style={styles.bankValue}>{shopInfo.bankAccount}</Text>
-                      </View>
-                      <View style={styles.bankDivider} />
-                    </>
-                  ) : null}
-                  {shopInfo.accountHolder ? (
-                    <>
-                      <View style={styles.bankRow}>
-                        <Text style={styles.bankLabel}>Titular:</Text>
-                        <Text style={styles.bankValue}>{shopInfo.accountHolder}</Text>
-                      </View>
-                      <View style={styles.bankDivider} />
-                    </>
-                  ) : null}
-                  {shopInfo.bankName ? (
-                    <View style={styles.bankRow}>
-                      <Text style={styles.bankLabel}>Banco:</Text>
-                      <Text style={styles.bankValue}>{shopInfo.bankName}</Text>
-                    </View>
-                  ) : null}
-                  {!shopInfo.bankAccount && !shopInfo.bankAlias && (
+                {bankAccounts.length === 0 ? (
+                  <View style={styles.bankCard}>
                     <Text style={styles.noBankInfo}>
                       La tienda no ha configurado sus datos bancarios. Podrás coordinar el pago por WhatsApp.
                     </Text>
-                  )}
-                </View>
+                  </View>
+                ) : (
+                  <View style={{ gap: 8 }}>
+                    {bankAccounts.map((account) => {
+                      const isSelected = selectedBankAccountId === account.id;
+                      return (
+                        <TouchableOpacity
+                          key={account.id}
+                          style={[
+                            styles.bankCard,
+                            bankAccounts.length > 1 && styles.bankCardSelectable,
+                            isSelected && styles.bankCardSelected,
+                          ]}
+                          onPress={() => bankAccounts.length > 1 && setSelectedBankAccountId(account.id)}
+                          activeOpacity={bankAccounts.length > 1 ? 0.7 : 1}
+                        >
+                          {bankAccounts.length > 1 && (
+                            <View style={styles.bankRadioRow}>
+                              <View style={[styles.bankRadio, isSelected && styles.bankRadioSelected]}>
+                                {isSelected && <View style={styles.bankRadioDot} />}
+                              </View>
+                              <Text style={[styles.bankAccountTitle, isSelected && { color: COLORS.primary }]}>
+                                {account.bankName || 'Cuenta bancaria'}
+                                {account.isDefault ? ' (Principal)' : ''}
+                              </Text>
+                            </View>
+                          )}
+                          {account.bankAlias ? (
+                            <>
+                              <View style={styles.bankRow}>
+                                <Text style={styles.bankLabel}>Alias:</Text>
+                                <Text style={styles.bankValue}>{account.bankAlias}</Text>
+                              </View>
+                              <View style={styles.bankDivider} />
+                            </>
+                          ) : null}
+                          {account.bankAccount ? (
+                            <>
+                              <View style={styles.bankRow}>
+                                <Text style={styles.bankLabel}>CBU/CVU:</Text>
+                                <Text style={styles.bankValue}>{account.bankAccount}</Text>
+                              </View>
+                              <View style={styles.bankDivider} />
+                            </>
+                          ) : null}
+                          {account.accountHolder ? (
+                            <>
+                              <View style={styles.bankRow}>
+                                <Text style={styles.bankLabel}>Titular:</Text>
+                                <Text style={styles.bankValue}>{account.accountHolder}</Text>
+                              </View>
+                              {account.bankName && bankAccounts.length === 1 ? <View style={styles.bankDivider} /> : null}
+                            </>
+                          ) : null}
+                          {account.bankName && bankAccounts.length === 1 ? (
+                            <View style={styles.bankRow}>
+                              <Text style={styles.bankLabel}>Banco:</Text>
+                              <Text style={styles.bankValue}>{account.bankName}</Text>
+                            </View>
+                          ) : null}
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                )}
               </View>
             )}
 
@@ -379,23 +516,25 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
               </View>
             )}
 
-            {/* Observaciones */}
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Ionicons name="document-text-outline" size={20} color={COLORS.primary} />
-                <Text style={styles.sectionTitle}>Observaciones</Text>
+            {/* Observaciones - Solo para retiro en local */}
+            {deliveryType === 'pickup' && (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Ionicons name="document-text-outline" size={20} color={COLORS.primary} />
+                  <Text style={styles.sectionTitle}>Observaciones</Text>
+                </View>
+                <TextInput
+                  style={styles.notesInput}
+                  placeholder="Ej: Paso a retirar después de las 18hs..."
+                  placeholderTextColor={COLORS.placeholder}
+                  value={notes}
+                  onChangeText={setNotes}
+                  multiline
+                  numberOfLines={4}
+                  textAlignVertical="top"
+                />
               </View>
-              <TextInput
-                style={styles.notesInput}
-                placeholder="Ej: Timbre roto, llamar al celular..."
-                placeholderTextColor={COLORS.placeholder}
-                value={notes}
-                onChangeText={setNotes}
-                multiline
-                numberOfLines={4}
-                textAlignVertical="top"
-              />
-            </View>
+            )}
 
             {/* Resumen del Pedido */}
             <View style={styles.section}>
@@ -570,6 +709,46 @@ const styles = StyleSheet.create({
   deliveryTypeTextActive: {
     color: COLORS.white,
   },
+  deliveryFormCard: {
+    marginTop: 12,
+    backgroundColor: '#F0F9F6',
+    borderRadius: 12,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#D0E8DF',
+  },
+  deliveryFormHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  deliveryFormTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
+  },
+  deliveryFormLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+    color: COLORS.gray,
+    marginBottom: 4,
+    marginTop: 8,
+  },
+  deliveryFormInput: {
+    borderWidth: 1,
+    borderColor: '#C8DDD5',
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: COLORS.text,
+    backgroundColor: COLORS.white,
+  },
+  deliveryFormTextArea: {
+    minHeight: 60,
+    textAlignVertical: 'top',
+  },
   shopAddressCard: {
     marginTop: 12,
     backgroundColor: '#FFF9E6',
@@ -626,6 +805,43 @@ const styles = StyleSheet.create({
     backgroundColor: '#E8F5F1',
     borderRadius: 12,
     padding: 16,
+  },
+  bankCardSelectable: {
+    borderWidth: 2,
+    borderColor: 'transparent',
+  },
+  bankCardSelected: {
+    borderColor: COLORS.primary,
+    backgroundColor: '#DCF0EA',
+  },
+  bankRadioRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 10,
+  },
+  bankRadio: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: COLORS.gray,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bankRadioSelected: {
+    borderColor: COLORS.primary,
+  },
+  bankRadioDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: COLORS.primary,
+  },
+  bankAccountTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.text,
   },
   bankRow: {
     flexDirection: 'row',

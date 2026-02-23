@@ -224,8 +224,12 @@ async function fetchAPI<T>(
       window.location.href = '/login';
       throw new Error('Sesion expirada');
     }
+    if (response.status === 403) {
+      throw new Error('No tienes permisos para realizar esta acción. Verifica que tu cuenta sea administrador.');
+    }
     const error = await response.json().catch(() => ({ message: 'Error desconocido' }));
-    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+    const message = Array.isArray(error.message) ? error.message.join(', ') : error.message;
+    throw new Error(message || `HTTP error! status: ${response.status}`);
   }
 
   return response.json();

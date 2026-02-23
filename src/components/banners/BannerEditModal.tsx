@@ -107,7 +107,7 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
         priority: parseInt(priority) || 0,
         displayDuration: parseInt(displayDuration) || 5,
         placement,
-        targetLocations,
+        ...(targetLocations.length > 0 ? { targetLocations } : {}),
       };
 
       if (imageUrl) {

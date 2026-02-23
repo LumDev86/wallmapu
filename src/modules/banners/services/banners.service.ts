@@ -262,12 +262,6 @@ export class BannersService {
       return [];
     }
 
-    // Si no hay province/city, no podemos filtrar por ubicación → devolver vacío
-    // (todos los banners tienen ubicación destino)
-    if (!province || !city) {
-      return [];
-    }
-
     // Determinar qué placements incluir según el parámetro
     const targetPlacements: BannerPlacement[] = [];
     if (placement === 'home') {
@@ -289,15 +283,26 @@ export class BannersService {
       });
     }
 
-    // Filter by targetLocations using jsonb containment (@>)
-    // This checks if the banner's targetLocations array contains the user's location
-    qb.andWhere(
-      `banner."targetLocations" @> :loc::jsonb`,
-      { loc: JSON.stringify([{ province, city }]) },
-    );
+    // Filter by targetLocations:
+    // - Banners sin targetLocations (null o vacío) son globales → se muestran a todos
+    // - Banners con targetLocations se filtran por ubicación del usuario
+    if (province && city) {
+      // Usuario con ubicación: ver banners globales + banners de su localidad
+      qb.andWhere(
+        `(banner."targetLocations" IS NULL OR banner."targetLocations"::text = '[]' OR banner."targetLocations" @> :loc::jsonb)`,
+        { loc: JSON.stringify([{ province, city }]) },
+      );
+    } else {
+      // Usuario sin ubicación: solo ver banners globales
+      qb.andWhere(
+        `(banner."targetLocations" IS NULL OR banner."targetLocations"::text = '[]')`,
+      );
+    }
 
-    // Filter by shop type (defensive: ensure banner's shop matches viewer's target type)
-    qb.andWhere('shop.type = :shopType', { shopType: targetShopType });
+    // Filter by shop type (si el banner tiene tienda asociada, debe coincidir con el tipo)
+    if (targetShopType) {
+      qb.andWhere('(shop.id IS NULL OR shop.type = :shopType)', { shopType: targetShopType });
+    }
 
     // Order by priority (higher first), then by creation date
     qb.orderBy('banner.priority', 'DESC')

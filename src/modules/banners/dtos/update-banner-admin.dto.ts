@@ -95,9 +95,6 @@ export class UpdateBannerAdminDto {
   })
   @IsOptional()
   @IsArray()
-  @ArrayMinSize(1, {
-    message: 'Debe especificar al menos una ubicacion destino',
-  })
   @ValidateNested({ each: true })
   @Type(() => TargetLocationDto)
   targetLocations?: TargetLocationDto[];

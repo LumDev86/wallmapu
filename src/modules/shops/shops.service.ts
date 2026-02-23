@@ -161,13 +161,33 @@ export class ShopsService {
   // GET — findMyShop (PÚBLICO)
   // ============================================
   async findMyShop(user: User) {
-    const shop = await this.shopRepository
+    // Búsqueda primaria: por owner.id
+    let shop = await this.shopRepository
       .createQueryBuilder('shop')
       .leftJoinAndSelect('shop.owner', 'owner')
       .leftJoinAndSelect('shop.products', 'product', 'product.isActive = :isActive', { isActive: true })
       .leftJoinAndSelect('shop.reviews', 'review')
       .where('owner.id = :userId', { userId: user.id })
       .getOne();
+
+    // Fallback: buscar por email del usuario si no se encontró por owner.id
+    // Esto cubre el caso donde el usuario creó la tienda desde otra sesión/cuenta
+    if (!shop && user.email) {
+      shop = await this.shopRepository
+        .createQueryBuilder('shop')
+        .leftJoinAndSelect('shop.owner', 'owner')
+        .leftJoinAndSelect('shop.products', 'product', 'product.isActive = :isActive', { isActive: true })
+        .leftJoinAndSelect('shop.reviews', 'review')
+        .where('owner.email = :email', { email: user.email })
+        .getOne();
+
+      // Si encontramos la tienda por email, re-vincular al usuario actual
+      if (shop) {
+        console.log(`[findMyShop] Re-vinculando tienda "${shop.name}" al usuario ${user.id} (encontrada por email: ${user.email})`);
+        shop.owner = user;
+        await this.shopRepository.save(shop);
+      }
+    }
 
     if (!shop) {
       throw new NotFoundException('El usuario no tiene un local registrado');

@@ -283,21 +283,15 @@ export class BannersService {
       });
     }
 
-    // Filter by targetLocations:
-    // - Banners sin targetLocations (null o vacío) son globales → se muestran a todos
-    // - Banners con targetLocations se filtran por ubicación del usuario
-    if (province && city) {
-      // Usuario con ubicación: ver banners globales + banners de su localidad
-      qb.andWhere(
-        `(banner."targetLocations" IS NULL OR banner."targetLocations"::text = '[]' OR banner."targetLocations" @> :loc::jsonb)`,
-        { loc: JSON.stringify([{ province, city }]) },
-      );
-    } else {
-      // Usuario sin ubicación: solo ver banners globales
-      qb.andWhere(
-        `(banner."targetLocations" IS NULL OR banner."targetLocations"::text = '[]')`,
-      );
+    // Filter by targetLocations: solo mostrar banners que coincidan con la ubicación del usuario
+    if (!province || !city) {
+      return [];
     }
+
+    qb.andWhere(
+      `banner."targetLocations" @> :loc::jsonb`,
+      { loc: JSON.stringify([{ province, city }]) },
+    );
 
     // Filter by shop type (si el banner tiene tienda asociada, debe coincidir con el tipo)
     if (targetShopType) {

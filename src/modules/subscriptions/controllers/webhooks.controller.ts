@@ -57,8 +57,16 @@ export class WebhooksController {
     }
 
     try {
-      // Procesar webhook llamando al service
-      const result = await this.service.processWebhook(dto.data.id);
+      let result: any;
+
+      // Route by webhook type
+      if (dto.type === 'subscription_preapproval') {
+        this.logger.log(`📌 PreApproval webhook: ${dto.data.id}`);
+        result = await this.service.processPreApprovalWebhook(dto.data.id);
+      } else {
+        // Default: payment webhook
+        result = await this.service.processWebhook(dto.data.id);
+      }
 
       this.logger.log(`✅ Webhook procesado: ${JSON.stringify(result)}`);
       return result;

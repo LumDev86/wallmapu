@@ -62,6 +62,12 @@ export class Subscription {
   @Column({ nullable: true })
   initPoint: string;
 
+  @Column({ nullable: true })
+  lastPaymentId: string;
+
+  @Column({ type: 'int', default: 0 })
+  failedPaymentAttempts: number;
+
   @Column({ type: 'timestamp', nullable: true })
   startDate: Date;
 

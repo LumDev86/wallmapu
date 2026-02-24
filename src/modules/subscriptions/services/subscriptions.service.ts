@@ -219,7 +219,17 @@ export class SubscriptionsService {
     const subscription = this.subsRepo.create(subscriptionData);
     const savedSubscription = await this.subsRepo.save(subscription);
 
-    // Generamos la preferencia de pago
+    // Si autoRenew y MONTHLY → usar PreApproval (suscripción recurrente)
+    if ((dto.autoRenew !== false) && billingCycle === BillingCycle.MONTHLY) {
+      try {
+        return await this.createWithPreApproval(savedSubscription, user);
+      } catch (error) {
+        this.logger.warn(`PreApproval failed, falling back to Preference: ${error.message}`);
+        // Fallback to single payment preference
+      }
+    }
+
+    // Pago único (semestral/trimestral o si PreApproval falló)
     const preferenceResponse = await this.mpService.createPreference({
       id: savedSubscription.id,
       title: `Suscripción ${dto.plan}`,
@@ -235,6 +245,31 @@ export class SubscriptionsService {
   }
 
   // -------------------------------------------------------------
+  // 🔵 CREAR SUSCRIPCIÓN CON PREAPPROVAL (AUTO-RENOVACIÓN)
+  // -------------------------------------------------------------
+  private async createWithPreApproval(subscription: Subscription, user: User) {
+    const response = await this.mpService.createPreApproval({
+      subscriptionId: subscription.id,
+      reason: `Suscripción ${subscription.plan} - WALLMAPU`,
+      amount: Number(subscription.amount),
+      frequency: 1,
+      frequencyType: 'months',
+      payerEmail: user.email,
+      externalReference: subscription.id,
+    });
+
+    subscription.preapprovalId = response.id ?? '';
+    subscription.initPoint = response.init_point ?? '';
+    await this.subsRepo.save(subscription);
+
+    return {
+      subscriptionId: subscription.id,
+      preapprovalId: response.id,
+      init_point: response.init_point,
+    };
+  }
+
+  // -------------------------------------------------------------
   // 🔵 ACTIVAR SUSCRIPCIÓN (Webhook de Mercado Pago o Manual)
   // -------------------------------------------------------------
   async activate(subscriptionId: string, data: { manual?: boolean; plan?: SubscriptionPlan } = {}) {
@@ -244,6 +279,12 @@ export class SubscriptionsService {
     if (!sub) {
       this.logger.error(`Subscription not found: ${subscriptionId}`);
       return null;
+    }
+
+    // Guard: prevent duplicate webhooks from re-activating
+    if (sub.status === SubscriptionStatus.ACTIVE && !data.manual) {
+      this.logger.warn(`Subscription ${subscriptionId} already active, skipping webhook activation`);
+      return sub;
     }
 
     this.logger.log(`Found subscription for user: ${sub.userId}`);
@@ -330,30 +371,30 @@ export class SubscriptionsService {
   // 🔵 GENERAR CÓDIGO ÚNICO DE TIENDA (Formato: AAA001)
   // -------------------------------------------------------------
   private async generateUniqueShopCode(): Promise<string> {
-    // Obtener el último código generado
-    const lastShop = await this.shopRepo
-      .createQueryBuilder('shop')
-      .where('shop.shopCode IS NOT NULL')
-      .orderBy('shop.shopCode', 'DESC')
-      .getOne();
+    return this.shopRepo.manager.transaction(async (manager) => {
+      // Obtener el último código con lock para evitar race conditions
+      const lastShop = await manager
+        .createQueryBuilder(Shop, 'shop')
+        .where('shop.shopCode IS NOT NULL')
+        .orderBy('shop.shopCode', 'DESC')
+        .setLock('pessimistic_write')
+        .getOne();
 
-    if (!lastShop || !lastShop.shopCode) {
-      // Primer código
-      return 'AAA001';
-    }
+      if (!lastShop || !lastShop.shopCode) {
+        return 'AAA001';
+      }
 
-    const lastCode = lastShop.shopCode;
-    const letters = lastCode.substring(0, 3); // AAA
-    const number = parseInt(lastCode.substring(3), 10); // 001 -> 1
+      const lastCode = lastShop.shopCode;
+      const letters = lastCode.substring(0, 3);
+      const number = parseInt(lastCode.substring(3), 10);
 
-    if (number < 999) {
-      // Incrementar número: AAA001 -> AAA002
-      return `${letters}${String(number + 1).padStart(3, '0')}`;
-    }
+      if (number < 999) {
+        return `${letters}${String(number + 1).padStart(3, '0')}`;
+      }
 
-    // Incrementar letras: AAZ999 -> ABA001
-    const newLetters = this.incrementLetters(letters);
-    return `${newLetters}001`;
+      const newLetters = this.incrementLetters(letters);
+      return `${newLetters}001`;
+    });
   }
 
   // Incrementar las letras del código (AAA -> AAB -> ... -> AAZ -> ABA)
@@ -413,28 +454,268 @@ export class SubscriptionsService {
   // -------------------------------------------------------------
   async processWebhook(paymentId: string) {
     try {
+      // Idempotency: skip if already processed (24h TTL)
+      const redisKey = `webhook:payment:${paymentId}`;
+      const alreadyProcessed = await this.redisService.get(redisKey);
+      if (alreadyProcessed) {
+        this.logger.warn(`Payment ${paymentId} already processed, skipping`);
+        return { message: 'Payment already processed' };
+      }
+
       const payment = await this.mpService.getPayment(paymentId);
 
-      if (!payment || !payment.metadata) {
-        return { message: 'Payment not found or missing metadata' };
+      if (!payment) {
+        return { message: 'Payment not found' };
       }
 
-      const subscriptionId = payment.metadata.subscriptionId;
+      const subscriptionId = payment.external_reference;
       if (!subscriptionId) {
-        return { message: 'No subscriptionId found in metadata' };
+        return { message: 'No subscriptionId found in external_reference' };
       }
 
-      if (payment.status === 'approved') {
-        await this.activate(subscriptionId);
-        return { message: 'Subscription activated' };
-      }
+      // Mark as processed in Redis (24h TTL = 86400 seconds)
+      await this.redisService.set(redisKey, 'processed', 86400);
 
-      return { message: `Payment status: ${payment.status}` };
+      // Handle payment status
+      return this.handlePaymentStatus(subscriptionId, payment, paymentId);
 
     } catch (error) {
-      console.error('Error processing webhook:', error);
+      this.logger.error(`Error processing webhook for payment ${paymentId}: ${error.message}`);
       throw error;
     }
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 PROCESAR WEBHOOK DE PREAPPROVAL (AUTO-RENOVACIÓN)
+  // -------------------------------------------------------------
+  async processPreApprovalWebhook(preapprovalId: string) {
+    try {
+      // Idempotency
+      const redisKey = `webhook:preapproval:${preapprovalId}`;
+      const alreadyProcessed = await this.redisService.get(redisKey);
+      if (alreadyProcessed) {
+        this.logger.warn(`PreApproval ${preapprovalId} already processed, skipping`);
+        return { message: 'PreApproval already processed' };
+      }
+
+      const preapproval = await this.mpService.getPreApproval(preapprovalId);
+      if (!preapproval) {
+        return { message: 'PreApproval not found' };
+      }
+
+      // Find subscription by preapprovalId or external_reference
+      let sub = await this.subsRepo.findOne({ where: { preapprovalId } });
+      if (!sub && preapproval.external_reference) {
+        sub = await this.subsRepo.findOne({ where: { id: preapproval.external_reference } });
+      }
+
+      if (!sub) {
+        this.logger.warn(`No subscription found for preapproval ${preapprovalId}`);
+        return { message: 'No subscription found for preapproval' };
+      }
+
+      await this.redisService.set(redisKey, 'processed', 86400);
+
+      const status = preapproval.status;
+      this.logger.log(`PreApproval ${preapprovalId} status: ${status} for subscription ${sub.id}`);
+
+      switch (status) {
+        case 'authorized':
+          await this.activate(sub.id);
+          return { message: 'Subscription activated via preapproval', status };
+
+        case 'paused':
+          sub.status = SubscriptionStatus.PAUSED;
+          await this.subsRepo.save(sub);
+          return { message: 'Subscription paused', status };
+
+        case 'cancelled':
+          sub.status = SubscriptionStatus.CANCELLED;
+          sub.autoRenew = false;
+          await this.subsRepo.save(sub);
+          // Suspend shops
+          const shops = await this.shopRepo.find({ where: { owner: { id: sub.userId } } });
+          for (const shop of shops) {
+            if (shop.isFreeAccess) continue;
+            shop.status = ShopStatus.SUSPENDED;
+            await this.shopRepo.save(shop);
+          }
+          await this.redisService.deleteKeysByPattern('products:*');
+          await this.redisService.deleteKeysByPattern('product:*');
+          return { message: 'Subscription cancelled via preapproval', status };
+
+        case 'pending':
+          this.logger.log(`PreApproval ${preapprovalId} is pending`);
+          return { message: 'PreApproval pending', status };
+
+        default:
+          this.logger.warn(`Unknown preapproval status "${status}" for ${preapprovalId}`);
+          return { message: `Unknown preapproval status: ${status}`, status };
+      }
+    } catch (error) {
+      this.logger.error(`Error processing preapproval webhook ${preapprovalId}: ${error.message}`);
+      throw error;
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 MANEJAR ESTADO DE PAGO
+  // -------------------------------------------------------------
+  private async handlePaymentStatus(subscriptionId: string, payment: any, paymentId: string) {
+    const status = payment.status;
+
+    // Update lastPaymentId on the subscription
+    try {
+      await this.subsRepo.update(subscriptionId, { lastPaymentId: paymentId });
+    } catch {
+      // Non-critical, continue processing
+    }
+
+    switch (status) {
+      case 'approved':
+        await this.activate(subscriptionId);
+        return { message: 'Subscription activated', status };
+
+      case 'rejected':
+      case 'cancelled':
+        await this.markAsFailed(subscriptionId);
+        return { message: `Payment ${status}, subscription marked as failed`, status };
+
+      case 'refunded':
+        await this.handleRefund(subscriptionId);
+        return { message: 'Payment refunded, subscription cancelled', status };
+
+      case 'in_process':
+      case 'pending':
+        this.logger.log(`Payment ${paymentId} is ${status} for subscription ${subscriptionId}`);
+        return { message: `Payment ${status}, awaiting resolution`, status };
+
+      default:
+        this.logger.warn(`Unknown payment status "${status}" for payment ${paymentId}`);
+        return { message: `Unknown payment status: ${status}`, status };
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 MARCAR SUSCRIPCIÓN COMO FALLIDA
+  // -------------------------------------------------------------
+  private async markAsFailed(subscriptionId: string) {
+    const sub = await this.subsRepo.findOne({ where: { id: subscriptionId } });
+    if (!sub) return;
+
+    // Only mark as failed if it was pending
+    if (sub.status === SubscriptionStatus.PENDING) {
+      sub.status = SubscriptionStatus.FAILED;
+      sub.failedPaymentAttempts = (sub.failedPaymentAttempts || 0) + 1;
+      await this.subsRepo.save(sub);
+      this.logger.log(`Subscription ${subscriptionId} marked as FAILED (attempts: ${sub.failedPaymentAttempts})`);
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 MANEJAR REEMBOLSO
+  // -------------------------------------------------------------
+  private async handleRefund(subscriptionId: string) {
+    const sub = await this.subsRepo.findOne({ where: { id: subscriptionId } });
+    if (!sub) return;
+
+    sub.status = SubscriptionStatus.CANCELLED;
+    sub.autoRenew = false;
+    await this.subsRepo.save(sub);
+
+    // Suspend user shops
+    const shops = await this.shopRepo.find({ where: { owner: { id: sub.userId } } });
+    for (const shop of shops) {
+      if (shop.isFreeAccess) continue;
+      shop.status = ShopStatus.SUSPENDED;
+      await this.shopRepo.save(shop);
+    }
+
+    await this.redisService.deleteKeysByPattern('products:*');
+    await this.redisService.deleteKeysByPattern('product:*');
+
+    this.logger.log(`Subscription ${subscriptionId} cancelled due to refund`);
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 REINTENTAR PAGO DE SUSCRIPCIÓN
+  // -------------------------------------------------------------
+  async retryPayment(subscriptionId: string, userId: string) {
+    const sub = await this.subsRepo.findOne({
+      where: { id: subscriptionId, userId },
+      relations: ['user'],
+    });
+
+    if (!sub) {
+      throw new NotFoundException('Suscripción no encontrada');
+    }
+
+    if (sub.status !== SubscriptionStatus.PENDING && sub.status !== SubscriptionStatus.FAILED) {
+      throw new NotFoundException('Solo se puede reintentar el pago de suscripciones pendientes o fallidas');
+    }
+
+    // Create a new MP preference with the same amount
+    const preferenceResponse = await this.mpService.createPreference({
+      id: sub.id,
+      title: `Suscripción ${sub.plan} (reintento)`,
+      amount: Number(sub.amount),
+      user: sub.user,
+    });
+
+    // Update initPoint and reset to PENDING if was FAILED
+    sub.initPoint = preferenceResponse.init_point ?? '';
+    if (sub.status === SubscriptionStatus.FAILED) {
+      sub.status = SubscriptionStatus.PENDING;
+    }
+    await this.subsRepo.save(sub);
+
+    return {
+      subscriptionId: sub.id,
+      preferenceId: preferenceResponse.id,
+      init_point: preferenceResponse.init_point,
+    };
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 OBTENER ESTADO DE PAGO DE SUSCRIPCIÓN
+  // -------------------------------------------------------------
+  async getPaymentStatus(subscriptionId: string, userId: string) {
+    const sub = await this.subsRepo.findOne({
+      where: { id: subscriptionId, userId },
+    });
+
+    if (!sub) {
+      throw new NotFoundException('Suscripción no encontrada');
+    }
+
+    const maxRetries = 3;
+    const attempts = sub.failedPaymentAttempts || 0;
+    const canRetry = (sub.status === SubscriptionStatus.PENDING || sub.status === SubscriptionStatus.FAILED)
+      && attempts < maxRetries;
+
+    let message: string;
+    switch (sub.status) {
+      case SubscriptionStatus.ACTIVE:
+        message = 'Tu suscripción está activa';
+        break;
+      case SubscriptionStatus.PENDING:
+        message = 'Tu pago está siendo procesado';
+        break;
+      case SubscriptionStatus.FAILED:
+        message = canRetry
+          ? `El pago falló. Puedes reintentar (${maxRetries - attempts} intentos restantes)`
+          : 'El pago falló y se agotaron los reintentos. Contacta soporte.';
+        break;
+      default:
+        message = `Estado de suscripción: ${sub.status}`;
+    }
+
+    return {
+      status: sub.status,
+      canRetryPayment: canRetry,
+      attemptsRemaining: Math.max(0, maxRetries - attempts),
+      message,
+    };
   }
 
   // -------------------------------------------------------------
@@ -563,6 +844,16 @@ export class SubscriptionsService {
       throw new NotFoundException('No tienes una suscripción activa o pendiente para cancelar');
     }
 
+    // Cancel PreApproval in MercadoPago if exists
+    if (subscription.preapprovalId) {
+      try {
+        await this.mpService.updatePreApprovalStatus(subscription.preapprovalId, 'cancelled');
+        this.logger.log(`PreApproval ${subscription.preapprovalId} cancelled in MercadoPago`);
+      } catch (error) {
+        this.logger.error(`Error cancelling PreApproval ${subscription.preapprovalId}: ${error.message}`);
+      }
+    }
+
     // Cambiar estado a cancelado
     subscription.status = SubscriptionStatus.CANCELLED;
     subscription.autoRenew = false;
@@ -640,6 +931,16 @@ export class SubscriptionsService {
 
     if (sub.status === SubscriptionStatus.CANCELLED) {
       return { message: 'La suscripción ya está cancelada', subscriptionId };
+    }
+
+    // Cancel PreApproval in MercadoPago if exists
+    if (sub.preapprovalId) {
+      try {
+        await this.mpService.updatePreApprovalStatus(sub.preapprovalId, 'cancelled');
+        this.logger.log(`PreApproval ${sub.preapprovalId} cancelled in MercadoPago (admin)`);
+      } catch (error) {
+        this.logger.error(`Error cancelling PreApproval ${sub.preapprovalId}: ${error.message}`);
+      }
     }
 
     sub.status = SubscriptionStatus.CANCELLED;

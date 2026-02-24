@@ -263,6 +263,50 @@ export class SubscriptionsController {
   }
 
   // -------------------------------------------------------------
+  // 🔵 OBTENER ESTADO DE PAGO DE SUSCRIPCIÓN
+  // -------------------------------------------------------------
+  @Get(':id/payment-status')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @ApiOperation({ summary: 'Obtener estado de pago de suscripción | Get subscription payment status' })
+  @ApiResponse({ status: HttpStatus.OK, description: 'Estado de pago de la suscripción' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Suscripción no encontrada' })
+  async getPaymentStatus(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+  ) {
+    return this.service.getPaymentStatus(id, user.id);
+  }
+
+  // -------------------------------------------------------------
+  // 🔵 REINTENTAR PAGO DE SUSCRIPCIÓN
+  // -------------------------------------------------------------
+  @Post(':id/retry-payment')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth('JWT-auth')
+  @Roles(UserRole.RETAILER, UserRole.WHOLESALER)
+  @ApiOperation({ summary: 'Reintentar pago de suscripción | Retry subscription payment' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Nueva preferencia de pago generada',
+    schema: {
+      example: {
+        subscriptionId: 'uuid-123',
+        preferenceId: 'pref-xyz',
+        init_point: 'https://www.mercadopago.com.ar/checkout/...'
+      }
+    }
+  })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Suscripción no encontrada o no se puede reintentar' })
+  async retryPayment(
+    @Param('id') id: string,
+    @CurrentUser() user: User,
+  ) {
+    return this.service.retryPayment(id, user.id);
+  }
+
+  // -------------------------------------------------------------
   // 🔵 ACTIVAR SUSCRIPCIÓN MANUALMENTE (ADMIN)
   // -------------------------------------------------------------
   @Patch(':id/activate')

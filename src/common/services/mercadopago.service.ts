@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { MercadoPagoConfig, Preference, Payment } from 'mercadopago';
+import { MercadoPagoConfig, Preference, Payment, PreApproval } from 'mercadopago';
 import { User } from '../../modules/users/entities/user.entity';
 
 interface PreferenceResponse {
@@ -77,5 +77,53 @@ export class MercadoPagoService {
   async getPayment(id: string) {
     const payment = new Payment(this.mp);
     return payment.get({ id });
+  }
+
+  async createPreApproval(data: {
+    subscriptionId: string;
+    reason: string;
+    amount: number;
+    frequency: number;
+    frequencyType: 'months' | 'days';
+    payerEmail: string;
+    backUrl?: string;
+    externalReference?: string;
+  }) {
+    const preApproval = new PreApproval(this.mp);
+    const backUrl = data.backUrl || `${this.config.get('FRONTEND_URL')}/subscription/success`;
+
+    const response = await preApproval.create({
+      body: {
+        reason: data.reason,
+        external_reference: data.externalReference || data.subscriptionId,
+        payer_email: data.payerEmail,
+        auto_recurring: {
+          frequency: data.frequency,
+          frequency_type: data.frequencyType,
+          transaction_amount: data.amount,
+          currency_id: 'ARS',
+        },
+        back_url: backUrl,
+      },
+    });
+
+    return {
+      id: response.id,
+      init_point: response.init_point,
+      status: response.status,
+    };
+  }
+
+  async getPreApproval(id: string) {
+    const preApproval = new PreApproval(this.mp);
+    return preApproval.get({ id });
+  }
+
+  async updatePreApprovalStatus(id: string, status: string) {
+    const preApproval = new PreApproval(this.mp);
+    return preApproval.update({
+      id,
+      body: { status },
+    });
   }
 }

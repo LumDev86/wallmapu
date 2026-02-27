@@ -70,7 +70,7 @@ export class ShopAnalyticsService {
 
     // Productos activos
     const activeProducts = await this.productRepository.count({
-      where: { shop: { id: shop.id }, isActive: true },
+      where: { shopId: shop.id, isActive: true },
     });
 
     // Rating promedio

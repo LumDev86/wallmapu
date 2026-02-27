@@ -185,7 +185,7 @@ export class ProductsService {
 
     query.skip(skip).take(limit);
 
-    query.orderBy('product.createdAt', 'DESC');
+    this.applySorting(query, filters.sortBy || 'brand');
 
     const products = await query.getMany();
 
@@ -278,7 +278,7 @@ export class ProductsService {
     const total = await query.getCount();
 
     query.skip(skip).take(limit);
-    query.orderBy('product.createdAt', 'DESC');
+    this.applySorting(query, filters.sortBy || 'brand');
 
     const products = await query.getMany();
 
@@ -543,5 +543,30 @@ export class ProductsService {
     return {
       message: 'Producto eliminado exitosamente',
     };
+  }
+
+  private applySorting(query: any, sortBy: string) {
+    switch (sortBy) {
+      case 'brand':
+        query.orderBy('product.brand', 'ASC');
+        query.addOrderBy('product.name', 'ASC');
+        break;
+      case 'name':
+        query.orderBy('product.name', 'ASC');
+        break;
+      case 'price_asc':
+        query.orderBy('product.priceRetail', 'ASC');
+        break;
+      case 'price_desc':
+        query.orderBy('product.priceRetail', 'DESC');
+        break;
+      case 'newest':
+        query.orderBy('product.createdAt', 'DESC');
+        break;
+      default:
+        query.orderBy('product.brand', 'ASC');
+        query.addOrderBy('product.name', 'ASC');
+        break;
+    }
   }
 }

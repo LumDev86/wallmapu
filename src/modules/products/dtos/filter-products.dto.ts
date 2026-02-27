@@ -103,4 +103,13 @@ export class FilterProductsDto {
   @IsOptional()
   @IsString()
   shopType?: string;
+
+  @ApiPropertyOptional({
+    example: 'brand',
+    description: 'Ordenar por: brand (marca+nombre), name (nombre), price_asc (precio menor a mayor), price_desc (precio mayor a menor), newest (más recientes)',
+    enum: ['brand', 'name', 'price_asc', 'price_desc', 'newest'],
+  })
+  @IsOptional()
+  @IsString()
+  sortBy?: 'brand' | 'name' | 'price_asc' | 'price_desc' | 'newest';
 }

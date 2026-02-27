@@ -56,6 +56,7 @@ export class ProductsController {
   @ApiQuery({ name: 'minPrice', required: false, type: Number })
   @ApiQuery({ name: 'maxPrice', required: false, type: Number })
   @ApiQuery({ name: 'shopType', required: false, type: String, description: 'Filtrar por tipo de tienda (retailer o wholesaler)' })
+  @ApiQuery({ name: 'sortBy', required: false, type: String, description: 'Ordenar por: brand, name, price_asc, price_desc, newest (default: brand)' })
   @ApiResponse({ status: 200, description: 'Lista de productos | Product list' })
   findAll(@Query() filters: FilterProductsDto) {
     return this.productsService.findAll(filters);
@@ -152,6 +153,7 @@ export class ProductsController {
   @ApiQuery({ name: 'categoryId', required: false, type: String })
   @ApiQuery({ name: 'inStock', required: false, type: Boolean })
   @ApiQuery({ name: 'includeInactive', required: false, type: Boolean })
+  @ApiQuery({ name: 'sortBy', required: false, type: String, description: 'Ordenar por: brand, name, price_asc, price_desc, newest (default: brand)' })
   @ApiResponse({ status: 200, description: 'Catálogo del local | Shop catalog' })
   findByShop(
     @Param('shopId') shopId: string,

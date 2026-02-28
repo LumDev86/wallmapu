@@ -1,6 +1,6 @@
 import { Injectable, InternalServerErrorException, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { Resend } from 'resend';
+import * as nodemailer from 'nodemailer';
 import { verifyEmailTemplate } from './templates/verify-email.template';
 import { resetPasswordTemplate } from './templates/reset-password.template';
 import { subscriptionExpirationTemplate } from './templates/subscription-expiration.template';
@@ -8,33 +8,38 @@ import { subscriptionExpirationTemplate } from './templates/subscription-expirat
 @Injectable()
 export class MailService {
   private readonly logger = new Logger(MailService.name);
-  private resend: Resend;
+  private transporter: nodemailer.Transporter;
   private from: string;
 
   constructor(private configService: ConfigService) {
-    this.resend = new Resend(process.env.RESEND_API_KEY as string);
-    this.from = this.configService.get<string>('mail.from') ?? 'wallmapu <noreply@wallmapu.app>';
-    this.logger.log('✅ Mail service initialized with Resend');
+    this.from = this.configService.get<string>('mail.from') ?? 'Wall-Mapu <up1arenanotification@gmail.com>';
+
+    this.transporter = nodemailer.createTransport({
+      host: this.configService.get<string>('mail.host') ?? 'smtp.gmail.com',
+      port: this.configService.get<number>('mail.port') ?? 587,
+      secure: false,
+      auth: {
+        user: this.configService.get<string>('mail.user'),
+        pass: this.configService.get<string>('mail.pass'),
+      },
+    });
+
+    this.logger.log('✅ Mail service initialized with Gmail SMTP');
   }
 
   async sendMail(to: string, subject: string, html: string) {
     try {
       this.logger.log(`📧 Sending email to ${to}: ${subject}`);
 
-      const response = await this.resend.emails.send({
+      const info = await this.transporter.sendMail({
         from: this.from,
         to,
         subject,
         html,
       });
 
-      if (response.error) {
-        this.logger.error(`❌ Resend error: ${response.error.message}`);
-        throw new InternalServerErrorException('Error al enviar correo');
-      }
-
-      this.logger.log(`✅ Email sent successfully. ID: ${response.data.id}`);
-      return response;
+      this.logger.log(`✅ Email sent successfully. MessageId: ${info.messageId}`);
+      return info;
     } catch (error) {
       this.logger.error(`❌ Exception sending email: ${error.message}`);
       throw new InternalServerErrorException('Error al enviar correo');
@@ -49,11 +54,11 @@ export class MailService {
     await this.sendMail(data.to, 'Verificá tu correo', html);
   }
 
-  async sendResetPasswordEmail(data: { to: string; resetUrl: string }) {
+  async sendResetPasswordEmail(data: { to: string; token: string }) {
     const html = resetPasswordTemplate({
-      resetUrl: data.resetUrl,
+      token: data.token,
     });
-    await this.sendMail(data.to, 'Restablecé tu contraseña', html);
+    await this.sendMail(data.to, 'Restablecé tu contraseña - Wall-Mapu', html);
   }
 
   async sendWelcomeEmail(data: { to: string; name: string }) {

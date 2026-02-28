@@ -262,10 +262,9 @@ export class OrdersService {
 
     const qb = this.orderRepository
       .createQueryBuilder('order')
-      .innerJoin('order.items', 'item', 'item.shopId = :shopId', { shopId: shop.id })
       .leftJoinAndSelect('order.items', 'allItems')
       .leftJoinAndSelect('order.user', 'buyer')
-      .where('1=1');
+      .where('(order.shopId = :shopId OR EXISTS (SELECT 1 FROM order_items oi WHERE oi."orderId" = order.id AND oi."shopId" = :shopId))', { shopId: shop.id });
 
     if (fulfillmentStatus) {
       qb.andWhere('order.fulfillmentStatus = :fulfillmentStatus', { fulfillmentStatus });
@@ -669,8 +668,9 @@ export class OrdersService {
       );
 
       // Generar URL de WhatsApp
-      const shopPhone = shop.phone
-        ? shop.phone.replace(/\D/g, '') // Eliminar caracteres no numéricos
+      const rawPhone = shop.phone;
+      const shopPhone = rawPhone
+        ? rawPhone.replace(/\D/g, '') // Eliminar caracteres no numéricos
         : null;
 
       if (!shopPhone) {

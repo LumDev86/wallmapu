@@ -30,6 +30,9 @@ export class Product {
   @Column({ type: 'int', default: 0 })
   stock: number;
 
+  @Column({ type: 'int', default: 5 })
+  stockMinimum: number;
+
   @Column({ nullable: true })
   sku: string;
 

@@ -386,13 +386,15 @@ export class ShopAnalyticsService {
         'product.id',
         'product.name',
         'product.stock',
+        'product.stockMinimum',
         'product.images',
         'product.sku',
         'product.isActive',
       ])
       .where('product.shopId = :shopId', { shopId: shop.id })
       .andWhere('product.isActive = true')
-      .andWhere('product.stock < :threshold', { threshold })
+      .andWhere('(product.stock < COALESCE(product."stockMinimum", :threshold))')
+      .setParameter('threshold', threshold)
       .orderBy('product.stock', 'ASC')
       .getMany();
 
@@ -400,6 +402,7 @@ export class ShopAnalyticsService {
       id: p.id,
       name: p.name,
       stock: p.stock,
+      stockMinimum: p.stockMinimum ?? threshold,
       sku: p.sku,
       image: p.images?.[0] || null,
     }));

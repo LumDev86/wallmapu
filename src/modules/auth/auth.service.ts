@@ -266,15 +266,10 @@ export class AuthService {
 
     await this.userRepository.save(user);
 
-    /** -------------------------------------------
-     ** Envío de correo deshabilitado temporalmente
-     --------------------------------------------- */
-    /*
     await this.mailService.sendResetPasswordEmail({
       to: email,
-      resetUrl: `${process.env.FRONTEND_URL}/reset-password?token=${resetToken}`,
+      token: resetToken,
     });
-    */
 
     return {
       message: 'Si el email existe, recibirás un correo con instrucciones',

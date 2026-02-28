@@ -76,6 +76,20 @@ export class CreateProductDto {
   stock: number;
 
   @ApiPropertyOptional({
+    example: 5,
+    description: 'Stock mínimo antes de alerta',
+  })
+  @IsOptional()
+  @Transform(({ value }) => {
+    if (value === undefined || value === null || value === '') return undefined;
+    const parsed = parseInt(value, 10);
+    return isNaN(parsed) ? value : parsed;
+  })
+  @IsNumber()
+  @Min(0, { message: 'El stock mínimo no puede ser negativo' })
+  stockMinimum?: number;
+
+  @ApiPropertyOptional({
     example: 'RC-15KG-001',
     description: 'SKU del producto (código interno)',
   })

@@ -257,9 +257,9 @@ export class AuthService {
       };
     }
 
-    const resetToken = randomBytes(32).toString('hex');
+    const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
     const resetExpires = new Date();
-    resetExpires.setHours(resetExpires.getHours() + 1);
+    resetExpires.setMinutes(resetExpires.getMinutes() + 15);
 
     user.passwordResetToken = resetToken;
     user.passwordResetExpires = resetExpires;

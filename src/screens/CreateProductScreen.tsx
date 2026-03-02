@@ -39,6 +39,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
     priceRetail: '',
     priceWholesale: '',
     stock: '',
+    stockMinimum: '0',
     sku: '',
     barcode: '',
     brand: '',
@@ -172,6 +173,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
         priceRetail: parseFloat(formData.priceRetail),
         priceWholesale: formData.priceWholesale ? parseFloat(formData.priceWholesale) : undefined,
         stock: parseInt(formData.stock),
+        stockMinimum: formData.stockMinimum ? parseInt(formData.stockMinimum) : 5,
         sku: formData.sku.trim() || undefined,
         barcode: formData.barcode.trim() || undefined,
         brand: formData.brand.trim() || undefined,
@@ -580,6 +582,18 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
               keyboardType="number-pad"
             />
             {!isWholesaler && errors.stock && <Text style={styles.errorText}>{errors.stock}</Text>}
+          </View>
+
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Stock Mínimo (alerta)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="5"
+              placeholderTextColor={COLORS.placeholder}
+              value={formData.stockMinimum}
+              onChangeText={(value) => handleInputChange('stockMinimum', value.replace(/[^0-9]/g, ''))}
+              keyboardType="number-pad"
+            />
           </View>
 
           <View style={styles.inputContainer}>

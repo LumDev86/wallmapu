@@ -134,16 +134,38 @@ const MapScreen = () => {
   // Lista de tiendas incluyendo la propia (si existe)
   const allShops = myShop ? [myShop, ...shops.filter(s => s.id !== myShop.id)] : shops;
 
-  // Fetch map banners (with user's province/city for geo-targeting)
+  // Fetch map banners (with GPS location first, fallback to user profile)
   useEffect(() => {
     const fetchMapBanners = async () => {
       try {
         const viewerRole = user?.role || 'client';
+
+        // Intentar obtener provincia/ciudad desde GPS
+        let bannerProvince = user?.province;
+        let bannerCity = user?.city;
+
+        if (deviceLocation) {
+          try {
+            const [result] = await Location.reverseGeocodeAsync({
+              latitude: deviceLocation.coords.latitude,
+              longitude: deviceLocation.coords.longitude,
+            });
+            if (result) {
+              const gpsCity = result.subregion || result.city || result.district;
+              const gpsProvince = result.region?.replace('Provincia de ', '');
+              if (gpsProvince) bannerProvince = gpsProvince;
+              if (gpsCity) bannerCity = gpsCity;
+            }
+          } catch {
+            // Fallback a perfil del usuario
+          }
+        }
+
         const banners = await bannerService.getActiveBanners(
           viewerRole,
           'map',
-          user?.province || undefined,
-          user?.city || undefined,
+          bannerProvince || undefined,
+          bannerCity || undefined,
         );
         setMapBanners(banners);
       } catch (error) {
@@ -152,7 +174,7 @@ const MapScreen = () => {
       }
     };
     fetchMapBanners();
-  }, [user?.role, user?.province, user?.city]);
+  }, [user?.role, user?.province, user?.city, deviceLocation]);
 
   // Auto-play banner carousel
   useEffect(() => {

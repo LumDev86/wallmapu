@@ -46,8 +46,8 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
   // Verificar si tiene suscripción activa
   const hasActiveSubscription = subscription?.status === 'active';
   // Planes que permiten estadísticas avanzadas
-  const advancedPlans = ['advanced', 'premium', 'wholesaler'];
-  const hasAdvancedStats = hasActiveSubscription && advancedPlans.includes(subscription?.plan || '');
+  const advancedPlans = ['advanced', 'premium', 'superpremium', 'wholesaler'];
+  const hasAdvancedStats = hasActiveSubscription && advancedPlans.includes((subscription?.plan || '').toLowerCase());
   // Solo mayoristas pueden solicitar banner
   const isWholesaler = user?.role === 'wholesaler';
   const canRequestBanner = isWholesaler && hasAdvancedStats;
@@ -290,7 +290,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Text style={styles.statLabel}>Productos</Text>
                 </View>
                 {/* Estadísticas avanzadas - Plan Avanzado o superior */}
-                {canRequestBanner ? (
+                {hasAdvancedStats ? (
                   <>
                     <View style={styles.statCard}>
                       <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
@@ -334,7 +334,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   </>
                 )}
               </View>
-              {!canRequestBanner && hasActiveSubscription && (
+              {!hasAdvancedStats && hasActiveSubscription && (
                 <TouchableOpacity
                   style={styles.upgradeHint}
                   onPress={() => navigation.navigate('Subscription')}

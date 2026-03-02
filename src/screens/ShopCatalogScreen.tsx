@@ -54,7 +54,7 @@ const ShopCatalogScreen: React.FC<ShopCatalogScreenProps> = ({ navigation, route
 
   const fetchProducts = async (page: number, reset: boolean = false) => {
     try {
-      const productsRes = await productService.getByShop(shopId, { page, limit: PAGE_LIMIT });
+      const productsRes = await productService.getByShop(shopId, { page, limit: PAGE_LIMIT, inStock: true });
       const productsList = (productsRes.data || []).filter(p => p.isActive !== false);
       const pagination = productsRes.pagination;
 

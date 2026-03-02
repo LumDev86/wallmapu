@@ -19,6 +19,16 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Search,
   Loader2,
   ChevronLeft,
@@ -57,6 +67,7 @@ export default function ShopsPage() {
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [shopToDelete, setShopToDelete] = useState<{ id: string; name: string } | null>(null);
   const queryClient = useQueryClient();
 
   const { data, isLoading } = useQuery({
@@ -89,8 +100,13 @@ export default function ShopsPage() {
   });
 
   const handleDeleteShop = (shop: { id: string; name: string }) => {
-    if (window.confirm(`¿Estás seguro de eliminar "${shop.name}"? Esta acción no se puede deshacer.`)) {
-      deleteShopMutation.mutate(shop.id);
+    setShopToDelete(shop);
+  };
+
+  const handleDeleteConfirm = () => {
+    if (shopToDelete) {
+      deleteShopMutation.mutate(shopToDelete.id);
+      setShopToDelete(null);
     }
   };
 
@@ -313,6 +329,32 @@ export default function ShopsPage() {
             </div>
           </div>
         )}
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={!!shopToDelete} onOpenChange={() => setShopToDelete(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>¿Eliminar tienda?</AlertDialogTitle>
+              <AlertDialogDescription>
+                ¿Estás seguro de que deseas eliminar la tienda <strong>"{shopToDelete?.name}"</strong>?
+                <br /><br />
+                <span className="text-red-600 font-medium">
+                  Esta acción eliminará todos los datos asociados: productos, pedidos, reseñas, suscripciones y banners.
+                  No se puede deshacer.
+                </span>
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteConfirm}
+                className="bg-red-600 hover:bg-red-700"
+                disabled={deleteShopMutation.isPending}
+              >
+                {deleteShopMutation.isPending ? "Eliminando..." : "Eliminar tienda"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </DashboardLayout>
   );

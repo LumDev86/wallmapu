@@ -637,6 +637,28 @@ export const bannersAPI = {
   },
 };
 
+// ============= ORDERS (admin) =============
+export const ordersAPI = {
+  getAll: async (filters?: {
+    search?: string;
+    status?: string;
+    fulfillmentStatus?: string;
+    shopId?: string;
+    page?: number;
+    limit?: number;
+  }): Promise<{ data: any[]; pagination: any }> => {
+    const params = new URLSearchParams();
+    if (filters?.search) params.append('search', filters.search);
+    if (filters?.status) params.append('status', filters.status);
+    if (filters?.fulfillmentStatus) params.append('fulfillmentStatus', filters.fulfillmentStatus);
+    if (filters?.shopId) params.append('shopId', filters.shopId);
+    if (filters?.page) params.append('page', String(filters.page));
+    if (filters?.limit) params.append('limit', String(filters.limit));
+
+    return fetchAPI(`/orders/admin?${params}`);
+  },
+};
+
 // ============= SHOPS (para selector en banners) =============
 export const shopsAPI = {
   getAll: async (filters?: {

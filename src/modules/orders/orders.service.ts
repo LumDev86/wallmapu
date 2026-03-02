@@ -24,6 +24,8 @@ import { Shop, ShopStatus } from '../shops/entities/shop.entity';
 import { Product } from '../products/entities/product.entity';
 import { StockMovement, StockMovementType } from '../products/entities/stock-movement.entity';
 import { RedisService } from '../../common/redis/redis.service';
+import { PushNotificationService } from '../../common/services/push-notification.service';
+import { FilterAdminOrdersDto } from './dtos/filter-admin-orders.dto';
 
 @Injectable()
 export class OrdersService {
@@ -44,6 +46,7 @@ export class OrdersService {
     private mailService: MailService,
     private dataSource: DataSource,
     private redisService: RedisService,
+    private pushNotificationService: PushNotificationService,
   ) {}
 
   async createCheckout(user: User) {
@@ -699,6 +702,39 @@ export class OrdersService {
       );
     }
 
+    // Notificar al dueno de cada tienda via push + email
+    for (const info of shopWhatsappInfos) {
+      try {
+        const shop = await this.shopRepository.findOne({
+          where: { id: info.shopId },
+          relations: ['owner'],
+        });
+        if (shop?.owner) {
+          // Push notification
+          if (shop.owner.pushToken) {
+            await this.pushNotificationService.sendPushNotification(
+              shop.owner.pushToken,
+              'Nuevo pedido recibido',
+              `Pedido de ${user.name} por $${info.orderTotal.toLocaleString('es-AR')}`,
+              { type: 'new_order', orderId: info.orderId },
+            );
+          }
+          // Email backup
+          if (shop.owner.email) {
+            await this.mailService.sendOrderConfirmationEmail({
+              to: shop.owner.email,
+              name: shop.owner.name,
+              orderId: info.orderId,
+              totalAmount: info.orderTotal,
+              itemsCount: info.itemCount,
+            });
+          }
+        }
+      } catch (notifError) {
+        this.logger.warn(`Error notificando al dueno de tienda ${info.shopName}: ${notifError.message}`);
+      }
+    }
+
     // Vaciar el carrito después de crear las órdenes
     await this.cartService.clearCart(user);
 
@@ -706,6 +742,77 @@ export class OrdersService {
       shops: shopWhatsappInfos,
       totalOrders: shopWhatsappInfos.length,
       message: `Se crearon ${shopWhatsappInfos.length} orden(es) exitosamente. Contacta a cada tienda por WhatsApp para coordinar el pago y la entrega.`,
+    };
+  }
+
+  // ─── ADMIN ORDERS ───────────────────────────────────────────────────
+
+  async getAdminOrders(filters: FilterAdminOrdersDto) {
+    const { page = 1, limit = 20, status, fulfillmentStatus, shopId, search } = filters;
+
+    const qb = this.orderRepository
+      .createQueryBuilder('order')
+      .leftJoinAndSelect('order.items', 'items')
+      .leftJoinAndSelect('order.user', 'buyer')
+      .leftJoinAndSelect('order.shop', 'shop');
+
+    if (status) {
+      qb.andWhere('order.status = :status', { status });
+    }
+    if (fulfillmentStatus) {
+      qb.andWhere('order.fulfillmentStatus = :fulfillmentStatus', { fulfillmentStatus });
+    }
+    if (shopId) {
+      qb.andWhere('(order.shopId = :shopId OR EXISTS (SELECT 1 FROM order_items oi WHERE oi."orderId" = order.id AND oi."shopId" = :shopId))', { shopId });
+    }
+    if (search) {
+      qb.andWhere(
+        '(order.id::text ILIKE :search OR buyer.name ILIKE :search OR buyer.email ILIKE :search)',
+        { search: `%${search}%` },
+      );
+    }
+
+    const total = await qb.getCount();
+
+    const orders = await qb
+      .orderBy('order.createdAt', 'DESC')
+      .skip((page - 1) * limit)
+      .take(limit)
+      .getMany();
+
+    const data = orders.map((order) => ({
+      id: order.id,
+      status: order.status,
+      fulfillmentStatus: order.fulfillmentStatus,
+      deliveryType: order.deliveryType,
+      paymentMethod: order.paymentMethod,
+      totalAmount: Number(order.totalAmount),
+      buyer: order.user
+        ? { id: order.user.id, name: order.user.name, email: order.user.email, phone: order.user.phone }
+        : null,
+      shop: order.shop
+        ? { id: order.shop.id, name: order.shop.name }
+        : null,
+      items: order.items?.map((i) => ({
+        id: i.id,
+        productName: i.productName,
+        quantity: i.quantity,
+        price: Number(i.price),
+        subtotal: Number(i.subtotal),
+        shopName: i.shopName,
+      })) || [],
+      createdAt: order.createdAt,
+      updatedAt: order.updatedAt,
+    }));
+
+    return {
+      data,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
     };
   }
 

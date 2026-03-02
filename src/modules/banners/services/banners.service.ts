@@ -412,6 +412,14 @@ export class BannersService {
       banner.targetLocations = approveBannerDto.targetLocations;
     }
 
+    // Validar que el banner tenga targetLocations antes de activar
+    if (!banner.targetLocations || banner.targetLocations.length === 0) {
+      throw new BadRequestException(
+        'El banner debe tener al menos una ubicación destino (targetLocations) para ser aprobado. ' +
+        'Envíe targetLocations en la aprobación o asegúrese de que el banner ya las tenga configuradas.',
+      );
+    }
+
     const updatedBanner = await this.bannerRepository.save(banner);
 
     return {

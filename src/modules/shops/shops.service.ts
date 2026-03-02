@@ -9,7 +9,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Repository, DataSource } from 'typeorm';
 import { Shop, ShopStatus, ShopType } from './entities/shop.entity';
 import { CreateShopDto } from './dtos/create-shop.dto';
   import { UpdateShopDto } from './dtos/update-shop.dto';
@@ -29,6 +29,7 @@ export class ShopsService {
     @InjectRepository(User)
     private userRepository: Repository<User>,
     private redisService: RedisService,
+    private dataSource: DataSource,
   ) {}
 
   // ============================================
@@ -382,13 +383,67 @@ export class ShopsService {
       throw new ForbiddenException('No puedes eliminar este local');
     }
 
-    await this.shopRepository.remove(shop);
+    await this.removeShopCascade(id);
+
     await this.redisService.del(`shop:${id}`);
     await this.redisService.deleteKeysByPattern('shops:*');
     await this.redisService.deleteKeysByPattern('products:*');
     await this.redisService.deleteKeysByPattern('product:*');
 
     return { message: 'Local eliminado exitosamente' };
+  }
+
+  /**
+   * Eliminar una tienda y todas sus entidades dependientes en cascada.
+   * Se ejecuta dentro de una transaccion para garantizar atomicidad.
+   */
+  async removeShopCascade(shopId: string) {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      // 1. Reviews de la tienda
+      await queryRunner.query(`DELETE FROM reviews WHERE "shopId" = $1`, [shopId]);
+
+      // 2. Stock movements de productos de la tienda
+      await queryRunner.query(`DELETE FROM stock_movements WHERE "shopId" = $1`, [shopId]);
+
+      // 3. OrderItems que referencian esta tienda
+      await queryRunner.query(`DELETE FROM order_items WHERE "shopId" = $1`, [shopId]);
+
+      // 4. Orders que referencian esta tienda
+      await queryRunner.query(`DELETE FROM orders WHERE "shopId" = $1`, [shopId]);
+
+      // 5. Banners de la tienda
+      await queryRunner.query(`DELETE FROM banners WHERE "shopId" = $1`, [shopId]);
+
+      // 6. Subscriptions de la tienda
+      await queryRunner.query(`DELETE FROM subscriptions WHERE "shopId" = $1`, [shopId]);
+
+      // 7. Purchase order items y purchase orders de la tienda
+      await queryRunner.query(
+        `DELETE FROM purchase_order_items WHERE "purchaseOrderId" IN (SELECT id FROM purchase_orders WHERE "shopId" = $1)`,
+        [shopId],
+      );
+      await queryRunner.query(`DELETE FROM purchase_orders WHERE "shopId" = $1`, [shopId]);
+
+      // 8. Suppliers de la tienda
+      await queryRunner.query(`DELETE FROM suppliers WHERE "shopId" = $1`, [shopId]);
+
+      // 9. Productos de la tienda
+      await queryRunner.query(`DELETE FROM products WHERE "shopId" = $1`, [shopId]);
+
+      // 10. Finalmente la tienda
+      await queryRunner.query(`DELETE FROM shops WHERE id = $1`, [shopId]);
+
+      await queryRunner.commitTransaction();
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
   }
 
   // ============================================

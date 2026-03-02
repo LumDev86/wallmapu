@@ -10,6 +10,7 @@ import { Product } from '../products/entities/product.entity';
 import { StockMovement } from '../products/entities/stock-movement.entity';
 import { CartModule } from '../cart/cart.module';
 import { MercadoPagoService } from '../../common/services/mercadopago.service';
+import { PushNotificationService } from '../../common/services/push-notification.service';
 import { MailModule } from 'src/mail/mail.module';
 import { RedisModule } from '../../common/redis/redis.module';
 
@@ -21,7 +22,7 @@ import { RedisModule } from '../../common/redis/redis.module';
     RedisModule,
   ],
   controllers: [OrdersController],
-  providers: [OrdersService, MercadoPagoService],
+  providers: [OrdersService, MercadoPagoService, PushNotificationService],
   exports: [OrdersService],
 })
 export class OrdersModule {}

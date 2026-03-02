@@ -30,7 +30,7 @@ export class Product {
   @Column({ type: 'int', default: 0 })
   stock: number;
 
-  @Column({ type: 'int', default: 5 })
+  @Column({ type: 'int', default: 0 })
   stockMinimum: number;
 
   @Column({ nullable: true })

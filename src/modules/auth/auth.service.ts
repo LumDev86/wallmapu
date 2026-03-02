@@ -266,10 +266,14 @@ export class AuthService {
 
     await this.userRepository.save(user);
 
-    await this.mailService.sendResetPasswordEmail({
-      to: email,
-      token: resetToken,
-    });
+    try {
+      await this.mailService.sendResetPasswordEmail({
+        to: email,
+        token: resetToken,
+      });
+    } catch (error) {
+      console.warn(`[forgotPassword] Error enviando email de reset a ${email}:`, error?.message || error);
+    }
 
     return {
       message: 'Si el email existe, recibirás un correo con instrucciones',

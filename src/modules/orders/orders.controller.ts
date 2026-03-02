@@ -29,6 +29,7 @@ import { User, UserRole } from '../users/entities/user.entity';
 import { MercadoPagoWebhookDto } from '../subscriptions/dtos/webhook.dto';
 import { CheckoutWhatsappDto, WhatsappCheckoutResponse } from './dtos/checkout-whatsapp.dto';
 import { FilterShopOrdersDto } from './dtos/filter-shop-orders.dto';
+import { FilterAdminOrdersDto } from './dtos/filter-admin-orders.dto';
 import { UpdateFulfillmentDto } from './dtos/update-fulfillment.dto';
 
 @ApiTags('Orders')
@@ -78,6 +79,20 @@ export class OrdersController {
     @Body() dto: CheckoutWhatsappDto,
   ) {
     return this.ordersService.createWhatsappCheckout(user, dto);
+  }
+
+  // ─── ADMIN ORDERS ───────────────────────────────────────────────
+
+  @Get('admin')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(UserRole.ADMIN)
+  @ApiBearerAuth('JWT-auth')
+  @ApiOperation({
+    summary: 'Listar todas las ordenes (admin) | List all orders (admin)',
+  })
+  @ApiResponse({ status: 200, description: 'Lista paginada de ordenes | Paginated order list' })
+  getAdminOrders(@Query() filters: FilterAdminOrdersDto) {
+    return this.ordersService.getAdminOrders(filters);
   }
 
   // ─── SHOP ORDERS (rutas antes de :id para evitar conflicto) ─────

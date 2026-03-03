@@ -389,8 +389,8 @@ export class OrdersService {
 
   private static FULFILLMENT_TRANSITIONS: Record<FulfillmentStatus, FulfillmentStatus[]> = {
     [FulfillmentStatus.PENDING]: [FulfillmentStatus.CONFIRMED, FulfillmentStatus.CANCELLED],
-    [FulfillmentStatus.CONFIRMED]: [FulfillmentStatus.PREPARING, FulfillmentStatus.CANCELLED],
-    [FulfillmentStatus.PREPARING]: [FulfillmentStatus.READY, FulfillmentStatus.CANCELLED],
+    [FulfillmentStatus.CONFIRMED]: [FulfillmentStatus.PREPARING, FulfillmentStatus.READY, FulfillmentStatus.SHIPPED, FulfillmentStatus.DELIVERED, FulfillmentStatus.CANCELLED],
+    [FulfillmentStatus.PREPARING]: [FulfillmentStatus.READY, FulfillmentStatus.SHIPPED, FulfillmentStatus.DELIVERED, FulfillmentStatus.CANCELLED],
     [FulfillmentStatus.READY]: [FulfillmentStatus.SHIPPED, FulfillmentStatus.DELIVERED, FulfillmentStatus.CANCELLED],
     [FulfillmentStatus.SHIPPED]: [FulfillmentStatus.DELIVERED],
     [FulfillmentStatus.DELIVERED]: [],

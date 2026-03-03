@@ -560,9 +560,17 @@ export class ShopsService {
 
     shop.isFreeAccess = isFreeAccess;
 
-    // Si se activa el acceso gratuito, activar la tienda también
-    if (isFreeAccess && shop.status !== ShopStatus.ACTIVE) {
+    // Si se activa el acceso gratuito, activar la tienda y habilitar features básicas
+    if (isFreeAccess) {
       shop.status = ShopStatus.ACTIVE;
+      shop.hasAdvancedStats = true;
+      shop.isHighlighted = true;
+      shop.hasSearchPriority = true;
+    } else {
+      // Si se desactiva, quitar features (a menos que tenga suscripción activa)
+      shop.hasAdvancedStats = false;
+      shop.isHighlighted = false;
+      shop.hasSearchPriority = false;
     }
 
     await this.shopRepository.save(shop);

@@ -5,7 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, DataSource } from 'typeorm';
+import { Repository, DataSource, Brackets } from 'typeorm';
 import { Order, OrderStatus, DeliveryType, FulfillmentStatus } from './entities/order.entity';
 import { FilterShopOrdersDto } from './dtos/filter-shop-orders.dto';
 import { OrderItem } from './entities/order-item.entity';
@@ -267,7 +267,10 @@ export class OrdersService {
       .createQueryBuilder('order')
       .leftJoinAndSelect('order.items', 'allItems')
       .leftJoinAndSelect('order.user', 'buyer')
-      .where('(order.shopId = :shopId OR EXISTS (SELECT 1 FROM order_items oi WHERE oi."orderId" = order.id AND oi."shopId" = :shopId))', { shopId: shop.id });
+      .where(new Brackets(qb => {
+        qb.where('order.shopId = :shopId', { shopId: shop.id })
+          .orWhere('allItems.shopId = :shopId');
+      }));
 
     if (fulfillmentStatus) {
       qb.andWhere('order.fulfillmentStatus = :fulfillmentStatus', { fulfillmentStatus });
@@ -672,9 +675,15 @@ export class OrdersService {
 
       // Generar URL de WhatsApp
       const rawPhone = shop.phone;
-      const shopPhone = rawPhone
+      let shopPhone = rawPhone
         ? rawPhone.replace(/\D/g, '') // Eliminar caracteres no numéricos
         : null;
+
+      // Fix formato Argentina: 54 + 9 + código de área + número
+      // Si el teléfono empieza con 54 pero no tiene el 9, agregarlo
+      if (shopPhone && shopPhone.startsWith('54') && !shopPhone.startsWith('549') && shopPhone.length >= 12) {
+        shopPhone = '549' + shopPhone.substring(2);
+      }
 
       if (!shopPhone) {
         this.logger.warn(
@@ -685,7 +694,7 @@ export class OrdersService {
       const whatsappUrl = shopPhone
         ? `https://wa.me/${shopPhone}?text=${encodeURIComponent(whatsappMessage)}`
         : '';
-      // Log para debugging      this.logger.log(`📱 Numero limpio: ${shopPhone}`);      this.logger.log(`📏 Longitud del mensaje: ${whatsappMessage.length} chars`);      this.logger.log(`📏 Longitud de la URL: ${whatsappUrl.length} chars`);      this.logger.log(`🔗 URL: ${whatsappUrl.substring(0, 150)}...`);
+      this.logger.log(`📱 WhatsApp URL para ${shop.name}: phone=${shopPhone}, msg=${whatsappMessage.length} chars`);
 
       shopWhatsappInfos.push({
         shopId: shop.id,
@@ -763,7 +772,10 @@ export class OrdersService {
       qb.andWhere('order.fulfillmentStatus = :fulfillmentStatus', { fulfillmentStatus });
     }
     if (shopId) {
-      qb.andWhere('(order.shopId = :shopId OR EXISTS (SELECT 1 FROM order_items oi WHERE oi."orderId" = order.id AND oi."shopId" = :shopId))', { shopId });
+      qb.andWhere(new Brackets(qb => {
+        qb.where('order.shopId = :shopId', { shopId })
+          .orWhere('items.shopId = :shopId');
+      }));
     }
     if (search) {
       qb.andWhere(
@@ -857,7 +869,7 @@ export class OrdersService {
     items.forEach((item, index) => {
       message += `${index + 1}. ${item.productName}
 `;
-      message += `   x${item.quantity} - $${item.priceAtAddition.toLocaleString('es-AR')}
+      message += `   x${item.quantity} - $${Number(item.priceAtAddition).toLocaleString('es-AR', { useGrouping: true })}
 `;
     });
 

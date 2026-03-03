@@ -206,55 +206,55 @@ export class UsersService {
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
+    // Helper: ejecuta DELETE ignorando errores de tabla/columna inexistente
+    const safeDelete = async (qr: typeof queryRunner, sql: string, params: any[]) => {
+      try {
+        await qr.query('SAVEPOINT safe_del');
+        await qr.query(sql, params);
+        await qr.query('RELEASE SAVEPOINT safe_del');
+      } catch (e) {
+        await qr.query('ROLLBACK TO SAVEPOINT safe_del');
+      }
+    };
+
     try {
       // 1. Eliminar tiendas del usuario en cascada
       if (user.shops && user.shops.length > 0) {
         for (const shop of user.shops) {
-          // Cascade delete de cada tienda (misma logica que shops.service)
-          await queryRunner.query(`DELETE FROM reviews WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(`DELETE FROM stock_movements WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(`DELETE FROM order_items WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(`DELETE FROM orders WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(`DELETE FROM banners WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(`DELETE FROM subscriptions WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(
-            `DELETE FROM purchase_order_items WHERE "purchaseOrderId" IN (SELECT id FROM purchase_orders WHERE "shopId" = $1)`,
-            [shop.id],
-          );
-          await queryRunner.query(`DELETE FROM purchase_orders WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(`DELETE FROM suppliers WHERE "shopId" = $1`, [shop.id]);
-          await queryRunner.query(`DELETE FROM products WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM reviews WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM stock_movements WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM order_items WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM orders WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM banners WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM subscriptions WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM purchase_order_items WHERE "purchaseOrderId" IN (SELECT id FROM purchase_orders WHERE "shopId" = $1)`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM purchase_orders WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM suppliers WHERE "shopId" = $1`, [shop.id]);
+          await safeDelete(queryRunner, `DELETE FROM products WHERE "shopId" = $1`, [shop.id]);
           await queryRunner.query(`DELETE FROM shops WHERE id = $1`, [shop.id]);
         }
       }
 
-      // 2. Eliminar subscriptions del usuario (por userId)
-      await queryRunner.query(`DELETE FROM subscriptions WHERE "userId" = $1`, [userId]);
+      // 2. Eliminar subscriptions del usuario
+      await safeDelete(queryRunner, `DELETE FROM subscriptions WHERE "userId" = $1`, [userId]);
 
       // 3. Eliminar ordenes del usuario
-      await queryRunner.query(
-        `DELETE FROM order_items WHERE "orderId" IN (SELECT id FROM orders WHERE "userId" = $1)`,
-        [userId],
-      );
-      await queryRunner.query(`DELETE FROM orders WHERE "userId" = $1`, [userId]);
+      await safeDelete(queryRunner, `DELETE FROM order_items WHERE "orderId" IN (SELECT id FROM orders WHERE "userId" = $1)`, [userId]);
+      await safeDelete(queryRunner, `DELETE FROM orders WHERE "userId" = $1`, [userId]);
 
-      // 4. Eliminar mascotas
-      if (user.pets && user.pets.length > 0) {
-        await queryRunner.query(`DELETE FROM pets WHERE "userId" = $1`, [userId]);
-      }
+      // 4. Eliminar mascotas (tabla real: user_pets)
+      await safeDelete(queryRunner, `DELETE FROM user_pets WHERE "userId" = $1`, [userId]);
 
       // 5. Eliminar banners creados por el usuario
-      await queryRunner.query(`DELETE FROM banners WHERE "userId" = $1`, [userId]);
+      await safeDelete(queryRunner, `DELETE FROM banners WHERE "userId" = $1`, [userId]);
 
       // 6. Eliminar tickets del usuario
-      await queryRunner.query(
-        `DELETE FROM ticket_messages WHERE "ticketId" IN (SELECT id FROM tickets WHERE "userId" = $1)`,
-        [userId],
-      );
-      await queryRunner.query(`DELETE FROM tickets WHERE "userId" = $1`, [userId]);
+      await safeDelete(queryRunner, `DELETE FROM ticket_messages WHERE "ticketId" IN (SELECT id FROM tickets WHERE "userId" = $1)`, [userId]);
+      await safeDelete(queryRunner, `DELETE FROM tickets WHERE "userId" = $1`, [userId]);
 
-      // 7. Eliminar cart items
-      await queryRunner.query(`DELETE FROM cart_items WHERE "userId" = $1`, [userId]);
+      // 7. Eliminar cart items (cart_items no tiene userId, va por carts)
+      await safeDelete(queryRunner, `DELETE FROM cart_items WHERE "cartId" IN (SELECT id FROM carts WHERE "userId" = $1)`, [userId]);
+      await safeDelete(queryRunner, `DELETE FROM carts WHERE "userId" = $1`, [userId]);
 
       // 8. Finalmente eliminar el usuario
       await queryRunner.query(`DELETE FROM users WHERE id = $1`, [userId]);

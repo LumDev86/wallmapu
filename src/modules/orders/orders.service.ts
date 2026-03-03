@@ -269,7 +269,7 @@ export class OrdersService {
       .leftJoinAndSelect('order.user', 'buyer')
       .where(new Brackets(qb => {
         qb.where('order.shopId = :shopId', { shopId: shop.id })
-          .orWhere('allItems.shopId = :shopId');
+          .orWhere('allItems.shopId = :shopIdStr', { shopIdStr: String(shop.id) });
       }));
 
     if (fulfillmentStatus) {
@@ -774,7 +774,7 @@ export class OrdersService {
     if (shopId) {
       qb.andWhere(new Brackets(qb => {
         qb.where('order.shopId = :shopId', { shopId })
-          .orWhere('items.shopId = :shopId');
+          .orWhere('items.shopId = :shopIdStr', { shopIdStr: String(shopId) });
       }));
     }
     if (search) {

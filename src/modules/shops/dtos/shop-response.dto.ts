@@ -225,6 +225,13 @@ export class ShopResponseDto {
   @ApiProperty({ description: 'Número total de reseñas', required: false })
   reviewCount?: number;
 
+  // Acceso gratuito y features
+  @ApiProperty({ required: false, description: 'Si la tienda tiene acceso gratuito' })
+  isFreeAccess?: boolean;
+
+  @ApiProperty({ required: false, description: 'Si la tienda tiene estadísticas avanzadas habilitadas' })
+  hasAdvancedStats?: boolean;
+
   // Código único de tienda
   @ApiProperty({ required: false, description: 'Código único de tienda (generado al pagar suscripción)' })
   shopCode?: string;
@@ -327,6 +334,8 @@ export class ShopResponseDto {
       clickCount: shop.clickCount || 0,
       averageRating,
       reviewCount,
+      isFreeAccess: shop.isFreeAccess || false,
+      hasAdvancedStats: shop.hasAdvancedStats || false,
       shopCode: shop.shopCode,
       createdAt: shop.createdAt,
       updatedAt: shop.updatedAt,

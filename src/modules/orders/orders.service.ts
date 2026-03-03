@@ -266,6 +266,7 @@ export class OrdersService {
     const qb = this.orderRepository
       .createQueryBuilder('order')
       .leftJoinAndSelect('order.items', 'allItems')
+      .leftJoinAndSelect('allItems.product', 'product')
       .leftJoinAndSelect('order.user', 'buyer')
       .where(new Brackets(qb => {
         qb.where('order.shopId = :shopId', { shopId: shop.id })
@@ -318,6 +319,7 @@ export class OrdersService {
           id: i.id,
           productId: i.productId,
           productName: i.productName,
+          productImage: i.product?.images?.[0] || null,
           quantity: i.quantity,
           price: Number(i.price),
           subtotal: Number(i.subtotal),

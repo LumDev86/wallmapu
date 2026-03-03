@@ -129,17 +129,19 @@ const CheckoutModal: React.FC<CheckoutModalProps> = ({
 
         if (shop.whatsappUrl) {
           try {
-            const supported = await Linking.canOpenURL(shop.whatsappUrl);
-
-            if (supported) {
-              await Linking.openURL(shop.whatsappUrl);
+            await Linking.openURL(shop.whatsappUrl);
+            onClose();
+            onSuccess();
+          } catch (linkError: any) {
+            // Fallback: intentar con scheme whatsapp:// directo
+            try {
+              const phone = shop.shopPhone?.replace(/\D/g, '') || '';
+              await Linking.openURL(`whatsapp://send?phone=${phone}`);
               onClose();
               onSuccess();
-            } else {
+            } catch {
               Alert.alert('Error', 'No se pudo abrir WhatsApp. ¿Tenés WhatsApp instalado?');
             }
-          } catch (linkError: any) {
-            Alert.alert('Error', 'No se pudo abrir WhatsApp. Intentá de nuevo.');
           }
         } else {
           Alert.alert(

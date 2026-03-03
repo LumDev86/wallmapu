@@ -183,9 +183,18 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     }
   };
 
-  const handleWhatsApp = () => {
+  const handleWhatsApp = async () => {
     if (shop?.phone) {
-      Linking.openURL(`https://wa.me/${shop.phone.replace(/\D/g, '')}`);
+      const phone = shop.phone.replace(/\D/g, '');
+      try {
+        await Linking.openURL(`https://wa.me/${phone}`);
+      } catch {
+        try {
+          await Linking.openURL(`whatsapp://send?phone=${phone}`);
+        } catch {
+          Alert.alert('Error', 'No se pudo abrir WhatsApp. ¿Tenés WhatsApp instalado?');
+        }
+      }
     }
   };
 
@@ -327,13 +336,6 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
           </View>
         </View>
 
-        {/* Descripción */}
-        {shop.description && (
-          <View style={styles.descriptionCard}>
-            <Text style={styles.descriptionText}>{shop.description}</Text>
-          </View>
-        )}
-
         {/* Stats + contacto */}
         <View style={[styles.contactButtonsRow, isSmallScreen && styles.contactButtonsRowSmall]}>
           <View style={styles.contactButton}>
@@ -360,6 +362,18 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
             </View>
             <Text style={styles.contactButtonText}>Contacto</Text>
           </TouchableOpacity>
+
+          {shop.description ? (
+            <TouchableOpacity
+              style={styles.contactButton}
+              onPress={() => Alert.alert(shop.name, shop.description!)}
+            >
+              <View style={[styles.contactButtonCircle, isSmallScreen && styles.contactButtonCircleSmall]}>
+                <Ionicons name="document-text-outline" size={isSmallScreen ? 18 : 20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.contactButtonText}>Descripción</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Sección de Categorías con cards */}
@@ -846,13 +860,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingVertical: 20,
-    paddingHorizontal: 40,
+    paddingHorizontal: 16,
     backgroundColor: '#F0F9F6',
     marginTop: 12,
   },
   contactButtonsRowSmall: {
     paddingVertical: 14,
-    paddingHorizontal: 24,
+    paddingHorizontal: 12,
     marginTop: 8,
   },
   contactButton: {

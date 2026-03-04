@@ -561,6 +561,7 @@ export interface CreateBannerData {
   priority?: number;
   displayDuration?: number;
   placement?: 'home' | 'map' | 'both';
+  targetAudience?: 'all' | 'client' | 'retailer';
   shopId?: string;
   targetLocations: TargetLocation[];
 }

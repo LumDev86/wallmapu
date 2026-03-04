@@ -42,6 +42,7 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
   const [priority, setPriority] = useState("0");
   const [displayDuration, setDisplayDuration] = useState("5");
   const [placement, setPlacement] = useState<"home" | "map" | "both">("home");
+  const [targetAudience, setTargetAudience] = useState<"all" | "client" | "retailer">("all");
   const [linkToShop, setLinkToShop] = useState(true);
   const [selectedShop, setSelectedShop] = useState<Shop | null>(null);
   const [shopSearch, setShopSearch] = useState("");
@@ -104,6 +105,7 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
     setPriority("0");
     setDisplayDuration("5");
     setPlacement("home");
+    setTargetAudience("all");
     setLinkToShop(true);
     setSelectedShop(null);
     setShopSearch("");
@@ -139,6 +141,7 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
           priority: parseInt(priority) || 0,
           displayDuration: parseInt(displayDuration) || 5,
           placement,
+          targetAudience,
           shopId: linkToShop && selectedShop ? selectedShop.id : undefined,
           targetLocations,
         },
@@ -221,6 +224,31 @@ export function BannerCreateModal({ open, onClose }: BannerCreateModalProps) {
                 <SelectItem value="home">Inicio (Home)</SelectItem>
                 <SelectItem value="map">Mapa</SelectItem>
                 <SelectItem value="both">Ambos</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Audiencia */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Label>Audiencia</Label>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <HelpCircle className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
+                </TooltipTrigger>
+                <TooltipContent side="right" className="max-w-xs">
+                  <p><strong>Todos:</strong> Lo ven clientes y minoristas.<br/><strong>Solo Clientes:</strong> Solo lo ven usuarios finales (clientes).<br/><strong>Solo Minoristas:</strong> Solo lo ven tiendas minoristas.</p>
+                </TooltipContent>
+              </Tooltip>
+            </div>
+            <Select value={targetAudience} onValueChange={(v: "all" | "client" | "retailer") => setTargetAudience(v)}>
+              <SelectTrigger>
+                <SelectValue placeholder="Seleccionar audiencia" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todos</SelectItem>
+                <SelectItem value="client">Solo Clientes</SelectItem>
+                <SelectItem value="retailer">Solo Minoristas</SelectItem>
               </SelectContent>
             </Select>
           </div>

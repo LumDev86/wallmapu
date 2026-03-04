@@ -36,6 +36,7 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
   const [priority, setPriority] = useState("0");
   const [displayDuration, setDisplayDuration] = useState("5");
   const [placement, setPlacement] = useState<"home" | "map" | "both">("home");
+  const [targetAudience, setTargetAudience] = useState<"all" | "client" | "retailer">("all");
   const [targetLocations, setTargetLocations] = useState<TargetLocation[]>([]);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
       setPriority(String(banner.priority || 0));
       setDisplayDuration(String((banner as any).displayDuration || 5));
       setPlacement(banner.placement || "home");
+      setTargetAudience((banner as any).targetAudience || "all");
       setTargetLocations(banner.targetLocations || []);
       setImageFile(null);
       setImagePreview(null);
@@ -107,6 +109,7 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
         priority: parseInt(priority) || 0,
         displayDuration: parseInt(displayDuration) || 5,
         placement,
+        targetAudience,
         ...(targetLocations.length > 0 ? { targetLocations } : {}),
       };
 
@@ -167,6 +170,24 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
               </Select>
               <p className="text-xs text-muted-foreground">
                 Donde se mostrara el banner en la app
+              </p>
+            </div>
+
+            {/* Audiencia */}
+            <div className="space-y-2">
+              <Label>Audiencia</Label>
+              <Select value={targetAudience} onValueChange={(v: "all" | "client" | "retailer") => setTargetAudience(v)}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Seleccionar audiencia" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="client">Solo Clientes</SelectItem>
+                  <SelectItem value="retailer">Solo Minoristas</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-muted-foreground">
+                A quienes se les mostrara este banner
               </p>
             </div>
 

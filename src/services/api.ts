@@ -169,6 +169,8 @@ export interface Banner {
   userId: string;
   shopId: string;
   targetLocations: TargetLocation[];
+  targetAudience?: 'all' | 'client' | 'retailer';
+  displayDuration?: number;
   createdAt: string;
   updatedAt: string;
   user?: User;

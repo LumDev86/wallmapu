@@ -52,9 +52,9 @@ export function BannerEditModal({ banner, onClose }: BannerEditModalProps) {
       setDescription(banner.description || "");
       setLinkUrl(banner.linkUrl || "");
       setPriority(String(banner.priority || 0));
-      setDisplayDuration(String((banner as any).displayDuration || 5));
+      setDisplayDuration(String(banner.displayDuration || 5));
       setPlacement(banner.placement || "home");
-      setTargetAudience((banner as any).targetAudience || "all");
+      setTargetAudience(banner.targetAudience || "all");
       setTargetLocations(banner.targetLocations || []);
       setImageFile(null);
       setImagePreview(null);

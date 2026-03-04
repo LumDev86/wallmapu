@@ -16,4 +16,5 @@ RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 
 EXPOSE 3000
+ENV NODE_ENV=production
 CMD ["node", "dist/src/main.js"]

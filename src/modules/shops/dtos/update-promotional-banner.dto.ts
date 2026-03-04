@@ -31,7 +31,7 @@ export class UpdatePromotionalBannerDto {
   subtitle: string;
 
   @ApiProperty({
-    example: 'https://gdfiblfkfegyqbtvcewa.supabase.co/storage/v1/object/public/Wall-MapuApi/banners/...',
+    example: 'https://dnfsipudtujheghtmpkg.supabase.co/storage/v1/object/public/Wall-MapuApi/banners/...',
     description: 'URL de la imagen del banner (desde Supabase Storage)',
   })
   @IsUrl({}, { message: 'La URL de la imagen no es válida' })

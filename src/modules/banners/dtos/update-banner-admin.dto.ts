@@ -12,7 +12,7 @@ import {
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform, Type } from 'class-transformer';
-import { BannerPlacement } from '../entities/banner.entity';
+import { BannerPlacement, BannerTargetAudience } from '../entities/banner.entity';
 import { TargetLocationDto } from './target-location.dto';
 
 export class UpdateBannerAdminDto {
@@ -87,6 +87,15 @@ export class UpdateBannerAdminDto {
   @IsOptional()
   @IsEnum(BannerPlacement)
   placement?: BannerPlacement;
+
+  @ApiPropertyOptional({
+    example: 'all',
+    description: 'Audiencia objetivo del banner (all=todos, client=solo clientes, retailer=solo minoristas)',
+    enum: BannerTargetAudience,
+  })
+  @IsOptional()
+  @IsEnum(BannerTargetAudience)
+  targetAudience?: BannerTargetAudience;
 
   @ApiPropertyOptional({
     example: [{ province: 'Entre Rios', city: 'Concepcion del Uruguay' }],

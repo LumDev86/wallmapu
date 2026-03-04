@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, In } from 'typeorm';
-import { Banner, BannerStatus, BannerPlacement } from '../entities/banner.entity';
+import { Banner, BannerStatus, BannerPlacement, BannerTargetAudience } from '../entities/banner.entity';
 import { User } from '../../users/entities/user.entity';
 import { Shop, ShopType } from '../../shops/entities/shop.entity';
 import {
@@ -73,6 +73,7 @@ export class BannersService {
       priority: dto.priority || 0,
       displayDuration: dto.displayDuration || 5,
       placement: dto.placement || BannerPlacement.HOME,
+      targetAudience: dto.targetAudience || BannerTargetAudience.ALL,
       status: BannerStatus.ACTIVE,
       userId: adminUser.id,
       shopId: dto.shopId || null,
@@ -108,6 +109,7 @@ export class BannersService {
     if (dto.priority !== undefined) banner.priority = dto.priority;
     if (dto.displayDuration !== undefined) banner.displayDuration = dto.displayDuration;
     if (dto.placement !== undefined) banner.placement = dto.placement;
+    if (dto.targetAudience !== undefined) banner.targetAudience = dto.targetAudience;
     if (dto.targetLocations !== undefined) banner.targetLocations = dto.targetLocations;
 
     const updatedBanner = await this.bannerRepository.save(banner);
@@ -291,6 +293,13 @@ export class BannersService {
     qb.andWhere(
       `banner."targetLocations" @> :loc::jsonb`,
       { loc: JSON.stringify([{ province, city }]) },
+    );
+
+    // Filter by targetAudience
+    const viewerAudience = (!viewerRole || viewerRole === 'client') ? 'client' : viewerRole;
+    qb.andWhere(
+      '(banner."targetAudience" = :audienceAll OR banner."targetAudience" = :viewerAudience)',
+      { audienceAll: BannerTargetAudience.ALL, viewerAudience },
     );
 
     // Filter by shop type (si el banner tiene tienda asociada, debe coincidir con el tipo)

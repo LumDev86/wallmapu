@@ -23,6 +23,12 @@ export enum BannerPlacement {
   BOTH = 'both',
 }
 
+export enum BannerTargetAudience {
+  ALL = 'all',
+  CLIENT = 'client',
+  RETAILER = 'retailer',
+}
+
 @Entity('banners')
 export class Banner {
   @PrimaryGeneratedColumn('uuid')
@@ -65,6 +71,13 @@ export class Banner {
     default: BannerPlacement.HOME,
   })
   placement: BannerPlacement;
+
+  @Column({
+    type: 'enum',
+    enum: BannerTargetAudience,
+    default: BannerTargetAudience.ALL,
+  })
+  targetAudience: BannerTargetAudience;
 
   @Column({ type: 'jsonb', default: '[]' })
   targetLocations: Array<{ province: string; city: string }>;

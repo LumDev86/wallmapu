@@ -35,6 +35,7 @@
     },
     "android": {
       "package": "com.wallmapu.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/wallmapu-logo.png",
         "backgroundColor": "#FFFFFF"

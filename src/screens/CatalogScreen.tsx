@@ -123,15 +123,17 @@ const CatalogScreen = () => {
                     style={styles.categoryGradient}
                   >
                     <Text style={styles.categoryName}>{category.name}</Text>
-                    {category.icon && (
-                      <View style={styles.categoryIconContainer}>
+                    <View style={styles.categoryIconContainer}>
+                      {category.image || (category.icon && (category.icon.startsWith('http') || category.icon.startsWith('/'))) ? (
                         <ImageBackground
-                          source={{ uri: category.icon }}
+                          source={{ uri: category.image || category.icon }}
                           style={styles.categoryIcon}
                           resizeMode="contain"
                         />
-                      </View>
-                    )}
+                      ) : (
+                        <Ionicons name="grid-outline" size={40} color="rgba(255,255,255,0.7)" />
+                      )}
+                    </View>
                   </LinearGradient>
                 </TouchableOpacity>
               );

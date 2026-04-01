@@ -43,7 +43,9 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
   // UI state
   const [loading, setLoading] = useState(false);
 
-  const { register } = useAuth();
+  const [googleLoading, setGoogleLoading] = useState(false);
+
+  const { register, loginWithGoogle, isGoogleSignInAvailable } = useAuth();
 
   const validateForm = () => {
     if (!name || !email || !phone || !postalCode || !password || !confirmPassword) {
@@ -111,6 +113,27 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
       Alert.alert('Error', errorMessage);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleGoogleRegister = async () => {
+    if (!acceptedTerms) {
+      Alert.alert('Error', 'Debes aceptar los términos y condiciones para continuar');
+      return;
+    }
+
+    setGoogleLoading(true);
+    try {
+      await loginWithGoogle(role);
+
+      // Solicitar permiso de ubicación GPS después del registro
+      await Location.requestForegroundPermissionsAsync();
+    } catch (error: any) {
+      console.error('Google register error:', error);
+      const errorMessage = error.message || 'Error al registrarse con Google';
+      Alert.alert('Error de Google Sign-In', errorMessage);
+    } finally {
+      setGoogleLoading(false);
     }
   };
 
@@ -311,7 +334,7 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
           <TouchableOpacity
             style={[styles.registerButton, !acceptedTerms && styles.registerButtonDisabled]}
             onPress={handleRegister}
-            disabled={loading || !acceptedTerms}
+            disabled={loading || googleLoading || !acceptedTerms}
           >
             {loading ? (
               <ActivityIndicator color={COLORS.white} />
@@ -319,6 +342,31 @@ const RegisterScreen: React.FC<RegisterScreenProps> = ({ navigation }) => {
               <Text style={styles.registerButtonText}>Crear cuenta</Text>
             )}
           </TouchableOpacity>
+
+          {isGoogleSignInAvailable && (
+            <>
+              <View style={styles.dividerContainer}>
+                <View style={styles.divider} />
+                <Text style={styles.dividerText}>o</Text>
+                <View style={styles.divider} />
+              </View>
+
+              <TouchableOpacity
+                style={[styles.googleButton, !acceptedTerms && styles.googleButtonDisabled]}
+                onPress={handleGoogleRegister}
+                disabled={loading || googleLoading || !acceptedTerms}
+              >
+                {googleLoading ? (
+                  <ActivityIndicator color={COLORS.text} />
+                ) : (
+                  <>
+                    <Ionicons name="logo-google" size={24} color="#DB4437" />
+                    <Text style={styles.googleButtonText}>Continuar con Google</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
         </View>
 
         <View style={styles.footer}>
@@ -475,6 +523,41 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.primary,
     fontWeight: '600',
+  },
+  // Estilos para Google Sign-In y separador
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 16,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    backgroundColor: '#E0E0E0',
+  },
+  dividerText: {
+    marginHorizontal: 10,
+    color: COLORS.gray,
+    fontSize: 14,
+  },
+  googleButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    height: 56,
+    borderWidth: 1,
+    borderColor: '#E0E0E0',
+  },
+  googleButtonDisabled: {
+    opacity: 0.5,
+  },
+  googleButtonText: {
+    marginLeft: 12,
+    fontSize: 16,
+    fontWeight: '600',
+    color: COLORS.text,
   },
   // Estilos para términos y condiciones
   termsContainer: {

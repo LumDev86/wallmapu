@@ -18,6 +18,7 @@ import CartScreen from '../screens/CartScreen';
 import ShopFormScreen from '../screens/ShopFormScreen';
 import CreateProductScreen from '../screens/CreateProductScreen';
 import EditProductScreen from '../screens/EditProductScreen';
+import EditProfileScreen from '../screens/EditProfileScreen';
 import ManagePromotionalBannerScreen from '../screens/ManagePromotionalBannerScreen';
 import SubscriptionScreen from '../screens/SubscriptionScreen';
 import RequestBannerScreen from '../screens/RequestBannerScreen';
@@ -90,6 +91,7 @@ const RootNavigator = ({ initialRoute }: { initialRoute: keyof MainStackParamLis
         component={CartScreen}
         options={{ presentation: 'modal' }}
       />
+      <MainStack.Screen name="EditProfile" component={EditProfileScreen} />
       <MainStack.Screen name="CreateShop" component={ShopFormScreen} />
       <MainStack.Screen name="EditShop" component={ShopFormScreen} />
       <MainStack.Screen name="CreateProduct" component={CreateProductScreen} />

@@ -37,6 +37,15 @@ export interface Category {
 // Categorías de tienda
 export type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios' | 'distribuidor';
 
+export interface BankAccount {
+  id: string;
+  bankName: string;
+  bankAccount: string; // CBU/CVU
+  bankAlias: string;
+  accountHolder: string;
+  isDefault: boolean;
+}
+
 export interface Shop {
   id: string;
   name: string;
@@ -75,11 +84,17 @@ export interface Shop {
   cuit?: string;
   taxType?: TaxType;
   fiscalAddress?: string;
-  // Datos bancarios para recibir pagos
+  // Datos bancarios para recibir pagos (múltiples cuentas)
+  bankAccounts?: BankAccount[];
+  // Legacy
   bankAccount?: string;
   bankAlias?: string;
   accountHolder?: string;
   bankName?: string;
+  // Distribuidor
+  distributorCode?: string;
+  iibb?: string;
+  convenioMultilateral?: boolean;
   // Optional fields that may come from API
   distance?: number;
   productCount?: number;
@@ -252,12 +267,15 @@ export interface CreateShopRequest {
   taxType?: TaxType;
   fiscalAddress?: string;
   // Datos bancarios
+  bankAccounts?: BankAccount[];
   bankAccount?: string;
   bankAlias?: string;
   accountHolder?: string;
   bankName?: string;
   // Código de distribuidor
   distributorCode?: string;
+  iibb?: string;
+  convenioMultilateral?: boolean;
 }
 
 export interface UpdateShopRequest {
@@ -285,12 +303,15 @@ export interface UpdateShopRequest {
   taxType?: TaxType;
   fiscalAddress?: string;
   // Datos bancarios
+  bankAccounts?: BankAccount[];
   bankAccount?: string;
   bankAlias?: string;
   accountHolder?: string;
   bankName?: string;
   // Código distribuidor
   distributorCode?: string;
+  iibb?: string;
+  convenioMultilateral?: boolean;
 }
 
 // =============================================================================

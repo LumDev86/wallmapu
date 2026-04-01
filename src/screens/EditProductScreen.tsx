@@ -47,6 +47,7 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
     priceRetail: '',
     priceWholesale: '',
     stock: '',
+    stockMinimum: '0',
     sku: '',
     barcode: '',
     brand: '',
@@ -112,13 +113,14 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
       setFormData({
         name: productResponse.name,
         description: productResponse.description || '',
-        priceRetail: productResponse.priceRetail,
-        priceWholesale: productResponse.priceWholesale || '',
-        stock: productResponse.stock.toString(),
+        priceRetail: productResponse.priceRetail != null ? productResponse.priceRetail.toString() : '',
+        priceWholesale: productResponse.priceWholesale != null ? productResponse.priceWholesale.toString() : '',
+        stock: productResponse.stock != null ? productResponse.stock.toString() : '0',
+        stockMinimum: productResponse.stockMinimum != null ? productResponse.stockMinimum.toString() : '0',
         sku: productResponse.sku || '',
         barcode: productResponse.barcode || '',
         brand: productResponse.brand || '',
-        categoryId: productResponse.categoryId,
+        categoryId: productResponse.categoryId || '',
         parentCategoryId,
         subcategoryId,
       });
@@ -233,6 +235,7 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
         priceRetail: parseFloat(formData.priceRetail),
         priceWholesale: formData.priceWholesale ? parseFloat(formData.priceWholesale) : undefined,
         stock: parseInt(formData.stock),
+        stockMinimum: formData.stockMinimum ? parseInt(formData.stockMinimum) : 5,
         sku: formData.sku.trim() || undefined,
         barcode: formData.barcode.trim() || undefined,
         brand: formData.brand.trim() || undefined,
@@ -524,6 +527,19 @@ const EditProductScreen: React.FC<EditProductScreenProps> = ({ navigation, route
               keyboardType="number-pad"
             />
             {errors.stock && <Text style={styles.errorText}>{errors.stock}</Text>}
+          </View>
+
+          {/* Stock Mínimo */}
+          <View style={styles.inputGroup}>
+            <Text style={styles.label}>Stock Mínimo (alerta)</Text>
+            <TextInput
+              style={styles.input}
+              value={formData.stockMinimum}
+              onChangeText={(value) => handleInputChange('stockMinimum', value)}
+              placeholder="5"
+              placeholderTextColor={COLORS.placeholder}
+              keyboardType="number-pad"
+            />
           </View>
 
           {/* SKU */}

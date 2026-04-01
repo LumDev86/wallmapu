@@ -8,7 +8,9 @@ export interface CheckoutWhatsappDto {
   deliveryCity?: string;
   deliveryProvince?: string;
   deliveryBarrio?: string;
+  deliveryPhone?: string;
   notes?: string;
+  selectedBankAccountId?: string;
 }
 
 export interface ShopWhatsappInfo {

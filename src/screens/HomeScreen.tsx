@@ -115,28 +115,32 @@ const HomeScreen = () => {
         image: require('../../assets/images/mascotas.png'),
       };
 
+  const BANNER_GAP = 12;
   const BANNER_WIDTH = Dimensions.get('window').width - 40; // 20px padding on each side
+  const BANNER_SNAP = BANNER_WIDTH + BANNER_GAP;
 
   // Determinar qué banners mostrar (dinámicos o default)
   const displayBanners = dynamicBanners.length > 0 ? dynamicBanners : [defaultBanner];
 
-  // Auto-play del carrusel de banners
+  // Auto-play del carrusel de banners con duración por banner
   useEffect(() => {
-    if (displayBanners.length > 1) {
-      const interval = setInterval(() => {
-        setCurrentBannerIndex((prevIndex) => {
-          const nextIndex = (prevIndex + 1) % displayBanners.length;
-          bannerScrollRef.current?.scrollTo({
-            x: nextIndex * BANNER_WIDTH,
-            animated: true,
-          });
-          return nextIndex;
-        });
-      }, 4000); // Cambiar banner cada 4 segundos
+    if (displayBanners.length <= 1) return;
 
-      return () => clearInterval(interval);
-    }
-  }, [displayBanners.length]);
+    const currentBanner = displayBanners[currentBannerIndex];
+    const rawDuration = Number(currentBanner?.displayDuration) || 5;
+    const duration = Math.max(2, Math.min(30, rawDuration)) * 1000;
+
+    const timeout = setTimeout(() => {
+      const nextIndex = (currentBannerIndex + 1) % displayBanners.length;
+      bannerScrollRef.current?.scrollTo({
+        x: nextIndex * BANNER_SNAP,
+        animated: true,
+      });
+      setCurrentBannerIndex(nextIndex);
+    }, duration);
+
+    return () => clearTimeout(timeout);
+  }, [displayBanners.length, currentBannerIndex]);
 
   // Solicitar permisos y obtener ubicación del dispositivo
   const getDeviceLocation = async () => {
@@ -178,23 +182,35 @@ const HomeScreen = () => {
     getDeviceLocation();
   }, []);
 
-  // Centrar el mapa siempre en la ubicación GPS del usuario (tiempo real)
-  const [mapRegion, setMapRegion] = useState<{
-    latitude: number; longitude: number; latitudeDelta: number; longitudeDelta: number;
-  } | null>(null);
+  // Controlar si el mapa ya está listo para recibir animaciones
+  const mapReady = React.useRef(false);
 
+  // Animar el mapa a la ubicación del usuario
+  const animateToUserLocation = React.useCallback((coords: { latitude: number; longitude: number }) => {
+    if (mapRef.current && mapReady.current) {
+      mapRef.current.animateToRegion({
+        latitude: coords.latitude,
+        longitude: coords.longitude,
+        latitudeDelta: MAP_ZOOM.default,
+        longitudeDelta: MAP_ZOOM.default,
+      }, 600);
+    }
+  }, []);
+
+  // Cuando el mapa está listo, centrar en la ubicación del usuario si ya la tenemos
+  const handleMapReady = React.useCallback(() => {
+    mapReady.current = true;
+    if (deviceLocation) {
+      animateToUserLocation(deviceLocation.coords);
+    }
+  }, [deviceLocation, animateToUserLocation]);
+
+  // Cuando llega la ubicación GPS, animar al punto si el mapa ya está listo
   useEffect(() => {
     if (!deviceLocation) return;
-
-    const region = {
-      latitude: deviceLocation.coords.latitude,
-      longitude: deviceLocation.coords.longitude,
-      latitudeDelta: MAP_ZOOM.default,
-      longitudeDelta: MAP_ZOOM.default,
-    };
-    setMapRegion(region);
-    logger.debug('📍 Región del mapa actualizada con GPS del usuario');
-  }, [deviceLocation]);
+    animateToUserLocation(deviceLocation.coords);
+    logger.debug('📍 Ubicación GPS del usuario obtenida, animando mapa');
+  }, [deviceLocation, animateToUserLocation]);
 
   useEffect(() => {
     // Cargar datos cuando cambie el rol, ubicación GPS o tienda propia
@@ -214,7 +230,7 @@ const HomeScreen = () => {
       // - Minoristas ven banners de mayoristas
       try {
         const viewerRole = user?.role || 'client';
-        const activeBanners = await bannerService.getActiveBanners(viewerRole);
+        const activeBanners = await bannerService.getActiveBanners(viewerRole, 'home', user?.province, user?.city);
         setDynamicBanners(activeBanners);
         logger.debug('🎨 Banners activos cargados:', activeBanners.length, 'para rol:', viewerRole);
       } catch (bannerError) {
@@ -275,17 +291,18 @@ const HomeScreen = () => {
         radius: `${SEARCH_RADIUS_KM}km`,
       });
 
-      // Guardar estadísticas
-      setTotalShops(nearbyRes.pagination?.total || nearbyRes.data.length);
-      setTotalShopsInRadius(shopsWithDistance.length);
+      // Excluir la tienda propia del usuario del listado de tiendas cercanas
+      const filteredShops = myShop
+        ? shopsWithDistance.filter((s: any) => s.id !== myShop.id)
+        : shopsWithDistance;
 
-      // Incluir la tienda propia del usuario (mayorista/minorista) si no está en el listado
-      if (myShop && !shopsWithDistance.find((s: any) => s.id === myShop.id)) {
-        shopsWithDistance.unshift(myShop as any);
-      }
+      // Guardar estadísticas (sin contar la tienda propia)
+      const totalFromApi = nearbyRes.pagination?.total || nearbyRes.data.length;
+      setTotalShops(myShop ? Math.max(0, totalFromApi - 1) : totalFromApi);
+      setTotalShopsInRadius(filteredShops.length);
 
       // Tomar solo las primeras para mostrar
-      setNearbyShops(shopsWithDistance.slice(0, 10));
+      setNearbyShops(filteredShops.slice(0, 10));
       setFeaturedShops(featuredShopsWithDistance.slice(0, 5));
 
       logger.debug('✅ Shops loaded and sorted by distance', {
@@ -314,21 +331,15 @@ const HomeScreen = () => {
 
   const handleBannerScroll = (event: any) => {
     const scrollPosition = event.nativeEvent.contentOffset.x;
-    const index = Math.round(scrollPosition / BANNER_WIDTH);
+    const index = Math.round(scrollPosition / BANNER_SNAP);
     setCurrentBannerIndex(index);
   };
 
   const handleBannerPress = (banner: any) => {
-    // Si es un banner dinámico con linkUrl, navegar a la tienda
-    if (banner.linkUrl) {
-      // Si el linkUrl contiene un shopId, navegar a ShopDetail
-      const shopIdMatch = banner.linkUrl.match(/shop\/([a-zA-Z0-9-]+)/);
-      if (shopIdMatch) {
-        navigation.navigate('ShopDetail', { shopId: shopIdMatch[1] });
-      }
-    } else if (banner.shopId) {
-      // Si tiene shopId, navegar directamente a la tienda
-      navigation.navigate('ShopDetail', { shopId: banner.shopId });
+    // Solo navegar si el banner tiene destino
+    const shopId = banner.shopId || banner.linkUrl?.match(/shop\/([a-zA-Z0-9-]+)/)?.[1];
+    if (shopId) {
+      navigation.navigate('ShopDetail', { shopId });
     }
   };
 
@@ -383,7 +394,7 @@ const HomeScreen = () => {
             onScroll={handleBannerScroll}
             scrollEventThrottle={16}
             decelerationRate="fast"
-            snapToInterval={BANNER_WIDTH}
+            snapToInterval={BANNER_SNAP}
             snapToAlignment="center"
             contentContainerStyle={styles.bannerScrollContent}
           >
@@ -492,15 +503,19 @@ const HomeScreen = () => {
               userRole={user?.role}
               userShopCategory={userShopCategory}
               initialRegion={{
-                latitude: FALLBACK_COORDINATES.latitude,
-                longitude: FALLBACK_COORDINATES.longitude,
+                latitude: user?.latitude
+                  ? (typeof user.latitude === 'string' ? parseFloat(user.latitude) : user.latitude)
+                  : FALLBACK_COORDINATES.latitude,
+                longitude: user?.longitude
+                  ? (typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude)
+                  : FALLBACK_COORDINATES.longitude,
                 latitudeDelta: MAP_ZOOM.default,
                 longitudeDelta: MAP_ZOOM.default,
               }}
-              region={mapRegion || undefined}
               myShopId={myShop?.id || null}
               style={styles.miniMap}
               onShopPress={(shop) => navigation.navigate('ShopDetail', { shopId: shop.id })}
+              onMapReady={handleMapReady}
               showCallouts={true}
             />
             <TouchableOpacity
@@ -523,18 +538,19 @@ const HomeScreen = () => {
             </TouchableOpacity>
           </View>
 
-          <View style={styles.mapHeader}>
+          <TouchableOpacity
+            style={styles.mapHeader}
+            onPress={navigateToMap}
+            activeOpacity={0.8}
+          >
             <View style={styles.mapHeaderContent}>
               <Ionicons name="map" size={20} color={COLORS.primary} />
-              <Text style={styles.mapHeaderTitle}>Explora las tiendas</Text>
+              <Text style={styles.mapHeaderTitle}>{isRetailer ? 'Explora las distribuidoras' : 'Explora las tiendas'}</Text>
             </View>
-            <TouchableOpacity
-              style={styles.fullMapButton}
-              onPress={navigateToMap}
-            >
-              <Ionicons name="expand" size={18} color={COLORS.primary} />
-            </TouchableOpacity>
-          </View>
+            <View style={styles.fullMapButton}>
+              <Ionicons name="chevron-forward" size={18} color={COLORS.primary} />
+            </View>
+          </TouchableOpacity>
         </View>
 
         {/* Stats */}
@@ -543,7 +559,7 @@ const HomeScreen = () => {
             <View style={styles.statCard}>
               <Ionicons name="storefront-outline" size={28} color={COLORS.primary} />
               <Text style={styles.statNumber}>{`${totalShops}`}</Text>
-              <Text style={styles.statLabel}>Tiendas</Text>
+              <Text style={styles.statLabel}>{isRetailer ? 'Distribuidoras' : 'Tiendas'}</Text>
             </View>
             <View style={styles.statCard}>
               <Ionicons name="location-outline" size={28} color={COLORS.primary} />
@@ -557,7 +573,7 @@ const HomeScreen = () => {
         {nearbyShops.length > 0 && (
           <View style={styles.section}>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Cerca de vos</Text>
+              <Text style={styles.sectionTitle}>{isRetailer ? 'Distribuidoras cerca tuyo' : 'Cerca tuyo'}</Text>
               <TouchableOpacity onPress={navigateToMap}>
                 <Text style={styles.seeAllText}>Ver mapa</Text>
               </TouchableOpacity>
@@ -614,14 +630,28 @@ const HomeScreen = () => {
 
 
         {/* Empty state si no hay tiendas */}
-        {nearbyShops.length === 0 && (
-          <View style={styles.emptyState}>
-            <Ionicons name="storefront-outline" size={64} color="#ccc" />
-            <Text style={styles.emptyTitle}>No hay tiendas disponibles</Text>
-            <Text style={styles.emptySubtitle}>
-              Aún no hay tiendas registradas en tu zona
-            </Text>
-          </View>
+        {nearbyShops.length === 0 && !loading && (
+          !deviceLocation && !user?.latitude ? (
+            <TouchableOpacity style={styles.emptyState} onPress={getDeviceLocation}>
+              <Ionicons name="location-outline" size={64} color={COLORS.primary} />
+              <Text style={styles.emptyTitle}>Activá tu ubicación</Text>
+              <Text style={styles.emptySubtitle}>
+                Necesitamos tu ubicación para mostrarte las tiendas cercanas
+              </Text>
+              <View style={styles.locationButton}>
+                <Ionicons name="navigate" size={18} color="#fff" />
+                <Text style={styles.locationButtonText}>Activar ubicación</Text>
+              </View>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.emptyState}>
+              <Ionicons name="storefront-outline" size={64} color="#ccc" />
+              <Text style={styles.emptyTitle}>{isRetailer ? 'No hay distribuidoras disponibles' : 'No hay tiendas disponibles'}</Text>
+              <Text style={styles.emptySubtitle}>
+                {isRetailer ? 'Aún no hay distribuidoras registradas en tu zona' : 'Aún no hay tiendas registradas en tu zona'}
+              </Text>
+            </View>
+          )
         )}
 
       </ScrollView>
@@ -751,8 +781,6 @@ const styles = StyleSheet.create({
     marginBottom: 25,
   },
   bannerScrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
   },
   banner: {
     width: Dimensions.get('window').width - 40,
@@ -764,7 +792,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     overflow: 'hidden',
     minHeight: 120,
-    marginRight: 0,
+    marginRight: 12,
   },
   bannerTextContent: {
     flex: 1,
@@ -813,37 +841,37 @@ const styles = StyleSheet.create({
   },
   statsSection: {
     paddingHorizontal: 16,
-    marginTop: 16,
-    marginBottom: 8,
+    marginTop: 12,
+    marginBottom: 4,
   },
   statsRow: {
     flexDirection: 'row',
-    gap: 12,
+    gap: 10,
   },
   statCard: {
     flex: 1,
     backgroundColor: '#fff',
-    paddingVertical: 16,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 10,
     alignItems: 'center',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.06,
+    shadowRadius: 4,
+    elevation: 2,
   },
   statNumber: {
-    fontSize: 24,
+    fontSize: 20,
     fontWeight: 'bold',
     color: COLORS.primary,
-    marginTop: 8,
+    marginTop: 4,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: 11,
     color: '#666',
     fontWeight: '500',
-    marginTop: 2,
+    marginTop: 1,
   },
   section: {
     marginBottom: 24,
@@ -1053,6 +1081,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: '#666',
     textAlign: 'center',
+  },
+  locationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 25,
+    marginTop: 16,
+  },
+  locationButtonText: {
+    color: '#fff',
+    fontWeight: '600',
+    fontSize: 15,
   },
   // ============ ESTILOS VENDEDOR ============
   vendorBadge: {

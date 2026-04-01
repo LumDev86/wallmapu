@@ -11,9 +11,10 @@ import {
   Alert,
   Linking,
   RefreshControl,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import { shopService, productService, categoryService } from '../services/api';
+import { shopService, productService, categoryService, reviewService } from '../services/api';
 import { Shop, Category } from '../types/product.types';
 import { COLORS } from '../constants/colors';
 import { useAuth } from '../context/AuthContext';
@@ -32,6 +33,8 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   const { shopId } = route.params;
   const { user } = useAuth();
   const { getTotalItems } = useCart();
+  const { height: screenHeight } = useWindowDimensions();
+  const isSmallScreen = screenHeight < 700;
   const [shop, setShop] = useState<Shop | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
 
@@ -39,6 +42,7 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
   // Los minoristas SÍ pueden comprar (de mayoristas)
   const canAddToCart = user?.role === 'client' || user?.role === 'retailer';
   const [totalProducts, setTotalProducts] = useState(0);
+  const [shopRating, setShopRating] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -82,14 +86,43 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     try {
       setLoading(true);
       const shopRes = await shopService.getById(shopId);
+
+      // Validar que el usuario puede ver esta tienda según su rol
+      const userRole = user?.role || 'client';
+      if (shopRes.type && userRole !== 'admin') {
+        let restricted = false;
+
+        if (userRole === 'client' && shopRes.type === 'wholesaler') {
+          restricted = true;
+        } else if (userRole === 'retailer' && shopRes.type === 'retailer') {
+          // Retailer puede ver su propia tienda retail
+          try {
+            const myShop = await shopService.getMyShop();
+            if (myShop.id !== shopId) restricted = true;
+          } catch {
+            restricted = true;
+          }
+        }
+
+        if (restricted) {
+          Alert.alert('Acceso restringido', 'Esta tienda no está disponible para tu perfil.', [
+            { text: 'Volver', onPress: () => navigation.goBack() },
+          ]);
+          return;
+        }
+      }
+
       setShop(shopRes);
 
-      // Obtener productos de la tienda y categorías del sistema
+      // Obtener productos, categorías y reseñas de la tienda
       try {
-        const [categoriesRes, productsRes] = await Promise.all([
+        const [categoriesRes, productsRes, reviewsRes] = await Promise.all([
           categoryService.getAll(),
           productService.getByShop(shopId, { page: 1, limit: 100 }),
+          reviewService.getByShop(shopId).catch(() => null),
         ]);
+
+        setShopRating(reviewsRes?.averageRating ?? null);
 
         const activeProducts = (productsRes.data || []).filter(p => p.isActive !== false);
         const total = activeProducts.length;
@@ -121,10 +154,18 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
         setCategories([]);
         setTotalProducts(0);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error fetching shop:', error);
-      Alert.alert('Error', 'No se pudo cargar la tienda');
-      navigation.goBack();
+      if (error.response?.status === 404) {
+        Alert.alert(
+          'Tienda no disponible',
+          'Esta tienda no está disponible actualmente.',
+          [{ text: 'Volver', onPress: () => navigation.goBack() }]
+        );
+      } else {
+        Alert.alert('Error', 'No se pudo cargar la tienda');
+        navigation.goBack();
+      }
     } finally {
       setLoading(false);
     }
@@ -142,9 +183,18 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
     }
   };
 
-  const handleWhatsApp = () => {
+  const handleWhatsApp = async () => {
     if (shop?.phone) {
-      Linking.openURL(`https://wa.me/${shop.phone.replace(/\D/g, '')}`);
+      const phone = shop.phone.replace(/\D/g, '');
+      try {
+        await Linking.openURL(`https://wa.me/${phone}`);
+      } catch {
+        try {
+          await Linking.openURL(`whatsapp://send?phone=${phone}`);
+        } catch {
+          Alert.alert('Error', 'No se pudo abrir WhatsApp. ¿Tenés WhatsApp instalado?');
+        }
+      }
     }
   };
 
@@ -206,13 +256,13 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
         }
       >
         {/* Header con banner mejorado */}
-        <View style={styles.bannerSection}>
-          <View style={styles.bannerContainer}>
+        <View style={[styles.bannerSection, isSmallScreen && styles.bannerSectionSmall]}>
+          <View style={[styles.bannerContainer, isSmallScreen && styles.bannerContainerSmall]}>
             {shop.banner ? (
               <Image source={{ uri: shop.banner }} style={styles.banner} />
             ) : (
               <View style={[styles.banner, { backgroundColor: COLORS.primary }]}>
-                <Ionicons name="storefront" size={60} color="rgba(255,255,255,0.3)" />
+                <Ionicons name="storefront" size={isSmallScreen ? 44 : 60} color="rgba(255,255,255,0.3)" />
               </View>
             )}
 
@@ -247,11 +297,11 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
           </View>
 
           {/* Logo centrado - posicionado sobre el banner */}
-          <View style={styles.centeredLogoWrapper}>
+          <View style={[styles.centeredLogoWrapper, isSmallScreen && styles.centeredLogoWrapperSmall]}>
             <View style={styles.centeredLogoContainer}>
               <ImageWithFallback
                 uri={shop.logo}
-                style={styles.centeredLogo}
+                style={isSmallScreen ? styles.centeredLogoSmall : styles.centeredLogo}
                 resizeMode="contain"
               />
             </View>
@@ -259,16 +309,16 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
         </View>
 
         {/* Header centrado con nombre y badges */}
-        <View style={styles.headerContainer}>
+        <View style={[styles.headerContainer, isSmallScreen && styles.headerContainerSmall]}>
 
           {/* Nombre de la tienda centrado */}
-          <Text style={styles.shopNameCentered}>{shop.name}</Text>
+          <Text style={[styles.shopNameCentered, isSmallScreen && styles.shopNameCenteredSmall]}>{shop.name}</Text>
 
           {/* Badges centrados */}
           <View style={styles.badgesCentered}>
             <View style={styles.typeBadge}>
               <Text style={styles.typeText}>
-                {shop.type === 'retailer' ? 'Minorista' : 'Mayorista'}
+                {shop.category || (shop.type === 'retailer' ? 'Minorista' : 'Mayorista')}
               </Text>
             </View>
             {shop.isOpenNow && (
@@ -286,35 +336,44 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
           </View>
         </View>
 
-        {/* Descripción */}
-        {shop.description && (
-          <View style={styles.descriptionCard}>
-            <Text style={styles.descriptionText}>{shop.description}</Text>
-          </View>
-        )}
-
-        {/* Botones de contacto destacados */}
-        <View style={styles.contactButtonsRow}>
-          <TouchableOpacity style={styles.contactButton} onPress={handleCall}>
-            <View style={styles.contactButtonCircle}>
-              <Ionicons name="call" size={24} color={COLORS.primary} />
+        {/* Stats + contacto */}
+        <View style={[styles.contactButtonsRow, isSmallScreen && styles.contactButtonsRowSmall]}>
+          <View style={styles.contactButton}>
+            <View style={[styles.contactButtonCircle, isSmallScreen && styles.contactButtonCircleSmall]}>
+              <Text style={styles.statNumber}>{totalProducts}</Text>
             </View>
-            <Text style={styles.contactButtonText}>Llamar</Text>
-          </TouchableOpacity>
+            <Text style={styles.contactButtonText}>Productos</Text>
+          </View>
+
+          <View style={styles.contactButton}>
+            <View style={[styles.contactButtonCircle, isSmallScreen && styles.contactButtonCircleSmall]}>
+              {shopRating ? (
+                <Text style={styles.statNumber}>{Number(shopRating).toFixed(1)}</Text>
+              ) : (
+                <Ionicons name="star-outline" size={isSmallScreen ? 18 : 20} color={COLORS.primary} />
+              )}
+            </View>
+            <Text style={styles.contactButtonText}>{shopRating ? 'Rating' : 'Nuevo'}</Text>
+          </View>
 
           <TouchableOpacity style={styles.contactButton} onPress={handleWhatsApp}>
-            <View style={styles.contactButtonCircle}>
-              <Ionicons name="logo-whatsapp" size={24} color={COLORS.primary} />
+            <View style={[styles.contactButtonCircle, isSmallScreen && styles.contactButtonCircleSmall]}>
+              <Ionicons name="logo-whatsapp" size={isSmallScreen ? 18 : 20} color={COLORS.primary} />
             </View>
-            <Text style={styles.contactButtonText}>WhatsApp</Text>
+            <Text style={styles.contactButtonText}>Contacto</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.contactButton} onPress={handleDirections}>
-            <View style={styles.contactButtonCircle}>
-              <Ionicons name="navigate" size={24} color={COLORS.primary} />
-            </View>
-            <Text style={styles.contactButtonText}>Cómo llegar</Text>
-          </TouchableOpacity>
+          {shop.description ? (
+            <TouchableOpacity
+              style={styles.contactButton}
+              onPress={() => Alert.alert(shop.name, shop.description!)}
+            >
+              <View style={[styles.contactButtonCircle, isSmallScreen && styles.contactButtonCircleSmall]}>
+                <Ionicons name="document-text-outline" size={isSmallScreen ? 18 : 20} color={COLORS.primary} />
+              </View>
+              <Text style={styles.contactButtonText}>Descripción</Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
 
         {/* Sección de Categorías con cards */}
@@ -349,18 +408,18 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
                     colors={[COLORS.primary, '#C8956C']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 0 }}
-                    style={styles.categoryCard}
+                    style={[styles.categoryCard, isSmallScreen && styles.categoryCardSmall]}
                   >
                     <Text style={styles.categoryCardText}>{category.name}</Text>
-                    {category.image ? (
+                    {category.image || (category.icon && (category.icon.startsWith('http') || category.icon.startsWith('/'))) ? (
                       <Image
-                        source={{ uri: category.image }}
+                        source={{ uri: category.image || category.icon }}
                         style={styles.categoryCardImage}
                         resizeMode="cover"
                       />
                     ) : (
                       <View style={styles.categoryCardImageFallback}>
-                        <Text style={styles.categoryCardIcon}>{category.icon || '📦'}</Text>
+                        <Ionicons name="grid-outline" size={32} color="rgba(255,255,255,0.85)" />
                       </View>
                     )}
                   </LinearGradient>
@@ -398,76 +457,90 @@ const ShopDetailScreen: React.FC<ShopDetailScreenProps> = ({ navigation, route }
         </View>
 
         {/* Sección de Horarios colapsable */}
-        {shop.schedule && Object.keys(shop.schedule).length > 0 && (
-          <View style={styles.sectionContainer}>
-            <TouchableOpacity
-              style={styles.scheduleHeader}
-              onPress={() => setScheduleExpanded(!scheduleExpanded)}
-            >
-              <View style={styles.scheduleHeaderLeft}>
-                <Ionicons name="time-outline" size={20} color={COLORS.primary} />
-                <View style={styles.scheduleHeaderInfo}>
-                  <Text style={styles.sectionTitle}>Horarios</Text>
-                  {todayScheduleText && (
-                    <Text style={styles.todaySchedulePreview}>
-                      Hoy: {todayScheduleText}
-                    </Text>
-                  )}
-                </View>
-              </View>
-              <View style={styles.scheduleHeaderRight}>
-                {shop.isOpenNow ? (
-                  <View style={styles.openBadgeSmall}>
-                    <Text style={styles.openTextSmall}>Abierto</Text>
-                  </View>
+        <View style={styles.sectionContainer}>
+          <TouchableOpacity
+            style={styles.scheduleHeader}
+            onPress={() => setScheduleExpanded(!scheduleExpanded)}
+          >
+            <View style={styles.scheduleHeaderLeft}>
+              <Ionicons name="time-outline" size={20} color={COLORS.primary} />
+              <View style={styles.scheduleHeaderInfo}>
+                <Text style={styles.sectionTitle}>Horarios</Text>
+                {todayScheduleText ? (
+                  <Text style={styles.todaySchedulePreview}>
+                    Hoy: {todayScheduleText}
+                  </Text>
                 ) : (
-                  <View style={styles.closedBadgeSmall}>
-                    <Text style={styles.closedTextSmall}>Cerrado</Text>
-                  </View>
+                  <Text style={styles.todaySchedulePreview}>
+                    Hoy: Cerrado
+                  </Text>
                 )}
-                <Ionicons
-                  name={scheduleExpanded ? 'chevron-up' : 'chevron-down'}
-                  size={20}
-                  color="#666"
-                />
               </View>
-            </TouchableOpacity>
+            </View>
+            <View style={styles.scheduleHeaderRight}>
+              {shop.isOpenNow ? (
+                <View style={styles.openBadgeSmall}>
+                  <Text style={styles.openTextSmall}>Abierto</Text>
+                </View>
+              ) : (
+                <View style={styles.closedBadgeSmall}>
+                  <Text style={styles.closedTextSmall}>Cerrado</Text>
+                </View>
+              )}
+              <Ionicons
+                name={scheduleExpanded ? 'chevron-up' : 'chevron-down'}
+                size={20}
+                color="#666"
+              />
+            </View>
+          </TouchableOpacity>
 
-            {scheduleExpanded && (
-              <View style={styles.scheduleContent}>
-                {Object.entries(shop.schedule).map(([day, hours]: [string, any]) => (
-                  <View
-                    key={day}
-                    style={[
-                      styles.scheduleRow,
-                      currentDay === day && styles.todayHighlight,
-                    ]}
-                  >
-                    <View style={styles.scheduleDayContainer}>
+          {scheduleExpanded && (
+            <View style={styles.scheduleContent}>
+              {shop.schedule && Object.keys(shop.schedule).length > 0 ? (
+                ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map((day) => {
+                  const hours = shop.schedule?.[day];
+                  return (
+                    <View
+                      key={day}
+                      style={[
+                        styles.scheduleRow,
+                        currentDay === day && styles.todayHighlight,
+                      ]}
+                    >
+                      <View style={styles.scheduleDayContainer}>
+                        <Text style={[
+                          styles.scheduleDay,
+                          currentDay === day && styles.scheduleDayToday,
+                          !hours && styles.scheduleDayClosed,
+                        ]}>
+                          {getDayName(day)}
+                        </Text>
+                        {currentDay === day && (
+                          <View style={styles.todayBadge}>
+                            <Text style={styles.todayBadgeText}>HOY</Text>
+                          </View>
+                        )}
+                      </View>
                       <Text style={[
-                        styles.scheduleDay,
-                        currentDay === day && styles.scheduleDayToday,
+                        styles.scheduleHours,
+                        currentDay === day && styles.scheduleHoursToday,
+                        !hours && styles.scheduleHoursClosed,
                       ]}>
-                        {getDayName(day)}
+                        {hours ? formatScheduleShifts(hours) : 'Cerrado'}
                       </Text>
-                      {currentDay === day && (
-                        <View style={styles.todayBadge}>
-                          <Text style={styles.todayBadgeText}>HOY</Text>
-                        </View>
-                      )}
                     </View>
-                    <Text style={[
-                      styles.scheduleHours,
-                      currentDay === day && styles.scheduleHoursToday,
-                    ]}>
-                      {formatScheduleShifts(hours)}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            )}
-          </View>
-        )}
+                  );
+                })
+              ) : (
+                <View style={styles.noScheduleContainer}>
+                  <Ionicons name="time-outline" size={28} color="#ccc" />
+                  <Text style={styles.noScheduleText}>Sin horarios definidos</Text>
+                </View>
+              )}
+            </View>
+          )}
+        </View>
 
         {/* Información de Contacto */}
         <View style={styles.sectionContainer}>
@@ -591,11 +664,17 @@ const styles = StyleSheet.create({
   // Banner mejorado
   bannerSection: {
     position: 'relative',
-    marginBottom: 50, // Espacio para el logo que sobresale
+    marginBottom: 50,
+  },
+  bannerSectionSmall: {
+    marginBottom: 36,
   },
   bannerContainer: {
     position: 'relative',
     height: 220,
+  },
+  bannerContainerSmall: {
+    height: 160,
   },
   banner: {
     width: '100%',
@@ -617,6 +696,9 @@ const styles = StyleSheet.create({
     right: 0,
     alignItems: 'center',
     zIndex: 10,
+  },
+  centeredLogoWrapperSmall: {
+    bottom: -36,
   },
   backButton: {
     position: 'absolute',
@@ -660,6 +742,9 @@ const styles = StyleSheet.create({
     paddingBottom: 20,
     backgroundColor: '#fff',
   },
+  headerContainerSmall: {
+    paddingBottom: 12,
+  },
   centeredLogoContainer: {
     backgroundColor: '#fff',
     borderRadius: 50,
@@ -675,6 +760,11 @@ const styles = StyleSheet.create({
     height: 90,
     borderRadius: 45,
   },
+  centeredLogoSmall: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+  },
   shopNameCentered: {
     fontSize: 22,
     fontWeight: 'bold',
@@ -682,6 +772,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 12,
     paddingHorizontal: 20,
+  },
+  shopNameCenteredSmall: {
+    fontSize: 19,
+    marginTop: 8,
   },
   badgesCentered: {
     flexDirection: 'row',
@@ -766,33 +860,49 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-around',
     paddingVertical: 20,
-    paddingHorizontal: 40,
+    paddingHorizontal: 16,
     backgroundColor: '#F0F9F6',
     marginTop: 12,
+  },
+  contactButtonsRowSmall: {
+    paddingVertical: 14,
+    paddingHorizontal: 12,
+    marginTop: 8,
   },
   contactButton: {
     alignItems: 'center',
   },
   contactButtonCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 50,
+    height: 50,
+    borderRadius: 25,
     backgroundColor: '#fff',
     borderWidth: 2,
     borderColor: COLORS.primary,
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
+    marginBottom: 6,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
+  contactButtonCircleSmall: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    marginBottom: 4,
+  },
   contactButtonText: {
-    fontSize: 12,
+    fontSize: 11,
     color: COLORS.primary,
     fontWeight: '600',
+  },
+  statNumber: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: COLORS.primary,
   },
 
   // Secciones
@@ -836,13 +946,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    height: 90,
+    height: 100,
     borderRadius: 12,
     paddingLeft: 20,
     overflow: 'hidden',
   },
+  categoryCardSmall: {
+    height: 80,
+    paddingLeft: 16,
+  },
   categoryCardText: {
-    fontSize: 18,
+    fontSize: 15,
     fontWeight: 'bold',
     color: '#fff',
     flex: 1,
@@ -1005,6 +1119,23 @@ const styles = StyleSheet.create({
   scheduleHoursToday: {
     fontWeight: '600',
     color: COLORS.primary,
+  },
+  scheduleDayClosed: {
+    color: '#bbb',
+  },
+  scheduleHoursClosed: {
+    color: '#F44336',
+    fontStyle: 'italic',
+  },
+  noScheduleContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 20,
+    gap: 8,
+  },
+  noScheduleText: {
+    fontSize: 14,
+    color: '#999',
   },
 
   // Información de contacto

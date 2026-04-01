@@ -45,10 +45,12 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
   // Verificar si tiene suscripción activa
   const hasActiveSubscription = subscription?.status === 'active';
-  // Planes que permiten banners y estadísticas avanzadas
-  const advancedPlans = ['advanced', 'premium', 'wholesaler'];
-  const canRequestBanner = hasActiveSubscription && advancedPlans.includes(subscription?.plan || '');
-  const hasAdvancedStats = canRequestBanner;
+  // Planes que permiten estadísticas avanzadas
+  const advancedPlans = ['advanced', 'premium', 'superpremium', 'wholesaler'];
+  const hasAdvancedStats = hasActiveSubscription && advancedPlans.includes((subscription?.plan || '').toLowerCase());
+  // Solo mayoristas pueden solicitar banner
+  const isWholesaler = user?.role === 'wholesaler';
+  const canRequestBanner = isWholesaler && hasAdvancedStats;
 
   // Handler para solicitar banner
   const handleRequestBanner = () => {
@@ -185,18 +187,24 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
         {hasShop === false && (
           <View style={styles.noShopCard}>
             <View style={styles.noShopIcon}>
-              <Ionicons name="storefront-outline" size={48} color={COLORS.primary} />
+              <Ionicons name={isWholesaler ? 'truck-outline' : 'storefront-outline'} size={48} color={COLORS.primary} />
             </View>
-            <Text style={styles.noShopTitle}>Crea tu tienda</Text>
+            <Text style={styles.noShopTitle}>
+              {isWholesaler ? 'Crea tu distribuidora' : 'Crea tu tienda'}
+            </Text>
             <Text style={styles.noShopText}>
-              Configura tu tienda para empezar a vender y aparecer en el mapa
+              {isWholesaler
+                ? 'Configura tu distribuidora para empezar a vender y aparecer en el mapa'
+                : 'Configura tu tienda para empezar a vender y aparecer en el mapa'}
             </Text>
             <TouchableOpacity
               style={styles.createShopBtn}
               onPress={() => navigation.navigate('CreateShop')}
             >
               <Ionicons name="add-circle" size={22} color="#fff" />
-              <Text style={styles.createShopBtnText}>Crear mi tienda</Text>
+              <Text style={styles.createShopBtnText}>
+                {isWholesaler ? 'Crear mi distribuidora' : 'Crear mi tienda'}
+              </Text>
             </TouchableOpacity>
           </View>
         )}
@@ -212,7 +220,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                     <Image source={{ uri: shop.logo }} style={styles.shopLogo} />
                   ) : (
                     <View style={styles.shopLogoPlaceholder}>
-                      <Ionicons name="storefront" size={28} color={COLORS.primary} />
+                      <Ionicons name={isWholesaler ? 'truck' : 'storefront'} size={28} color={COLORS.primary} />
                     </View>
                   )}
                 </View>
@@ -282,7 +290,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Text style={styles.statLabel}>Productos</Text>
                 </View>
                 {/* Estadísticas avanzadas - Plan Avanzado o superior */}
-                {canRequestBanner ? (
+                {hasAdvancedStats ? (
                   <>
                     <View style={styles.statCard}>
                       <Ionicons name="eye-outline" size={28} color={COLORS.primary} />
@@ -326,7 +334,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   </>
                 )}
               </View>
-              {!canRequestBanner && hasActiveSubscription && (
+              {!hasAdvancedStats && hasActiveSubscription && (
                 <TouchableOpacity
                   style={styles.upgradeHint}
                   onPress={() => navigation.navigate('Subscription')}
@@ -345,7 +353,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
               <View style={styles.quickActionsGrid}>
                 <TouchableOpacity
                   style={styles.quickActionCard}
-                  onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                  onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id, shopType: shop.type })}
                 >
                   <View style={[styles.quickActionIcon, { backgroundColor: '#E3F2FD' }]}>
                     <Ionicons name="add-circle" size={28} color="#2196F3" />
@@ -380,39 +388,16 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
 
                 <TouchableOpacity
                   style={styles.quickActionCard}
-                  onPress={() => navigation.navigate('ShopDetail', { shopId: shop.id })}
+                  onPress={() => navigation.navigate('EditShop', { shopId: shop.id })}
                 >
                   <View style={[styles.quickActionIcon, { backgroundColor: '#F3E5F5' }]}>
-                    <Ionicons name="eye" size={28} color="#9C27B0" />
+                    <Ionicons name="create" size={28} color="#9C27B0" />
                   </View>
-                  <Text style={styles.quickActionText}>Ver como cliente</Text>
+                  <Text style={styles.quickActionText}>Editar Tienda</Text>
                 </TouchableOpacity>
 
               </View>
 
-              {/* Botón Solicitar Banner - ancho completo (Plan Avanzado o superior) */}
-              <TouchableOpacity
-                style={[
-                  styles.quickActionCardFull,
-                  !canRequestBanner && styles.quickActionCardDisabled
-                ]}
-                onPress={handleRequestBanner}
-              >
-                <View style={[styles.quickActionIcon, { backgroundColor: '#E8EAF6', marginBottom: 0 }]}>
-                  <Ionicons name="megaphone" size={28} color="#3F51B5" />
-                </View>
-                <View style={styles.quickActionFullTextContainer}>
-                  <Text style={styles.quickActionText}>Solicitar Banner</Text>
-                  <Text style={styles.quickActionSubtext}>
-                    {canRequestBanner ? 'Promociona tu tienda en el Home' : 'Exclusivo Plan Avanzado'}
-                  </Text>
-                </View>
-                {!canRequestBanner && (
-                  <View style={styles.lockBadge}>
-                    <Ionicons name="lock-closed" size={12} color={COLORS.white} />
-                  </View>
-                )}
-              </TouchableOpacity>
             </View>
 
             {/* Mis productos recientes */}
@@ -443,7 +428,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   {/* Botón agregar producto al inicio */}
                   <TouchableOpacity
                     style={styles.addProductCard}
-                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id, shopType: shop.type })}
                   >
                     <Ionicons name="add-circle-outline" size={40} color={COLORS.primary} />
                     <Text style={styles.addProductText}>Agregar producto</Text>
@@ -500,7 +485,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                   <Text style={styles.noProductsText}>Aún no tienes productos</Text>
                   <TouchableOpacity
                     style={styles.addFirstProductBtn}
-                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id })}
+                    onPress={() => navigation.navigate('CreateProduct', { shopId: shop.id, shopType: shop.type })}
                   >
                     <Ionicons name="add" size={20} color="#fff" />
                     <Text style={styles.addFirstProductBtnText}>Agregar primer producto</Text>

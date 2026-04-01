@@ -5,6 +5,7 @@ import {
   Text,
   StyleSheet,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   ActivityIndicator,
   Image,
@@ -14,6 +15,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { MainStackParamList } from '../types/navigation.types';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -63,7 +65,7 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
   // - Categoría padre con subcategorías y ninguna seleccionada → sin filtro de categoría
   //   (los productos están asignados a subcategorías, no a la padre)
   // - Sin categoryId (catálogo completo) → sin filtro
-  const effectiveCategoryId = selectedSubcategory || null;
+  const effectiveCategoryId = (selectedSubcategory && selectedSubcategory !== '__all__') ? selectedSubcategory : null;
 
   // Obtener los IDs de subcategorías de una categoría padre seleccionada
   // (para filtrar client-side cuando se selecciona una categoría padre desde los chips)
@@ -146,12 +148,23 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       // al backend — se filtrará client-side por subcategorías
       const shouldSendCategoryId = effectiveCategoryId && selectedParentSubcategoryIds.length === 0;
 
+      // Determinar shopType para filtrar productos según rol del usuario
+      // Client → ver solo productos de tiendas retailer
+      // Retailer → ver solo productos de tiendas wholesaler
+      const getShopTypeFilter = (): string | undefined => {
+        if (shopId) return undefined; // No filtrar si estamos dentro de una tienda específica
+        if (user?.role === 'client') return 'retailer';
+        if (user?.role === 'retailer') return 'wholesaler';
+        return undefined;
+      };
+
       const params: any = {
         page,
         limit: PRODUCTS_PER_PAGE,
         ...(shouldSendCategoryId && { categoryId: effectiveCategoryId }),
         ...(searchQuery && { search: searchQuery }),
         ...(isOwner && { includeInactive: true }),
+        ...(getShopTypeFilter() && { shopType: getShopTypeFilter() }),
       };
 
       let response;
@@ -196,7 +209,15 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
       setCurrentPage(page);
     } catch (error: any) {
       console.error('Error fetching products:', error);
-      Alert.alert('Error', 'No se pudieron cargar los productos');
+      if (error.response?.status === 404 && shopId) {
+        Alert.alert(
+          'Tienda no disponible',
+          'Esta tienda ya no está disponible.',
+          [{ text: 'Volver', onPress: () => navigation.goBack() }]
+        );
+      } else {
+        Alert.alert('Error', 'No se pudieron cargar los productos');
+      }
     } finally {
       setLoading(false);
       setLoadingMore(false);
@@ -465,8 +486,10 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
                 ]}
                 onPress={() => handleCategoryPress(item.id)}
               >
-                  {item.icon ? (
-                  <Text style={styles.categoryChipIcon}>{item.icon}</Text>
+                  {item.icon && (item.icon.startsWith('http') || item.icon.startsWith('/')) ? (
+                  <Image source={{ uri: item.icon }} style={{ width: 16, height: 16, borderRadius: 3, marginRight: 4 }} />
+                ) : item.image && (item.image.startsWith('http') || item.image.startsWith('/')) ? (
+                  <Image source={{ uri: item.image }} style={{ width: 16, height: 16, borderRadius: 3, marginRight: 4 }} />
                 ) : null}
                 <Text
                   style={[
@@ -565,32 +588,88 @@ const ProductListScreen: React.FC<ProductListScreenProps> = ({ navigation, route
         )}
       </View>
 
-      {/* Products List */}
-      {loading && products.length === 0 ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-        </View>
-      ) : (
-        <FlatList
-          data={products}
-          renderItem={renderProductCard}
-          keyExtractor={(item) => item.id}
-          numColumns={2}
-          columnWrapperStyle={styles.row}
-          contentContainerStyle={styles.listContent}
-          ListHeaderComponent={renderHeader}
-          ListFooterComponent={renderFooter}
-          ListEmptyComponent={renderEmpty}
-          onEndReached={handleLoadMore}
-          onEndReachedThreshold={0.5}
+      {/* Subcategory Grid (intermediate step) */}
+      {categoryId && categoriesLoaded && categories.length > 0 && !selectedSubcategory ? (
+        <ScrollView
+          contentContainerStyle={styles.subcategoryGridContainer}
           refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={[COLORS.primary]}
-            />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[COLORS.primary]} />
           }
-        />
+        >
+          <Text style={styles.subcategoryGridTitle}>Subcategorías</Text>
+          <View style={styles.subcategoryGrid}>
+            {categories.map((cat) => (
+              <TouchableOpacity
+                key={cat.id}
+                activeOpacity={0.85}
+                style={styles.subcategoryGridItem}
+                onPress={() => {
+                  setSelectedSubcategory(cat.id);
+                  setSelectedParentSubcategoryIds([]);
+                }}
+              >
+                <LinearGradient
+                  colors={[COLORS.primary, '#C8956C']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.subcategoryGridCard}
+                >
+                  {cat.image || (cat.icon && (cat.icon.startsWith('http') || cat.icon.startsWith('/'))) ? (
+                    <Image
+                      source={{ uri: cat.image || cat.icon }}
+                      style={styles.subcategoryGridImage}
+                      resizeMode="cover"
+                    />
+                  ) : (
+                    <Ionicons name="grid-outline" size={32} color="rgba(255,255,255,0.85)" />
+                  )}
+                  <Text style={styles.subcategoryGridText} numberOfLines={2}>{cat.name}</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            ))}
+          </View>
+          {/* Ver todo button */}
+          <TouchableOpacity
+            style={styles.viewAllSubcategoriesBtn}
+            onPress={() => {
+              // Select a dummy "all" to show all products
+              setSelectedSubcategory('__all__');
+              setSelectedParentSubcategoryIds([]);
+            }}
+          >
+            <Ionicons name="grid-outline" size={20} color={COLORS.primary} />
+            <Text style={styles.viewAllSubcategoriesText}>Ver todos los productos</Text>
+            <Ionicons name="chevron-forward" size={20} color={COLORS.primary} />
+          </TouchableOpacity>
+        </ScrollView>
+      ) : (
+        /* Products List */
+        loading && products.length === 0 ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+          </View>
+        ) : (
+          <FlatList
+            data={products}
+            renderItem={renderProductCard}
+            keyExtractor={(item) => item.id}
+            numColumns={2}
+            columnWrapperStyle={styles.row}
+            contentContainerStyle={styles.listContent}
+            ListHeaderComponent={renderHeader}
+            ListFooterComponent={renderFooter}
+            ListEmptyComponent={renderEmpty}
+            onEndReached={handleLoadMore}
+            onEndReachedThreshold={0.5}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={[COLORS.primary]}
+              />
+            }
+          />
+        )
       )}
     </View>
   );
@@ -900,6 +979,62 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontWeight: '600',
     fontSize: 15,
+  },
+  // Subcategory grid styles
+  subcategoryGridContainer: {
+    padding: 16,
+    paddingBottom: 100,
+  },
+  subcategoryGridTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: COLORS.text,
+    marginBottom: 16,
+  },
+  subcategoryGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 12,
+  },
+  subcategoryGridItem: {
+    width: '47%',
+  },
+  subcategoryGridCard: {
+    height: 110,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 12,
+    overflow: 'hidden',
+  },
+  subcategoryGridImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  subcategoryGridText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#fff',
+    textAlign: 'center',
+  },
+  viewAllSubcategoriesBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 20,
+    paddingVertical: 14,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.primary,
+    backgroundColor: '#F0F9F6',
+  },
+  viewAllSubcategoriesText: {
+    fontSize: 15,
+    fontWeight: '600',
+    color: COLORS.primary,
   },
 });
 

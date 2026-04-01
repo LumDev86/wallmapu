@@ -214,6 +214,7 @@ const CartScreen = () => {
         address: shop.address,
         city: shop.city,
         province: shop.province,
+        bankAccounts: shop.bankAccounts || [],
         bankAccount: shop.bankAccount,
         bankAlias: shop.bankAlias,
         accountHolder: shop.accountHolder,
@@ -225,7 +226,30 @@ const CartScreen = () => {
       setCheckoutModalVisible(true);
     } catch (error: any) {
       console.error('❌ Error al obtener información de la tienda:', error);
-      Alert.alert('Error', 'No se pudo cargar la información de la tienda');
+      if (error.response?.status === 404) {
+        Alert.alert(
+          'Tienda no disponible',
+          'La tienda ya no está disponible. ¿Deseas vaciar el carrito?',
+          [
+            { text: 'Cancelar', style: 'cancel' },
+            {
+              text: 'Vaciar carrito',
+              style: 'destructive',
+              onPress: async () => {
+                try {
+                  await cartService.clearCart();
+                  setCart({ id: '', items: [], totalItems: 0, totalAmount: 0, createdAt: '', updatedAt: '' });
+                  await refreshCartContext();
+                } catch (e) {
+                  console.error('Error vaciando carrito:', e);
+                }
+              },
+            },
+          ]
+        );
+      } else {
+        Alert.alert('Error', 'No se pudo cargar la información de la tienda');
+      }
     } finally {
       setCheckoutLoading(false);
     }

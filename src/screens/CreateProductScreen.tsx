@@ -29,7 +29,8 @@ interface CreateProductScreenProps {
 
 const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, route }) => {
   const insets = useSafeAreaInsets();
-  const { shopId } = route.params;
+  const { shopId, shopType } = route.params;
+  const isWholesaler = shopType === 'wholesaler';
 
   // Form state
   const [formData, setFormData] = useState<ProductFormData>({
@@ -38,6 +39,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
     priceRetail: '',
     priceWholesale: '',
     stock: '',
+    stockMinimum: '0',
     sku: '',
     barcode: '',
     brand: '',
@@ -171,6 +173,7 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
         priceRetail: parseFloat(formData.priceRetail),
         priceWholesale: formData.priceWholesale ? parseFloat(formData.priceWholesale) : undefined,
         stock: parseInt(formData.stock),
+        stockMinimum: formData.stockMinimum ? parseInt(formData.stockMinimum) : 5,
         sku: formData.sku.trim() || undefined,
         barcode: formData.barcode.trim() || undefined,
         brand: formData.brand.trim() || undefined,
@@ -231,7 +234,19 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
       console.error('❌ Error response:', error.response?.data);
       console.error('❌ Error status:', error.response?.status);
       const errorMessage = error.response?.data?.message || 'No se pudo crear el producto';
-      Alert.alert('Error', errorMessage);
+
+      if (error.response?.status === 403 && errorMessage.includes('suscripción')) {
+        Alert.alert(
+          'Suscripción requerida',
+          errorMessage,
+          [
+            { text: 'Ver Planes', onPress: () => navigation.navigate('Subscription') },
+            { text: 'Cerrar', style: 'cancel' },
+          ]
+        );
+      } else {
+        Alert.alert('Error', errorMessage);
+      }
     } finally {
       setLoading(false);
     }
@@ -512,10 +527,31 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Precios e Inventario</Text>
 
-          <View style={styles.row}>
-            <View style={[styles.inputContainer, styles.halfWidth]}>
+          {isWholesaler ? (
+            /* Wholesaler: solo "Precio de lista" */
+            <View style={styles.inputContainer}>
               <Text style={styles.label}>
-                Precio Minorista <Text style={styles.required}>*</Text>
+                Precio de lista <Text style={styles.required}>*</Text>
+              </Text>
+              <View style={styles.priceInputContainer}>
+                <Text style={styles.currencySymbol}>$</Text>
+                <TextInput
+                  style={[styles.priceInput, errors.priceRetail && styles.inputError]}
+                  placeholder="0.00"
+                  placeholderTextColor={COLORS.placeholder}
+                  value={formData.priceWholesale}
+                  onChangeText={(value) => handleInputChange('priceWholesale', formatCurrency(value))}
+                  keyboardType="numeric"
+                />
+              </View>
+              <Text style={styles.helperText}>Este precio será visible para tus clientes minoristas</Text>
+              {errors.priceRetail && <Text style={styles.errorText}>{errors.priceRetail}</Text>}
+            </View>
+          ) : (
+            /* Retailer: solo "Precio" */
+            <View style={styles.inputContainer}>
+              <Text style={styles.label}>
+                Precio <Text style={styles.required}>*</Text>
               </Text>
               <View style={styles.priceInputContainer}>
                 <Text style={styles.currencySymbol}>$</Text>
@@ -528,44 +564,37 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
                   keyboardType="numeric"
                 />
               </View>
+              <Text style={styles.helperText}>Este precio será visible para tus clientes</Text>
               {errors.priceRetail && <Text style={styles.errorText}>{errors.priceRetail}</Text>}
             </View>
-
-            <View style={[styles.inputContainer, styles.halfWidth]}>
-              <Text style={styles.label}>Precio Mayorista</Text>
-              <View style={styles.priceInputContainer}>
-                <Text style={styles.currencySymbol}>$</Text>
-                <TextInput
-                  style={styles.priceInput}
-                  placeholder="0.00"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={formData.priceWholesale}
-                  onChangeText={(value) => handleInputChange('priceWholesale', formatCurrency(value))}
-                  keyboardType="numeric"
-                />
-              </View>
-            </View>
-          </View>
+          )}
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>
-              Stock Disponible <Text style={styles.required}>*</Text>
+              Stock Disponible {!isWholesaler && <Text style={styles.required}>*</Text>}
             </Text>
             <TextInput
-              style={[styles.input, errors.stock && styles.inputError]}
+              style={[styles.input, !isWholesaler && errors.stock && styles.inputError]}
               placeholder="0"
               placeholderTextColor={COLORS.placeholder}
               value={formData.stock}
               onChangeText={(value) => handleInputChange('stock', value.replace(/[^0-9]/g, ''))}
               keyboardType="number-pad"
             />
-            {errors.stock && <Text style={styles.errorText}>{errors.stock}</Text>}
+            {!isWholesaler && errors.stock && <Text style={styles.errorText}>{errors.stock}</Text>}
           </View>
-        </View>
 
-        {/* Additional Information */}
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Información Adicional</Text>
+          <View style={styles.inputContainer}>
+            <Text style={styles.label}>Stock Mínimo (alerta)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="5"
+              placeholderTextColor={COLORS.placeholder}
+              value={formData.stockMinimum}
+              onChangeText={(value) => handleInputChange('stockMinimum', value.replace(/[^0-9]/g, ''))}
+              keyboardType="number-pad"
+            />
+          </View>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>SKU (Código Interno)</Text>
@@ -577,6 +606,11 @@ const CreateProductScreen: React.FC<CreateProductScreenProps> = ({ navigation, r
               onChangeText={(value) => handleInputChange('sku', value)}
             />
           </View>
+        </View>
+
+        {/* Additional Information */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Información Adicional</Text>
 
           <View style={styles.inputContainer}>
             <Text style={styles.label}>Código de Barras</Text>
@@ -736,6 +770,11 @@ const styles = StyleSheet.create({
   errorText: {
     fontSize: 12,
     color: COLORS.error,
+    marginTop: 4,
+  },
+  helperText: {
+    fontSize: 12,
+    color: COLORS.gray,
     marginTop: 4,
   },
   pickerButton: {

@@ -18,10 +18,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import PhoneInput from '../components/PhoneInput';
 import { shopService } from '../services/api';
-import { CreateShopRequest, UpdateShopRequest, ImageFile, Schedule, DaySchedule, Shift } from '../types/product.types';
+import { CreateShopRequest, UpdateShopRequest, ImageFile, Schedule, DaySchedule, Shift, BankAccount } from '../types/product.types';
 import { normalizeShifts } from '../utils/formatters';
 import { COLORS } from '../constants/colors';
 import LocationPicker from '../components/LocationPicker';
+import BankAccountsEditor from '../components/BankAccountsEditor';
 import { useAuth } from '../context/AuthContext';
 
 interface ShopFormScreenProps {
@@ -31,7 +32,7 @@ interface ShopFormScreenProps {
 
 type DayOfWeek = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 type ShopCategory = 'petshop' | 'forrajeria' | 'veterinaria' | 'peluqueria' | 'servicios' | 'distribuidor';
-type IVAPosition = 'responsable_inscripto' | 'monotributo' | 'exento' | 'consumidor_final';
+type IVAPosition = 'responsable_inscripto' | 'monotributista' | 'exento';
 
 // Configuración de categorías de tienda
 const SHOP_CATEGORIES: { value: ShopCategory; label: string; icon: string; description: string }[] = [
@@ -93,15 +94,12 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
   const [razonSocial, setRazonSocial] = useState('');
   const [direccionFiscal, setDireccionFiscal] = useState('');
   const [cuit, setCuit] = useState('');
-  const [ivaPosition, setIvaPosition] = useState<IVAPosition>('monotributo');
+  const [ivaPosition, setIvaPosition] = useState<IVAPosition>('monotributista');
   const [iibb, setIibb] = useState('');
   const [convenioMultilateral, setConvenioMultilateral] = useState(false);
 
-  // Datos bancarios
-  const [bankAccount, setBankAccount] = useState('');
-  const [bankAlias, setBankAlias] = useState('');
-  const [accountHolder, setAccountHolder] = useState('');
-  const [bankName, setBankName] = useState('');
+  // Datos bancarios (múltiples cuentas)
+  const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
 
   // Imágenes
   const [logo, setLogo] = useState<ImageFile | null>(null);
@@ -135,12 +133,6 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
         const shop = await shopService.getById(shopId);
 
         console.log('🏪 Datos de la tienda recibidos del backend:');
-        console.log('📋 Shop completo:', JSON.stringify(shop, null, 2));
-        console.log('💳 Datos bancarios específicos:');
-        console.log('  - bankAccount:', shop.bankAccount);
-        console.log('  - bankAlias:', shop.bankAlias);
-        console.log('  - accountHolder:', shop.accountHolder);
-        console.log('  - bankName:', shop.bankName);
 
         // Cargar datos básicos
         if (shop.name) setName(shop.name);
@@ -165,18 +157,27 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
         if (shop.website) setWebsite(shop.website);
 
         // Datos fiscales
-        if (shop.razonSocial) setRazonSocial(shop.razonSocial);
-        if (shop.direccionFiscal) setDireccionFiscal(shop.direccionFiscal);
+        if (shop.businessName) setRazonSocial(shop.businessName);
+        if (shop.fiscalAddress) setDireccionFiscal(shop.fiscalAddress);
         if (shop.cuit) setCuit(formatCuit(shop.cuit));
-        if (shop.ivaPosition) setIvaPosition(shop.ivaPosition as IVAPosition);
+        if (shop.taxType) setIvaPosition(shop.taxType as IVAPosition);
         if (shop.iibb) setIibb(shop.iibb);
         if (shop.convenioMultilateral !== undefined) setConvenioMultilateral(shop.convenioMultilateral);
 
-        // Datos bancarios
-        if (shop.bankAccount) setBankAccount(shop.bankAccount);
-        if (shop.bankAlias) setBankAlias(shop.bankAlias);
-        if (shop.accountHolder) setAccountHolder(shop.accountHolder);
-        if (shop.bankName) setBankName(shop.bankName);
+        // Datos bancarios (múltiples cuentas)
+        if (shop.bankAccounts && shop.bankAccounts.length > 0) {
+          setBankAccounts(shop.bankAccounts);
+        } else if (shop.bankAccount || shop.bankAlias) {
+          // Migrar legacy
+          setBankAccounts([{
+            id: 'legacy',
+            bankName: shop.bankName || '',
+            bankAccount: shop.bankAccount || '',
+            bankAlias: shop.bankAlias || '',
+            accountHolder: shop.accountHolder || '',
+            isDefault: true,
+          }]);
+        }
 
         // Horarios (retrocompatible con formato viejo y nuevo)
         if (shop.schedule) {
@@ -420,16 +421,13 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
         schedule: Object.keys(finalSchedule).length > 0 ? finalSchedule : undefined,
         logo: logo || undefined,
         banner: banner || undefined,
-        razonSocial: razonSocial.trim() || undefined,
-        direccionFiscal: direccionFiscal.trim() || undefined,
+        businessName: razonSocial.trim() || undefined,
+        fiscalAddress: direccionFiscal.trim() || undefined,
         cuit: cuit.replace(/-/g, '') || undefined,
-        ivaPosition: ivaPosition || undefined,
+        taxType: ivaPosition || undefined,
         iibb: iibb.trim() || undefined,
         convenioMultilateral: convenioMultilateral,
-        bankAccount: bankAccount.trim() || undefined,
-        bankAlias: bankAlias.trim() || undefined,
-        accountHolder: accountHolder.trim() || undefined,
-        bankName: bankName.trim() || undefined,
+        bankAccounts: bankAccounts.length > 0 ? bankAccounts : undefined,
         distributorCode: shopCategory === 'distribuidor' ? distributorCode.toUpperCase().trim() : undefined,
       };
 
@@ -558,7 +556,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                       type === 'retailer' && styles.typeButtonTextActive,
                     ]}
                   >
-                    Mi Tienda
+                    Soy Minorista
                   </Text>
                   <Text
                     style={[
@@ -566,7 +564,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                       type === 'retailer' && styles.typeButtonSubtextActive,
                     ]}
                   >
-                    Venta minorista
+                    Vendo directo al consumidor final
                   </Text>
                 </TouchableOpacity>
 
@@ -579,7 +577,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                   disabled={loading}
                 >
                   <Ionicons
-                    name="business-outline"
+                    name="truck-outline"
                     size={24}
                     color={type === 'wholesaler' ? COLORS.white : COLORS.primary}
                   />
@@ -589,7 +587,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                       type === 'wholesaler' && styles.typeButtonTextActive,
                     ]}
                   >
-                    Mi Empresa
+                    Soy Mayorista
                   </Text>
                   <Text
                     style={[
@@ -837,74 +835,13 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Datos Bancarios</Text>
             <Text style={styles.sectionSubtitle}>
-              Información para recibir pagos (opcional)
+              Cuentas donde recibir pagos por transferencia (opcional). Podés agregar varias.
             </Text>
-
-            {/* CBU/CVU */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>CBU/CVU</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="card-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="CBU o CVU (22 dígitos)"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={bankAccount}
-                  onChangeText={setBankAccount}
-                  keyboardType="numeric"
-                  maxLength={22}
-                  editable={!loading}
-                />
-              </View>
-            </View>
-
-            {/* Alias */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Alias</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="at-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Alias de Mercado Pago o banco"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={bankAlias}
-                  onChangeText={setBankAlias}
-                  editable={!loading}
-                />
-              </View>
-            </View>
-
-            {/* Account Holder */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Titular de la cuenta</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="person-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del titular"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={accountHolder}
-                  onChangeText={setAccountHolder}
-                  editable={!loading}
-                />
-              </View>
-            </View>
-
-            {/* Bank Name */}
-            <View style={styles.inputGroup}>
-              <Text style={styles.label}>Banco</Text>
-              <View style={styles.inputContainer}>
-                <Ionicons name="business-outline" size={20} color="#999" style={styles.inputIcon} />
-                <TextInput
-                  style={styles.input}
-                  placeholder="Nombre del banco o entidad"
-                  placeholderTextColor={COLORS.placeholder}
-                  value={bankName}
-                  onChangeText={setBankName}
-                  editable={!loading}
-                />
-              </View>
-            </View>
+            <BankAccountsEditor
+              accounts={bankAccounts}
+              onChange={setBankAccounts}
+              disabled={loading}
+            />
           </View>
 
           {/* Fiscal Data Section */}
@@ -987,15 +924,15 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                     <TouchableOpacity
                       style={[
                         styles.ivaButton,
-                        ivaPosition === 'monotributo' && styles.ivaButtonActive,
+                        ivaPosition === 'monotributista' && styles.ivaButtonActive,
                       ]}
-                      onPress={() => setIvaPosition('monotributo')}
+                      onPress={() => setIvaPosition('monotributista')}
                       disabled={loading}
                     >
                       <Text
                         style={[
                           styles.ivaButtonText,
-                          ivaPosition === 'monotributo' && styles.ivaButtonTextActive,
+                          ivaPosition === 'monotributista' && styles.ivaButtonTextActive,
                         ]}
                       >
                         Monotributo

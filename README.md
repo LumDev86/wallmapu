@@ -2,6 +2,18 @@
 
 API REST para plataforma de marketplace de tiendas de mascotas, construida con NestJS, TypeORM y PostgreSQL.
 
+## 🚀 Demo en vivo
+
+- **API**: https://wallmapu-api-661157162015.southamerica-east1.run.app/api
+- **Swagger**: https://wallmapu-api-661157162015.southamerica-east1.run.app/api/docs
+- **Credenciales de prueba** (password `Demo1234!` para todas):
+  - Admin: `admin@wallmapu.demo`
+  - Mayorista: `mayorista@wallmapu.demo`
+  - Minorista: `petshop@wallmapu.demo`
+  - Cliente: `cliente@wallmapu.demo`
+
+> Es un entorno de demostración con datos ficticios, pensado para mostrar el trabajo — no hay tráfico ni datos reales.
+
 ## Descripción
 
 PetShops API es una plataforma completa que conecta minoristas, mayoristas y clientes en el ecosistema de productos para mascotas. Permite a los comerciantes gestionar sus tiendas y productos, mientras que los clientes pueden buscar productos cercanos geográficamente, dejar reseñas y gestionar sus compras.
@@ -14,8 +26,13 @@ PetShops API es una plataforma completa que conecta minoristas, mayoristas y cli
 - **Búsqueda Geoespacial**: Búsqueda de tiendas por proximidad usando PostGIS
 - **Sistema de Usuarios**: Autenticación JWT con roles (Admin, Retailer, Wholesaler, Client)
 - **Reviews y Ratings**: Sistema de reseñas para tiendas
+- **Carrito y Pedidos**: Carrito de compras, checkout y ciclo de vida de pedidos (orders)
+- **Órdenes de compra**: Gestión de purchase-orders entre minoristas y proveedores/mayoristas
+- **Banners**: Banners promocionales geo-segmentados con flujo de aprobación admin
+- **Mesa de ayuda**: Sistema de tickets de soporte
+- **Analíticas y Reportes**: Métricas de plataforma y generación de reportes para el panel admin
 - **Suscripciones**: Planes premium con integración de Mercado Pago
-- **Caché Redis**: Optimización de rendimiento con caché distribuido
+- **Caché Redis**: Optimización de rendimiento con caché distribuido (opcional, degrada sin bloquear la API)
 - **Upload de Imágenes**: Integración con Cloudinary
 - **Emails Transaccionales**: Sistema de notificaciones por email con Resend
 - **Documentación Swagger**: API totalmente documentada
@@ -81,7 +98,7 @@ DB_HOST=your-supabase-db.supabase.co
 DB_PORT=5432
 DB_USERNAME=postgres
 DB_PASSWORD=your-password
-DB_NAME=postgres
+DB_DATABASE=postgres
 
 # JWT
 JWT_SECRET=your-jwt-secret-key
@@ -152,12 +169,21 @@ petshops-api/
 ├── src/
 │   ├── modules/
 │   │   ├── admin/           # Gestión administrativa
+│   │   ├── analytics/       # Métricas y KPIs para el panel admin
 │   │   ├── auth/            # Autenticación y autorización
+│   │   ├── banners/         # Banners promocionales geo-segmentados
+│   │   ├── cart/            # Carrito de compras
 │   │   ├── categories/      # Categorías de productos
+│   │   ├── email/           # Notificaciones por email
+│   │   ├── orders/          # Pedidos y su ciclo de vida
 │   │   ├── products/        # Gestión de productos
+│   │   ├── purchase-orders/ # Órdenes de compra a proveedores
+│   │   ├── reports/         # Generación de reportes
 │   │   ├── reviews/         # Reseñas de tiendas
 │   │   ├── shops/           # Gestión de tiendas
 │   │   ├── subscriptions/   # Planes y suscripciones
+│   │   ├── suppliers/       # Proveedores
+│   │   ├── tickets/         # Mesa de ayuda / soporte
 │   │   └── users/           # Gestión de usuarios
 │   ├── common/
 │   │   ├── decorators/      # Decoradores personalizados
@@ -405,10 +431,27 @@ npm run migration:revert
 npm run migration:show
 ```
 
+## Datos de prueba
+
+Para poblar una base de datos vacía con datos ficticios (usuarios, tiendas, categorías y productos) usá:
+
+```bash
+node scripts/seed-demo.js
+```
+
+Por defecto apunta a `http://localhost:3001/api`; para correrlo contra otro entorno usá `SEED_API_URL=https://tu-api.example.com/api node scripts/seed-demo.js`.
+
 ## Deployment
 
+### Google Cloud Run
+El demo está desplegado en Cloud Run (proyecto `wallmapu-demo`, región `southamerica-east1`) usando el `Dockerfile` de este repo:
+
+```bash
+gcloud run deploy wallmapu-api --source . --region southamerica-east1 --allow-unauthenticated
+```
+
 ### Railway
-El proyecto está configurado para deploy en Railway. Ver `railway.toml` para configuración.
+El proyecto también incluye configuración para Railway como alternativa. Ver `railway.toml`.
 
 ### Docker
 ```bash
@@ -450,4 +493,3 @@ Para consultas o soporte, contactar al equipo de desarrollo.
 ---
 
 Desarrollado con NestJS
-# Force redeploy Thu, Jan  8, 2026  8:37:53 PM

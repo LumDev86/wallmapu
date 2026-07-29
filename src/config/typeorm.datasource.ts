@@ -4,10 +4,6 @@ import { config } from 'dotenv';
 
 config();
 
-// ❌ ELIMINAR esta exportación nombrada
-// export const AppDataSource = new DataSource({
-
-// ✅ SOLO esta exportación por defecto
 export default new DataSource({
   type: 'postgres',
   host: process.env.DB_HOST || 'localhost',
@@ -25,5 +21,3 @@ export default new DataSource({
     rejectUnauthorized: false,
   } : false,
 });
-
-// ❌ NO exportar nada más desde este archivo

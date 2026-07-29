@@ -25,7 +25,7 @@
 
 ## 🚀 Demo en vivo
 
-**[admin-hub-lucas-projects-86f283fd.vercel.app](https://admin-hub-lucas-projects-86f283fd.vercel.app)** — ver credenciales en la sección [Credenciales de Demo](#-credenciales-de-demo).
+**[admin-hub-rosy.vercel.app](https://admin-hub-rosy.vercel.app)** — ver credenciales en la sección [Credenciales de Demo](#-credenciales-de-demo).
 
 ---
 
@@ -97,7 +97,7 @@ npm run preview      # Preview del build de producción
 
 Este panel consume la [API de wallmapu](https://github.com/LumDev86/Wall-MapuApi) real (no usa datos mock). Para acceder al demo en vivo:
 
-- **URL**: https://admin-hub-lucas-projects-86f283fd.vercel.app
+- **URL**: https://admin-hub-rosy.vercel.app
 - **Email**: `admin@wallmapu.demo`
 - **Password**: `Demo1234!`
 

@@ -2,6 +2,12 @@
 
 wallmapu es una aplicación móvil de marketplace para productos de mascotas, desarrollada con React Native y Expo. Conecta a clientes con tiendas minoristas y mayoristas especializadas en productos para mascotas.
 
+## 🎬 Demo
+
+La app consume el backend real ([Wall-MapuApi](https://github.com/LumDev86/Wall-MapuApi), desplegado en Cloud Run). Como es una app móvil, no hay una versión web para probar directo desde el navegador — ver el video/capturas de uso en el [repo principal del proyecto](https://github.com/LumDev86/wallmapu).
+
+Credenciales de prueba (password `Demo1234!`): `cliente@wallmapu.demo` (cliente), `mayorista@wallmapu.demo` (mayorista), `petshop@wallmapu.demo` (minorista).
+
 ## 🚀 Características
 
 ### Para Clientes
@@ -319,4 +325,4 @@ Para soporte y preguntas:
 ---
 
 **Versión:** 1.0.0
-**Última actualización:** Noviembre 2025
+**Última actualización:** Julio 2026

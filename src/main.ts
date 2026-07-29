@@ -30,6 +30,11 @@ async function bootstrap() {
   // Habilitar CORS
   app.enableCors({
     origin: (origin, callback) => {
+      const extraOrigins = (process.env.CORS_EXTRA_ORIGINS || '')
+        .split(',')
+        .map((o) => o.trim())
+        .filter(Boolean);
+
       const allowedOrigins = [
         'http://localhost:3000',
         'http://localhost:5173',
@@ -39,6 +44,7 @@ async function bootstrap() {
         'https://wall-mapu.vercel.app',
         'https://admin-wallmapu.whapy.com',
         'https://shop-wallmapu.whapy.com',
+        ...extraOrigins,
       ];
 
       // Permitir requests sin origin (mobile apps, Postman, etc.)
@@ -60,8 +66,11 @@ async function bootstrap() {
   // Prefijo global
   app.setGlobalPrefix('api');
 
-  // Configuracion de Swagger - solo en desarrollo
-  if (process.env.NODE_ENV !== 'production') {
+  // Configuracion de Swagger - deshabilitada en produccion salvo que se
+  // habilite explicitamente (ej. para el entorno de demo del portfolio)
+  const swaggerEnabled =
+    process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true';
+  if (swaggerEnabled) {
     const config = new DocumentBuilder()
       .setTitle('Wallmapu API')
       .setDescription(
@@ -146,7 +155,7 @@ async function bootstrap() {
   await app.listen(port);
 
   console.log(`Server running on http://localhost:${port}/api`);
-  if (process.env.NODE_ENV !== 'production') {
+  if (swaggerEnabled) {
     console.log(`Swagger docs available at http://localhost:${port}/api/docs`);
   }
 }

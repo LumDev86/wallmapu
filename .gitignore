@@ -61,6 +61,10 @@ web-build/
 .env.test.local
 .env.production.local
 
+# Google/OAuth credential files (never commit real client secrets)
+client_secret_*.json
+*.googleusercontent.com.json
+
 # TypeScript
 *.tsbuildinfo
 

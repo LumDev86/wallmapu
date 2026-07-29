@@ -559,7 +559,7 @@ const MapScreen = () => {
             latitude: deviceLocation.coords.latitude,
             longitude: deviceLocation.coords.longitude,
           } : null}
-          userRole={user?.role}
+          userRole={user?.role === 'admin' ? undefined : user?.role}
           userHasShop={false}
           userShopCategory={undefined}
           myShopId={myShop?.id || null}

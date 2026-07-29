@@ -187,7 +187,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
         {hasShop === false && (
           <View style={styles.noShopCard}>
             <View style={styles.noShopIcon}>
-              <Ionicons name={isWholesaler ? 'truck-outline' : 'storefront-outline'} size={48} color={COLORS.primary} />
+              <Ionicons name={isWholesaler ? 'cube-outline' : 'storefront-outline'} size={48} color={COLORS.primary} />
             </View>
             <Text style={styles.noShopTitle}>
               {isWholesaler ? 'Crea tu distribuidora' : 'Crea tu tienda'}
@@ -220,7 +220,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                     <Image source={{ uri: shop.logo }} style={styles.shopLogo} />
                   ) : (
                     <View style={styles.shopLogoPlaceholder}>
-                      <Ionicons name={isWholesaler ? 'truck' : 'storefront'} size={28} color={COLORS.primary} />
+                      <Ionicons name={isWholesaler ? 'cube' : 'storefront'} size={28} color={COLORS.primary} />
                     </View>
                   )}
                 </View>
@@ -503,7 +503,7 @@ const MyShopScreen: React.FC<MyShopScreenProps> = ({ navigation, route }) => {
                 </View>
                 <Text style={styles.subscriptionInfoText}>
                   Tu tienda es visible en el mapa hasta el{' '}
-                  {new Date(subscription.endDate).toLocaleDateString('es-AR', {
+                  {new Date(subscription.endDate || subscription.nextPaymentDate || '').toLocaleDateString('es-AR', {
                     day: 'numeric',
                     month: 'long',
                     year: 'numeric'

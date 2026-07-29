@@ -98,6 +98,7 @@ const HomeScreen = () => {
         highlightText: 'mayoristas',
         subtitle: 'y abastece tu negocio.',
         image: require('../../assets/images/mascotas.png'),
+        displayDuration: 5,
       }
     : isWholesaler
     ? {
@@ -106,6 +107,7 @@ const HomeScreen = () => {
         highlightText: 'minoristas',
         subtitle: 'y hacé crecer tu distribución.',
         image: require('../../assets/images/mascotas.png'),
+        displayDuration: 5,
       }
     : {
         id: 'default',
@@ -113,6 +115,7 @@ const HomeScreen = () => {
         highlightText: 'productos',
         subtitle: 'para tu peludito amigo.',
         image: require('../../assets/images/mascotas.png'),
+        displayDuration: 5,
       };
 
   const BANNER_GAP = 12;
@@ -230,7 +233,7 @@ const HomeScreen = () => {
       // - Minoristas ven banners de mayoristas
       try {
         const viewerRole = user?.role || 'client';
-        const activeBanners = await bannerService.getActiveBanners(viewerRole, 'home', user?.province, user?.city);
+        const activeBanners = await bannerService.getActiveBanners(viewerRole, 'home', user?.province ?? undefined, user?.city ?? undefined);
         setDynamicBanners(activeBanners);
         logger.debug('🎨 Banners activos cargados:', activeBanners.length, 'para rol:', viewerRole);
       } catch (bannerError) {
@@ -377,7 +380,7 @@ const HomeScreen = () => {
           userType={isRetailer || isWholesaler ? 'vendor' : 'client'}
           userName={user?.name?.split(' ')[0] || 'Usuario'}
           userRole={isRetailer ? 'retailer' : isWholesaler ? 'wholesaler' : undefined}
-          userLocation={{ province: user?.province, city: user?.city }}
+          userLocation={{ province: user?.province ?? undefined, city: user?.city ?? undefined }}
           cartItemCount={getTotalItems()}
           onCartPress={() => navigation.navigate('Cart')}
           navigation={navigation}
@@ -500,7 +503,7 @@ const HomeScreen = () => {
                     longitude: typeof user.longitude === 'string' ? parseFloat(user.longitude) : user.longitude,
                   } : undefined)
               }
-              userRole={user?.role}
+              userRole={user?.role === 'admin' ? undefined : user?.role}
               userShopCategory={userShopCategory}
               initialRegion={{
                 latitude: user?.latitude
@@ -705,25 +708,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 20,
-  },
-  locationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
-    gap: 8,
-  },
-  locationIcon: {
-    width: 18,
-    height: 18,
-    tintColor: '#fff',
-  },
-  locationText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '500',
   },
   cartButton: {
     position: 'relative',

@@ -140,18 +140,7 @@ const ShopCatalogScreen: React.FC<ShopCatalogScreenProps> = ({ navigation, route
     : products;
 
   const handleAddToCart = (product: Product) => {
-    const price = shopType === 'wholesaler' && product.priceWholesale
-      ? parseFloat(String(product.priceWholesale))
-      : parseFloat(String(product.priceRetail));
-    addItem({
-      id: product.id,
-      name: product.name,
-      price,
-      image: product.images?.[0],
-      shopId: product.shopId,
-      shopName: shopName,
-      stock: product.stock,
-    });
+    addItem(product, 1);
   };
 
   const renderProductItem = useCallback(({ item: product }: { item: Product }) => (

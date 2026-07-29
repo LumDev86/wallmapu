@@ -124,7 +124,7 @@ const BottomTabNavigator = () => {
           component={MyShopStackScreen}
           options={{
             tabBarIcon: ({ focused }) => (
-              <TabIcon focused={focused} iconName={isWholesaler ? 'truck-outline' : 'storefront-outline'} label={isWholesaler ? 'Distribuidora' : 'Mi Tienda'} />
+              <TabIcon focused={focused} iconName={isWholesaler ? 'cube-outline' : 'storefront-outline'} label={isWholesaler ? 'Distribuidora' : 'Mi Tienda'} />
             ),
           }}
         />

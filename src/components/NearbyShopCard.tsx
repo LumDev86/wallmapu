@@ -178,4 +178,18 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: '#999',
   },
+  categoryBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    gap: 4,
+    marginTop: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+  },
+  categoryText: {
+    fontSize: 11,
+    fontWeight: '600',
+  },
 });

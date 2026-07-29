@@ -8,5 +8,9 @@ export const COLORS = {
   inputBackground: '#F8F8F8',
   placeholder: '#A0A0A0',
   text: '#2C2C2C',
+  textSecondary: '#666666',
   error: '#FF3B30',
+  background: '#F5F5F5',
+  surface: '#FFFFFF',
+  border: '#E0E0E0',
 };

@@ -5,6 +5,7 @@ export interface Product {
   priceRetail: string;
   priceWholesale: string;
   stock: number;
+  stockMinimum?: number;
   sku: string;
   barcode: string;
   brand: string;
@@ -144,6 +145,7 @@ export interface ProductFormData {
   priceRetail: string;
   priceWholesale: string;
   stock: string;
+  stockMinimum: string;
   sku: string;
   barcode: string;
   brand: string;
@@ -219,6 +221,7 @@ export interface CreateProductRequest {
   priceRetail: number;
   priceWholesale?: number;
   stock: number;
+  stockMinimum?: number;
   sku?: string;
   barcode?: string;
   brand?: string;
@@ -232,6 +235,7 @@ export interface UpdateProductRequest {
   priceRetail?: number;
   priceWholesale?: number;
   stock?: number;
+  stockMinimum?: number;
   sku?: string;
   barcode?: string;
   brand?: string;

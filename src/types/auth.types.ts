@@ -21,6 +21,13 @@ export interface User {
   hasSubscription?: boolean;
   subscriptionStatus?: 'pending' | 'active' | 'expired' | 'cancelled' | 'failed' | null;
   bannerImage?: string;
+  birthDate?: string;
+  gender?: Gender;
+  barrio?: string;
+  hasDogs?: boolean;
+  hasCats?: boolean;
+  hasOtherPets?: boolean;
+  pets?: Pet[];
 }
 
 // Tipos para mascotas del cliente

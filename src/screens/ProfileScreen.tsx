@@ -247,7 +247,7 @@ const ProfileScreen: React.FC<ProfileScreenProps> = ({ navigation }) => {
                 <InfoRow
                   icon="cube-outline"
                   label="Productos"
-                  value={`${shop.products?.length || 0} productos`}
+                  value={`${shop.productCount || 0} productos`}
                 />
                 <TouchableOpacity
                   style={styles.editButton}

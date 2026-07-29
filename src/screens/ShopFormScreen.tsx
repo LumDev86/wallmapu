@@ -577,7 +577,7 @@ const ShopFormScreen: React.FC<ShopFormScreenProps> = ({ navigation, route }) =>
                   disabled={loading}
                 >
                   <Ionicons
-                    name="truck-outline"
+                    name="cube-outline"
                     size={24}
                     color={type === 'wholesaler' ? COLORS.white : COLORS.primary}
                   />

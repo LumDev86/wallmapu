@@ -22,7 +22,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { authService, userService } from '../services/api';
 import { COLORS } from '../constants/colors';
-import LocationPicker, { LocationData } from '../components/LocationPicker';
+import LocationPicker from '../components/LocationPicker';
+import { LocationData } from '../types/location.types';
 
 // Tipos para mascotas
 interface Pet {
@@ -129,8 +130,8 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({ navigation }) => 
   const handleLocationSelected = (location: LocationData) => {
     console.log('📍 Ubicación seleccionada:', location);
 
-    setProvince(location.province);
-    setCity(location.city);
+    setProvince(location.province || '');
+    setCity(location.city || '');
     setAddress(location.address);
     setLatitude(location.latitude);
     setLongitude(location.longitude);

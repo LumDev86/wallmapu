@@ -26,3 +26,4 @@ claude/
 *.njsproj
 *.sln
 *.sw?
+.vercel

@@ -23,6 +23,12 @@
 
 ---
 
+## 🚀 Demo en vivo
+
+**[admin-hub-lucas-projects-86f283fd.vercel.app](https://admin-hub-lucas-projects-86f283fd.vercel.app)** — ver credenciales en la sección [Credenciales de Demo](#-credenciales-de-demo).
+
+---
+
 ## 📋 Características
 
 - ✅ **Gestión de Usuarios** - Administra usuarios con diferentes roles y permisos
@@ -89,11 +95,11 @@ npm run preview      # Preview del build de producción
 
 ## 🔐 Credenciales de Demo
 
-Para acceder al sistema de demostración, puedes usar las siguientes credenciales:
+Este panel consume la [API de wallmapu](https://github.com/LumDev86/Wall-MapuApi) real (no usa datos mock). Para acceder al demo en vivo:
 
-### Administrador
-- **Email**: `admin@crm.com`
-- **Password**: `admin123`
+- **URL**: https://admin-hub-lucas-projects-86f283fd.vercel.app
+- **Email**: `admin@wallmapu.demo`
+- **Password**: `Demo1234!`
 
 ## 📁 Estructura del Proyecto
 
@@ -193,7 +199,7 @@ Para cambiar el logo, reemplaza el archivo `public/logo-wallmapu.png` manteniend
 
 ## 🗺️ Roadmap
 
-- [ ] Integración con API backend
+- [x] Integración con API backend
 - [ ] Notificaciones en tiempo real
 - [ ] Exportación de reportes a PDF/Excel
 - [ ] Sistema de mensajería interna

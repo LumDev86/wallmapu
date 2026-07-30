@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./assets/wallmapu-logo.png" alt="wallmapu logo" width="120" />
+  <img src="./assets/wallmapu-logo-rounded.png" alt="wallmapu logo" width="220" />
 </p>
 
 # wallmapu 🐾

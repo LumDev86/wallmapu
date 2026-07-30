@@ -40,9 +40,11 @@ graph TD
 
 ## App móvil
 
-La app no tiene una versión web navegable (usa mapas y sign-in nativos). Recorrido de las pantallas principales:
+La app no tiene una versión web navegable (usa mapas y sign-in nativos), así que se muestra vía un recorrido grabado corriendo en un emulador Android, contra el backend real desplegado:
 
-<!-- TODO: agregar GIF/video del recorrido de la app -->
+<img src="./assets/mobile-app-demo.gif" alt="Recorrido de la app móvil wallmapu" width="320" />
+
+> Nota: el mapa muestra la ubicación por defecto del emulador (California) en vez de Buenos Aires — es un artefacto de mockear el GPS en un emulador, no un bug de la app. En un dispositivo real usa la ubicación real del usuario.
 
 ## Funcionalidades principales
 

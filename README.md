@@ -8,19 +8,21 @@ Marketplace de productos para mascotas que conecta clientes con tiendas minorist
 
 ```mermaid
 graph TD
-    A[📱 App móvil<br/>React Native + Expo] -->|REST / JWT| C[⚙️ Wall-MapuApi<br/>NestJS + TypeORM]
-    B[🖥️ admin-hub<br/>React + Vite] -->|REST / JWT| C
+    A[📱 mobile-app<br/>React Native + Expo] -->|REST / JWT| C[⚙️ backend<br/>NestJS + TypeORM]
+    B[🖥️ admin-panel<br/>React + Vite] -->|REST / JWT| C
     C --> D[(PostgreSQL + PostGIS<br/>Supabase)]
     C --> E[Cloudinary<br/>imágenes]
     C --> F[Mercado Pago<br/>suscripciones]
     C --> G[Resend<br/>emails]
 ```
 
-| Capa | Repo | Stack | Deploy |
-|---|---|---|---|
-| App móvil | [frontend-WallMapu](https://github.com/LumDev86/frontend-WallMapu) | React Native + Expo + TypeScript | — (ver demo abajo) |
-| Backend | [Wall-MapuApi](https://github.com/LumDev86/Wall-MapuApi) | NestJS + TypeORM + PostgreSQL/PostGIS | [Cloud Run](https://wallmapu-api-661157162015.southamerica-east1.run.app/api) |
-| Panel admin | [wallmapu-admin-hub](https://github.com/LumDev86/wallmapu-admin-hub) | React + Vite + shadcn/ui | [Vercel](https://admin-hub-rosy.vercel.app) |
+| Capa | Carpeta | Repo original | Stack | Deploy |
+|---|---|---|---|---|
+| App móvil | [`mobile-app/`](./mobile-app) | [frontend-WallMapu](https://github.com/LumDev86/frontend-WallMapu) | React Native + Expo + TypeScript | — (ver demo abajo) |
+| Backend | [`backend/`](./backend) | [Wall-MapuApi](https://github.com/LumDev86/Wall-MapuApi) | NestJS + TypeORM + PostgreSQL/PostGIS | [Cloud Run](https://wallmapu-api-661157162015.southamerica-east1.run.app/api) |
+| Panel admin | [`admin-panel/`](./admin-panel) | [wallmapu-admin-hub](https://github.com/LumDev86/wallmapu-admin-hub) | React + Vite + shadcn/ui | [Vercel](https://admin-hub-rosy.vercel.app) |
+
+> Cada carpeta mantiene su historial de commits original (importado con `git subtree`) y también existe como repo independiente en GitHub, por si preferís verlas por separado.
 
 ## Demo en vivo
 

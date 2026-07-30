@@ -1,0 +1,52 @@
+[
+  {
+    "id": "336a240c-9455-4e00-ba55-ff25f67610cd",
+    "status": "FINISHED",
+    "platform": "ANDROID",
+    "artifacts": {
+      "buildUrl": "https://expo.dev/artifacts/eas/7meFH7QwoaqJYHHVCLkmoa.apk",
+      "applicationArchiveUrl": "https://expo.dev/artifacts/eas/7meFH7QwoaqJYHHVCLkmoa.apk"
+    },
+    "fingerprint": {
+      "id": "019ba533-8956-7231-8976-977c56e377c5",
+      "hash": "e6591ad8638e325095baf0f21b0b77085cbe3e1a"
+    },
+    "initiatingActor": {
+      "id": "09a76fd2-954f-48f2-88e0-f5b60bd3e990",
+      "displayName": "whapy"
+    },
+    "logFiles": [
+      "https://job-logs.eascdn.net/production/336a240c-9455-4e00-ba55-ff25f67610cd/1768003177053-e2c7da0b-a265-4ac6-8f53-f34a9b57578e.txt?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=www-production%40exponentjs.iam.gserviceaccount.com%2F20260110%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20260110T002220Z&X-Goog-Expires=900&X-Goog-SignedHeaders=host&X-Goog-Signature=04c6207fee26bdc47a6509a77ad42e7f3e2714a31aa4cf8dbac993f06bd7c82da5056d38df2d2496a4a72e6a52c5b4e8678c2aa3bd7ff241453d7bf5b953830f6aceb525441b7be425d755ba9c60f8f4f23ad3807043a010ef94f273c7e379ea7aa26df14f29bda37d2dbc762a56208360c9e00c321ebd500cefc16ae58a9c0016f46b9dd1b0d7c3750b67d5baa591fcb3940affc92d1827fb36185856c06ac5a428f1e2c604df2f3d8448f4060ee8eaaeeb3536c45c64c026ecdbe6eec43652220d3d1311595ed7a7dd9b614a2abaf65b164a0e41efa493bd36946b6d8b883f849b798d497466475f619b085cf803966d53e04f149035eca3ef96f38a73e002",
+      "https://job-logs.eascdn.net/production/336a240c-9455-4e00-ba55-ff25f67610cd/1768003177081-92f3b55c-7454-4a5f-827b-0db54d54b153.txt?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=www-production%40exponentjs.iam.gserviceaccount.com%2F20260110%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20260110T002220Z&X-Goog-Expires=900&X-Goog-SignedHeaders=host&X-Goog-Signature=437da18b97265c0b63114624cc1debd2cdac349074e3102504edde0e0449cb6b894523acbd8ea52a65162b75b6df0870ce5dd1d8fa627ee6c905d47af3d9b9737f33c7f19e387d754a623731b529ced737721177ec196f146fa139a7fbdaa3db2429b32d5f78e5ead4f263b58daa6a1e691cdb779afa07b1158afc32aca71cd271792acd0f9b964f2bcd048f8d480f6474aeb5f0c2f18e5b28bbaad0d93be447dfa1ae6d996303a7872215d25d804e3ca2955c61a96dedba4a6a08f404d354954588c214df2a4a48767fe8300125723413b04f35d13c2438b788fb0662b212381af016fff536a0b893fb78141141bd606c87199700e669534040ea34edb74b7f",
+      "https://job-logs.eascdn.net/production/336a240c-9455-4e00-ba55-ff25f67610cd/1768003177313-e32a0659-19af-41df-bac1-c316da49566d.txt?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=www-production%40exponentjs.iam.gserviceaccount.com%2F20260110%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20260110T002220Z&X-Goog-Expires=900&X-Goog-SignedHeaders=host&X-Goog-Signature=1ae0b9fdad4c26707550cfe4b543cddacc56790aa8ecee18abac999a46de99baa2d0d81f6f5437af143e9b994233d2024a59ae95e20c588ed070923b126e84a37ac9f1a7b144aee12bf0de835d977aec792a19a18dd4f5875f92bbf4ee7d04356fbdbc2ceec2a8ed96100c54ebf1ec0c971b58b84a0352e7fb286d0e7ec46aefd853159c4f8936dc0f7cf11495dfcc390ba41106ee129779941d31c870affa4fc7cf26d9e4ff8b17d7969c277dde8b902fdf8a3c67b58fe81fb765921829d29315202315b94a2664e89cbf21b1738acf24481f4dc585008913379f1d6d941d8002c74ab389e731f3b9c2681be3ac9bb0ecec137c9a3c473e262081e760e14416",
+      "https://job-logs.eascdn.net/production/336a240c-9455-4e00-ba55-ff25f67610cd/1768003177490-bdc243df-52d6-410f-8d48-0616a7360aae.txt?X-Goog-Algorithm=GOOG4-RSA-SHA256&X-Goog-Credential=www-production%40exponentjs.iam.gserviceaccount.com%2F20260110%2Fauto%2Fstorage%2Fgoog4_request&X-Goog-Date=20260110T002220Z&X-Goog-Expires=900&X-Goog-SignedHeaders=host&X-Goog-Signature=30587d63bd3c94d904a7d28014b785f8942682273f916bfa1f49864b5bfa0e0997d20f62006d19cfa11e304a0b2c5e97175a6da821dc2f51fc638cb0b941d2d21d91e7eb025f6efdf391378627f24f136348db5e53cce9a30e3f5f5a95741114f9bef778fc6a9b63fa7487eb596cd99dd1ff84cde258be9e019f4a21d7447fec31c079208ecc175b6e8d8adcda0b3c14262380ee5c8b02b29340933c797454ba6c06eb42fa8f589cd838010527846368105e3bb687234f7117f4c1cc57b8166155b6a5c5d0685d2a43dc32ee5f8bfa588bcefc86df0e20a60f5e7b68b837677d980987391641b79f4c10664c8e93c3158aea7e85d6c1e101a5f2175ca62ff24e"
+    ],
+    "project": {
+      "id": "e8cf3ac9-2a07-484d-9124-9a67d0aa3801",
+      "name": "wallmapu",
+      "slug": "wallmapu",
+      "ownerAccount": {
+        "id": "8d6478c1-db68-442d-b133-696f34eef83b",
+        "name": "whapy"
+      }
+    },
+    "distribution": "INTERNAL",
+    "buildProfile": "preview",
+    "sdkVersion": "54.0.0",
+    "appVersion": "1.0.0",
+    "appBuildVersion": "1",
+    "gitCommitHash": "1ec994254260ba7d17219a84178fb713f04b7c43",
+    "gitCommitMessage": "\" \"",
+    "priority": "HIGH",
+    "createdAt": "2026-01-09T23:59:36.706Z",
+    "updatedAt": "2026-01-10T00:13:29.701Z",
+    "completedAt": "2026-01-10T00:13:19.183Z",
+    "expirationDate": "2026-04-09T23:59:36.778Z",
+    "isForIosSimulator": false,
+    "metrics": {
+      "buildWaitTime": 182,
+      "buildQueueTime": 41253,
+      "buildDuration": 780762
+    }
+  }
+]

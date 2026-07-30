@@ -1,0 +1,401 @@
+import {
+  Injectable,
+  UnauthorizedException,
+  ConflictException,
+  NotFoundException,
+  BadRequestException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import * as bcrypt from 'bcrypt';
+import { User, UserRole } from '../users/entities/user.entity';
+import { RegisterDto } from './dtos/register.dto';
+import { LoginDto } from './dtos/login.dto';
+import { ForgotPasswordDto } from './dtos/forgot-password.dto';
+import { ResetPasswordDto } from './dtos/reset-password.dto';
+import { UpdateLocationDto } from './dtos/update-location.dto';
+import { GoogleLoginDto } from './dtos/google-login.dto';
+import { randomBytes } from 'crypto';
+import { MailService } from 'src/mail/mail.service';
+import { GeocodingService } from '../../common/services/geocoding.service';
+import { OAuth2Client } from 'google-auth-library';
+
+@Injectable()
+export class AuthService {
+  private googleClient: OAuth2Client;
+
+  constructor(
+    @InjectRepository(User)
+    private userRepository: Repository<User>,
+    private jwtService: JwtService,
+    private readonly mailService: MailService,
+    private readonly geocodingService: GeocodingService,
+  ) {
+    this.googleClient = new OAuth2Client(
+      process.env.GOOGLE_CLIENT_ID,
+    );
+  }
+
+  async register(registerDto: RegisterDto) {
+    const { password, name, phone, role, province, city, address, postalCode } = registerDto;
+
+    // Normalizar email: minúsculas y sin espacios
+    const email = registerDto.email.toLowerCase().trim();
+
+    // El código postal es obligatorio para roles que no sean admin
+    const userRole = role || UserRole.CLIENT;
+    if (userRole !== UserRole.ADMIN && !postalCode) {
+      throw new BadRequestException('El código postal es obligatorio');
+    }
+
+    const existingUser = await this.userRepository.findOne({
+      where: { email },
+    });
+
+    if (existingUser) {
+      throw new ConflictException('El email ya está registrado');
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    const emailVerificationToken = randomBytes(32).toString('hex');
+
+    // Geocodificación automática si se proporciona dirección
+    let latitude: number | undefined;
+    let longitude: number | undefined;
+
+    if (address) {
+      try {
+        const geoResult = await this.geocodingService.geocodeAddress(
+          address,
+          city,
+          province,
+        );
+        latitude = geoResult.latitude;
+        longitude = geoResult.longitude;
+      } catch (error) {
+        // Si falla la geocodificación, continuar sin coordenadas
+        console.warn(`Geocodificación falló para usuario ${email}:`, error.message);
+      }
+    }
+
+    const user = this.userRepository.create({
+      email,
+      password: hashedPassword,
+      name,
+      phone,
+      role: role || UserRole.CLIENT,
+      province,
+      city,
+      address,
+      postalCode,
+      latitude,
+      longitude,
+      emailVerificationToken,
+    });
+
+    try {
+      await this.userRepository.save(user);
+    } catch (error: any) {
+      // Manejar error de constraint único (condición de carrera)
+      if (error.code === '23505' || error.message?.includes('duplicate key')) {
+        throw new ConflictException('El email ya está registrado');
+      }
+      throw error;
+    }
+
+    /** -------------------------------------------
+     ** Envío de correo deshabilitado temporalmente
+     --------------------------------------------- */
+    /*
+    await this.mailService.sendVerifyEmail({
+      to: email,
+      name: name || 'Usuario',
+      verificationUrl: `${process.env.FRONTEND_URL}/verify-email?token=${emailVerificationToken}`,
+    });
+    */
+
+    const token = this.generateToken(user);
+
+    return {
+      message: 'Usuario registrado exitosamente.',
+      user: this.sanitizeUser(user),
+      token,
+    };
+  }
+
+  async login(loginDto: LoginDto) {
+    const { password } = loginDto;
+
+    // Normalizar email: minúsculas y sin espacios
+    const email = loginDto.email.toLowerCase().trim();
+
+    const user = await this.userRepository.findOne({
+      where: { email },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+
+    if (!isPasswordValid) {
+      throw new UnauthorizedException('Credenciales inválidas');
+    }
+
+    if (!user.isActive) {
+      throw new UnauthorizedException('Usuario inactivo');
+    }
+
+    const token = this.generateToken(user);
+
+    return {
+      message: 'Login exitoso',
+      user: this.sanitizeUser(user),
+      token,
+    };
+  }
+
+  async loginWithGoogle(googleLoginDto: GoogleLoginDto) {
+    const { idToken } = googleLoginDto;
+
+    try {
+      // Verificar el token con Google
+      const ticket = await this.googleClient.verifyIdToken({
+        idToken,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+
+      const payload = ticket.getPayload();
+      if (!payload) {
+        throw new UnauthorizedException('Token de Google inválido');
+      }
+
+      const { name } = payload;
+      // Normalizar email: minúsculas y sin espacios
+      const email = payload.email?.toLowerCase().trim();
+
+      if (!email) {
+        throw new UnauthorizedException('No se pudo obtener el email de Google');
+      }
+
+      // Buscar si el usuario ya existe
+      let user = await this.userRepository.findOne({
+        where: { email },
+      });
+
+      let isNewUser = false;
+
+      if (user) {
+        // Usuario existente - verificar que esté activo
+        if (!user.isActive) {
+          throw new UnauthorizedException('Usuario inactivo');
+        }
+      } else {
+        // Crear nuevo usuario
+        isNewUser = true;
+        // Para usuarios de Google, generamos una contraseña aleatoria que nunca usarán
+        const randomPassword = randomBytes(32).toString('hex');
+        const hashedPassword = await bcrypt.hash(randomPassword, 10);
+
+        user = this.userRepository.create({
+          email,
+          password: hashedPassword,
+          name: name || email.split('@')[0] || 'Usuario',
+          role: googleLoginDto.role || UserRole.CLIENT,
+          provider: 'google',
+          isEmailVerified: true, // Google ya verificó el email
+        });
+
+        try {
+          await this.userRepository.save(user);
+        } catch (error: any) {
+          // Manejar error de constraint único (condición de carrera)
+          if (error.code === '23505' || error.message?.includes('duplicate key')) {
+            // El usuario fue creado por otra petición concurrente, buscarlo
+            user = await this.userRepository.findOne({ where: { email } });
+            if (!user) {
+              throw new ConflictException('Error al crear usuario');
+            }
+            isNewUser = false;
+          } else {
+            throw error;
+          }
+        }
+      }
+
+      const token = this.generateToken(user);
+
+      return {
+        message: 'Login con Google exitoso',
+        user: this.sanitizeUser(user),
+        token,
+        isNewUser,
+      };
+    } catch (error) {
+      if (error instanceof UnauthorizedException) {
+        throw error;
+      }
+      console.error('Error en Google login:', error);
+      throw new UnauthorizedException('Error al validar token de Google');
+    }
+  }
+
+  async forgotPassword(forgotPasswordDto: ForgotPasswordDto) {
+    // Normalizar email: minúsculas y sin espacios
+    const email = forgotPasswordDto.email.toLowerCase().trim();
+
+    const user = await this.userRepository.findOne({
+      where: { email },
+    });
+
+    if (!user) {
+      return {
+        message: 'Si el email existe, recibirás un correo con instrucciones',
+      };
+    }
+
+    const resetToken = Math.floor(100000 + Math.random() * 900000).toString();
+    const resetExpires = new Date();
+    resetExpires.setMinutes(resetExpires.getMinutes() + 15);
+
+    user.passwordResetToken = resetToken;
+    user.passwordResetExpires = resetExpires;
+
+    await this.userRepository.save(user);
+
+    try {
+      await this.mailService.sendResetPasswordEmail({
+        to: email,
+        token: resetToken,
+      });
+    } catch (error) {
+      console.warn(`[forgotPassword] Error enviando email de reset a ${email}:`, error?.message || error);
+    }
+
+    return {
+      message: 'Si el email existe, recibirás un correo con instrucciones',
+    };
+  }
+
+  async resetPassword(resetPasswordDto: ResetPasswordDto) {
+    const { token, newPassword } = resetPasswordDto;
+
+    const user = await this.userRepository.findOne({
+      where: { passwordResetToken: token },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Token inválido o expirado');
+    }
+
+    if (user.passwordResetExpires && user.passwordResetExpires < new Date()) {
+      throw new UnauthorizedException('Token expirado');
+    }
+
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+
+    user.password = hashedPassword;
+    user.passwordResetToken = undefined;
+    user.passwordResetExpires = undefined;
+
+    await this.userRepository.save(user);
+
+    return {
+      message: 'Contraseña actualizada exitosamente',
+    };
+  }
+
+  async updateLocation(userId: string, updateLocationDto: UpdateLocationDto) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    const { province, city, address, latitude, longitude } = updateLocationDto;
+
+    // Actualizar campos de dirección si se proporcionan
+    if (province !== undefined) user.province = province;
+    if (city !== undefined) user.city = city;
+    if (address !== undefined) user.address = address;
+
+    // Coordenadas REQUERIDAS desde el frontend
+    // Ya no se hace geocoding en el backend
+    user.latitude = latitude;
+    user.longitude = longitude;
+
+    await this.userRepository.save(user);
+
+    return {
+      message: 'Ubicación actualizada exitosamente',
+      user: this.sanitizeUser(user),
+    };
+  }
+
+  async updateProfile(userId: string, updateProfileDto: any) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    const { name, phone } = updateProfileDto;
+
+    // Actualizar campos si se proporcionan
+    if (name !== undefined) user.name = name;
+    if (phone !== undefined) user.phone = phone;
+
+    await this.userRepository.save(user);
+
+    return {
+      message: 'Perfil actualizado exitosamente',
+      user: this.sanitizeUser(user),
+    };
+  }
+
+  async updatePushToken(userId: string, pushToken: string) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado');
+    }
+
+    user.pushToken = pushToken;
+    await this.userRepository.save(user);
+
+    return {
+      message: 'Push token registrado exitosamente',
+    };
+  }
+
+  async validateUser(userId: string) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId },
+    });
+
+    if (!user || !user.isActive) {
+      throw new UnauthorizedException();
+    }
+
+    return this.sanitizeUser(user);
+  }
+
+  private generateToken(user: User): string {
+    const payload = { sub: user.id, email: user.email, role: user.role };
+    return this.jwtService.sign(payload);
+  }
+
+  private sanitizeUser(user: User) {
+    const { password, passwordResetToken, emailVerificationToken, ...sanitized } = user;
+    return sanitized;
+  }
+}

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="./assets/wallmapu-logo.png" alt="wallmapu logo" width="120" />
+</p>
+
 # wallmapu 🐾
 
 Marketplace de productos para mascotas que conecta clientes con tiendas minoristas y mayoristas por geolocalización. Proyecto personal full-stack de 3 capas: app móvil, API y panel de administración.
